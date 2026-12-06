@@ -8,6 +8,7 @@ import pytest
 
 from carpark.data.calendar import CalendarEntry
 from carpark.data.grid import GRID_STEP, GridStep
+from carpark.data.reader import ItemEventRecord
 from carpark.quality import detectors
 from carpark.quality.detectors import (
     QualityConfig,
@@ -18,6 +19,8 @@ from carpark.quality.detectors import (
     q4_anomaly,
     q5_incoherence,
     q6_invalid,
+    q6_state2,
+    q6_stuck,
 )
 
 # Winter: Madrid = UTC+1. 11:00 UTC == 12:00 Madrid (active); 02:00 UTC == 03:00 Madrid (night).
@@ -135,7 +138,7 @@ def test_q3_is_max_without_observation() -> None:
 # --------------------------------------------------------------------------------------
 def test_q4_out_of_range_is_one() -> None:
     steps = [_step(_NOON_UTC, out_of_range=True)]
-    assert q4_anomaly(steps, max_score=10.0) == 1.0
+    assert q4_anomaly(steps, max_score=10.0, min_history=3) == 1.0
 
 
 def _q4_history_steps(current_jump: float) -> list[GridStep]:
@@ -154,19 +157,26 @@ def _q4_history_steps(current_jump: float) -> list[GridStep]:
 
 def test_q4_caps_at_one_for_extreme_jump() -> None:
     steps = _q4_history_steps(current_jump=0.5)  # huge vs tiny historical spread
-    assert q4_anomaly(steps, max_score=10.0) == 1.0
+    assert q4_anomaly(steps, max_score=10.0, min_history=3) == 1.0
 
 
 def test_q4_below_cap_scales_with_max_score() -> None:
     steps = _q4_history_steps(current_jump=0.5)
-    q = q4_anomaly(steps, max_score=1000.0)  # large divisor keeps it below the cap
+    q = q4_anomaly(steps, max_score=1000.0, min_history=3)  # large divisor keeps it below the cap
     assert 0.0 < q < 1.0
 
 
 def test_q4_insufficient_history_is_zero() -> None:
     base = _NOON_UTC
     steps = [_step(base, y=0.5), _step(base + GRID_STEP, y=0.9)]
-    assert q4_anomaly(steps, max_score=10.0) == 0.0
+    assert q4_anomaly(steps, max_score=10.0, min_history=3) == 0.0
+
+
+def test_q4_respects_min_history_threshold() -> None:
+    # Keep only the last two history days (+ the current day): two same-time-of-day jumps.
+    steps = _q4_history_steps(current_jump=0.5)[4:]
+    assert q4_anomaly(steps, max_score=10.0, min_history=3) == 0.0  # not enough history -> 0
+    assert q4_anomaly(steps, max_score=10.0, min_history=2) == 1.0  # enough history -> scores
 
 
 # --------------------------------------------------------------------------------------
@@ -184,16 +194,68 @@ def test_q5_zero_without_sensors() -> None:
 
 
 # --------------------------------------------------------------------------------------
-# q6 invalid sensors
+# q6 invalid sensors: state-2 component (q6a) and stuck component (q6b)
 # --------------------------------------------------------------------------------------
 def test_q6_state2_fraction() -> None:
     step = _step(_NOON_UTC, free=28, total=79, n_items=76, n_items_free=25, n_items_other=5)
-    assert q6_invalid(step, stuck_min=180.0) == pytest.approx(5 / 76)
+    assert q6_state2(step) == pytest.approx(5 / 76)
+    assert q6_invalid(step, stuck_min=180.0) == pytest.approx(5 / 76)  # no events -> state-2 only
 
 
 def test_q6_zero_without_sensors() -> None:
     step = _step(_NOON_UTC, free=100, total=753, n_items=None)
+    assert q6_state2(step) == 0.0
     assert q6_invalid(step, stuck_min=180.0) == 0.0
+
+
+def _event(item: str, status: int, last_modified: datetime) -> ItemEventRecord:
+    return ItemEventRecord(
+        snapshot_id=1, item_guid=item, status=status, last_modified=last_modified
+    )
+
+
+def test_q6_stuck_free_sensor_over_threshold() -> None:
+    now = _NOON_UTC
+    events = [
+        _event("s1", 0, now - timedelta(hours=4)),  # free, last change 4 h ago -> stuck
+        _event("s2", 0, now - timedelta(minutes=30)),  # free, changed recently -> not stuck
+        _event("s3", 1, now - timedelta(hours=5)),  # occupied for long -> not counted (not free)
+    ]
+    assert q6_stuck(events, now, stuck_min=180.0) == pytest.approx(1 / 3)
+
+
+def test_q6_stuck_below_threshold_is_zero() -> None:
+    now = _NOON_UTC
+    events = [_event("s1", 0, now - timedelta(minutes=60))]  # free only 1 h < 3 h
+    assert q6_stuck(events, now, stuck_min=180.0) == 0.0
+
+
+def test_q6_stuck_newly_seen_sensor_not_penalised() -> None:
+    now = _NOON_UTC
+    events = [_event("s1", 0, now)]  # first (and only) event at t: unknown, not a fault
+    assert q6_stuck(events, now, stuck_min=180.0) == 0.0
+
+
+def test_q6_stuck_no_history_is_zero() -> None:
+    assert q6_stuck(None, _NOON_UTC, stuck_min=180.0) == 0.0
+    assert q6_stuck([], _NOON_UTC, stuck_min=180.0) == 0.0
+
+
+def test_q6_stuck_uses_latest_event_per_sensor() -> None:
+    now = _NOON_UTC
+    events = [
+        _event("s1", 0, now - timedelta(hours=5)),  # became free long ago
+        _event("s1", 1, now - timedelta(hours=4)),  # then occupied
+        _event("s1", 0, now - timedelta(minutes=10)),  # then free again, recently -> not stuck
+    ]
+    assert q6_stuck(events, now, stuck_min=180.0) == 0.0
+
+
+def test_q6_invalid_combines_state2_and_stuck() -> None:
+    now = _NOON_UTC
+    step = _step(now, free=28, total=79, n_items=76, n_items_free=25, n_items_other=5)  # 5/76
+    events = [_event(f"s{i}", 0, now - timedelta(hours=4)) for i in range(4)]  # all stuck -> 1.0
+    assert q6_invalid(step, events, now, stuck_min=180.0) == pytest.approx(1.0)  # max(5/76, 1.0)
 
 
 # --------------------------------------------------------------------------------------
@@ -214,7 +276,13 @@ def test_compute_quality_records_provisional_when_accepted() -> None:
         accept_provisional=True,
     )
     assert qv.provisional_params == frozenset(
-        {"q1_window_min", "q2_activity_hours", "q4_max_score", "q6_stuck_min"}
+        {
+            "q1_window_min",
+            "q2_activity_hours",
+            "q4_max_score",
+            "q4_min_history_days",
+            "q6_stuck_min",
+        }
     )
     assert qv.in_d() == (qv.q1, qv.q2, qv.q3, qv.q4)
 
@@ -222,7 +290,7 @@ def test_compute_quality_records_provisional_when_accepted() -> None:
 def test_compute_quality_fixed_config_needs_no_acceptance() -> None:
     steps = _frozen_run(_NOON_UTC, 3)
     fixed = QualityConfig(q1_window_min=60, q2_activity_hours=(8, 22), q4_max_score=10.0,
-                          q6_stuck_min=180.0)
+                          q4_min_history_days=3, q6_stuck_min=180.0)
     qv = compute_quality(steps, _NOON_UTC + 2 * GRID_STEP, fixed)
     assert qv.provisional_params == frozenset()
 

@@ -4,6 +4,7 @@ from carpark.quality.detectors import (
     Q1_WINDOW_MIN_PROVISIONAL,
     Q2_ACTIVITY_HOURS_PROVISIONAL,
     Q4_MAX_SCORE_PROVISIONAL,
+    Q4_MIN_HISTORY_DAYS_PROVISIONAL,
     Q6_STUCK_MIN_PROVISIONAL,
     QualityConfig,
     QualityVector,
@@ -14,12 +15,15 @@ from carpark.quality.detectors import (
     q4_anomaly,
     q5_incoherence,
     q6_invalid,
+    q6_state2,
+    q6_stuck,
 )
 
 __all__ = [
     "Q1_WINDOW_MIN_PROVISIONAL",
     "Q2_ACTIVITY_HOURS_PROVISIONAL",
     "Q4_MAX_SCORE_PROVISIONAL",
+    "Q4_MIN_HISTORY_DAYS_PROVISIONAL",
     "Q6_STUCK_MIN_PROVISIONAL",
     "QualityConfig",
     "QualityVector",
@@ -30,4 +34,6 @@ __all__ = [
     "q4_anomaly",
     "q5_incoherence",
     "q6_invalid",
+    "q6_state2",
+    "q6_stuck",
 ]

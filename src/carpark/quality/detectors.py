@@ -24,17 +24,19 @@ from __future__ import annotations
 import statistics
 import warnings
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from itertools import pairwise
 from zoneinfo import ZoneInfo
 
 from carpark.data.calendar import CalendarEntry
 from carpark.data.grid import GRID_STEP, GridStep
+from carpark.data.reader import ItemEventRecord
 
 __all__ = [
     "Q1_WINDOW_MIN_PROVISIONAL",
     "Q2_ACTIVITY_HOURS_PROVISIONAL",
     "Q4_MAX_SCORE_PROVISIONAL",
+    "Q4_MIN_HISTORY_DAYS_PROVISIONAL",
     "Q6_STUCK_MIN_PROVISIONAL",
     "QualityConfig",
     "QualityVector",
@@ -45,6 +47,8 @@ __all__ = [
     "q4_anomaly",
     "q5_incoherence",
     "q6_invalid",
+    "q6_state2",
+    "q6_stuck",
 ]
 
 _MADRID = ZoneInfo("Europe/Madrid")
@@ -53,6 +57,7 @@ _MADRID = ZoneInfo("Europe/Madrid")
 Q1_WINDOW_MIN_PROVISIONAL = 60  # "last hour" window for q1, in minutes.
 Q2_ACTIVITY_HOURS_PROVISIONAL = (8, 22)  # [start, end) local Madrid hours, same for every series.
 Q4_MAX_SCORE_PROVISIONAL = 10.0  # robust-score divisor for q4.
+Q4_MIN_HISTORY_DAYS_PROVISIONAL = 3  # minimum same-time-of-day jumps before q4 scores (D-020).
 Q6_STUCK_MIN_PROVISIONAL = 180.0  # minutes a slot must be unchanged to count as "stuck".
 
 # Fixed by the specification (not protocol parameters).
@@ -70,6 +75,7 @@ class QualityConfig:
     q1_window_min: int
     q2_activity_hours: tuple[int, int]
     q4_max_score: float
+    q4_min_history_days: int
     q6_stuck_min: float
     provisional_params: frozenset[str] = frozenset()
 
@@ -80,9 +86,16 @@ class QualityConfig:
             q1_window_min=Q1_WINDOW_MIN_PROVISIONAL,
             q2_activity_hours=Q2_ACTIVITY_HOURS_PROVISIONAL,
             q4_max_score=Q4_MAX_SCORE_PROVISIONAL,
+            q4_min_history_days=Q4_MIN_HISTORY_DAYS_PROVISIONAL,
             q6_stuck_min=Q6_STUCK_MIN_PROVISIONAL,
             provisional_params=frozenset(
-                {"q1_window_min", "q2_activity_hours", "q4_max_score", "q6_stuck_min"}
+                {
+                    "q1_window_min",
+                    "q2_activity_hours",
+                    "q4_max_score",
+                    "q4_min_history_days",
+                    "q6_stuck_min",
+                }
             ),
         )
 
@@ -97,6 +110,8 @@ class QualityVector:
     q4: float
     q5: float
     q6: float
+    q6_state2: float = 0.0  # q6 component: fraction of sensors in state 2 (provenance)
+    q6_stuck: float = 0.0  # q6 component: fraction of free sensors stuck >= stuck_min (provenance)
     provisional_params: frozenset[str] = frozenset()
     unverified_calendar_days: tuple[date, ...] = ()
 
@@ -220,13 +235,14 @@ def _same_time_jumps(steps: list[GridStep], current: GridStep) -> list[float]:
     return jumps
 
 
-def q4_anomaly(steps: list[GridStep], *, max_score: float) -> float:
+def q4_anomaly(steps: list[GridStep], *, max_score: float, min_history: int) -> float:
     """Robust anomaly score of the current jump, or 1 if out of range (spec q4; enters D).
 
     An out-of-range value (outside [0, K]) scores 1. Otherwise the jump from the previous step is
     compared to the median and MAD of jumps at the same time-of-day on previous days; the robust
-    score is divided by ``max_score`` (PROVISIONAL, protocol 2026-12-20) and capped at 1. With too
-    little history the robust part is 0.
+    score is divided by ``max_score`` and capped at 1. With fewer than ``min_history`` such jumps
+    the robust part is 0 (the unknown is not treated as an anomaly). Both ``max_score`` and
+    ``min_history`` are PROVISIONAL (protocol 2026-12-20, D-020).
     """
     if not steps:
         return 0.0
@@ -240,7 +256,7 @@ def q4_anomaly(steps: list[GridStep], *, max_score: float) -> float:
         return 0.0
     current_jump = current.y - prev.y
     history = _same_time_jumps(steps, current)
-    if len(history) < 3:
+    if len(history) < min_history:
         return 0.0
     median = statistics.median(history)
     mad = statistics.median([abs(j - median) for j in history])
@@ -272,19 +288,64 @@ def q5_incoherence(step: GridStep | None) -> float:
 
 # --------------------------------------------------------------------------------------
 # q6: invalid sensors (streets and PMR only)
+#
+# q6 has two separable components, kept apart for provenance and combined as their maximum in the
+# reported q6 (both are "fraction of suspect sensors", so the max is the most suspect reading):
+#   * q6a = state-2 fraction, from the 5-minute aggregate (sensors reporting an "unknown" state);
+#   * q6b = stuck fraction, from per-sensor event history (sensors reporting "free" without change
+#     for >= stuck_min, a PROVISIONAL criterion). q6b needs item_events; without them it is 0.
 # --------------------------------------------------------------------------------------
-def q6_invalid(step: GridStep | None, *, stuck_min: float) -> float:
-    """Fraction of slots in state 2 (plus stuck slots), as a fraction in [0, 1] (spec q6).
+def q6_state2(step: GridStep | None) -> float:
+    """Fraction of sensors in state 2 ("unknown"): ``n_items_other / n_items`` (spec q6a).
 
-    Abstention only. The state-2 fraction is ``n_items_other / n_items``. The "stuck slot"
-    criterion ``stuck_min`` is PROVISIONAL (protocol 2026-12-20); detecting stuck slots needs
-    per-sensor history (``item_events``), which the 5-minute aggregate grid does not carry, so for
-    now q6 reflects the state-2 fraction only. Applies only where ``n_items > 0``.
+    Abstention only. Applies only where per-sensor counts exist (``n_items > 0``).
     """
-    _ = stuck_min  # reserved for the per-sensor stuck criterion (needs item_events; see docstring)
     if step is None or step.empty or not step.n_items or step.n_items_other is None:
         return 0.0
     return min(step.n_items_other / step.n_items, 1.0)
+
+
+def q6_stuck(
+    events: list[ItemEventRecord] | None, now: datetime | None, *, stuck_min: float
+) -> float:
+    """Fraction of "free" sensors unchanged for >= ``stuck_min`` minutes at ``now`` (spec q6b).
+
+    ``events`` are this section's ``item_events`` already causally filtered (``last_modified <=
+    now``); ``item_events`` records only state *changes*, so a sensor's current status is its latest
+    event and the moment it entered that status is that event's ``last_modified``. A sensor that is
+    free (status 0) and whose last change is at least ``stuck_min`` minutes before ``now`` is stuck.
+    A sensor seen for the first time at ``now`` (one recent event) or with no history is not
+    penalised (the unknown is not treated as a fault). ``stuck_min`` is PROVISIONAL (protocol
+    2026-12-20). Returns a fraction over the sensors that have history.
+    """
+    if not events or now is None:
+        return 0.0
+    latest: dict[str, ItemEventRecord] = {}
+    for e in events:
+        current = latest.get(e.item_guid)
+        if current is None or e.last_modified > current.last_modified:
+            latest[e.item_guid] = e
+    if not latest:
+        return 0.0
+    threshold = timedelta(minutes=stuck_min)
+    stuck = sum(
+        1 for e in latest.values() if e.status == 0 and (now - e.last_modified) >= threshold
+    )
+    return min(stuck / len(latest), 1.0)
+
+
+def q6_invalid(
+    step: GridStep | None,
+    events: list[ItemEventRecord] | None = None,
+    now: datetime | None = None,
+    *,
+    stuck_min: float,
+) -> float:
+    """Combined q6 = max(state-2 fraction, stuck-free fraction), in [0, 1] (spec q6).
+
+    Abstention only. Without ``events``/``now`` only the state-2 component contributes.
+    """
+    return max(q6_state2(step), q6_stuck(events, now, stuck_min=stuck_min))
 
 
 # --------------------------------------------------------------------------------------
@@ -307,14 +368,17 @@ def compute_quality(
     config: QualityConfig,
     *,
     calendar: list[CalendarEntry] | None = None,
+    item_events: list[ItemEventRecord] | None = None,
     accept_provisional: bool = False,
 ) -> QualityVector:
     """Compute q1-q6 for a section at ``now`` from its causal grid series (spec § "Vector de q").
 
-    ``steps`` must be the causal grid up to ``now`` (last_modified <= now). If ``config`` carries
-    PROVISIONAL parameters the caller must pass ``accept_provisional=True`` (which records them and
-    warns once); otherwise a ValueError is raised, so unfixed protocol values cannot slip in
-    silently.
+    ``steps`` must be the causal grid up to ``now`` (last_modified <= now), extended to
+    ``floor_to_step(now)`` so q1 sees the holes up to ``now``. ``item_events`` are this section's
+    sensor events, causally filtered (``last_modified <= now``), used for q6's stuck component; omit
+    them to compute q6 from the state-2 fraction alone. If ``config`` carries PROVISIONAL params the
+    caller must pass ``accept_provisional=True`` (which records them and warns once); otherwise a
+    ValueError is raised, so unfixed protocol values cannot slip in silently.
     """
     if config.provisional_params and not accept_provisional:
         raise ValueError(
@@ -330,13 +394,20 @@ def compute_quality(
     series_days = {_local(s.grid_utc).date() for s in steps}
     unverified_used = tuple(sorted(d for d in unverified if d in series_days))
 
+    q6a = q6_state2(current)
+    q6b = q6_stuck(item_events, now, stuck_min=config.q6_stuck_min)
+
     return QualityVector(
         q1=q1_absence(steps, window_min=config.q1_window_min),
         q2=q2_frozen(steps, activity_hours=config.q2_activity_hours, holidays=holidays),
         q3=q3_delay(steps, now),
-        q4=q4_anomaly(steps, max_score=config.q4_max_score),
+        q4=q4_anomaly(
+            steps, max_score=config.q4_max_score, min_history=config.q4_min_history_days
+        ),
         q5=q5_incoherence(current),
-        q6=q6_invalid(current, stuck_min=config.q6_stuck_min),
+        q6=max(q6a, q6b),
+        q6_state2=q6a,
+        q6_stuck=q6b,
         provisional_params=config.provisional_params,
         unverified_calendar_days=unverified_used,
     )
