@@ -22,6 +22,10 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 _READER = _REPO_ROOT / "src" / "carpark" / "data" / "reader.py"
 # Known legacy files pending migration to the reader (D-015). Must shrink to empty; each entry is
 # a deliberate, reviewed exception, not a silent one.
+# TODO(D-015): the dataset accessors the audit needs now exist on CausalReader
+# (fetch_log, items, item_events, section_obs, integrity_check, publication_records,
+# snapshot_records, section_metadata). The auditor (auditor-datos) migrates audit_dataset.py onto
+# that API and re-validates its figures; once done, remove this entry so the guard covers it too.
 _PENDING_MIGRATION = {
     _REPO_ROOT / "scripts" / "audit_dataset.py",
 }

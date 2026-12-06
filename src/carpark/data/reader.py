@@ -43,9 +43,13 @@ from zoneinfo import ZoneInfo
 __all__ = [
     "CausalReader",
     "EmbargoError",
+    "FetchLogRecord",
+    "ItemEventRecord",
+    "ItemRecord",
     "Observation",
     "PublicationRecord",
     "SectionMetadata",
+    "SectionObsRecord",
     "SnapshotRecord",
     "default_embargo_log_path",
     "default_live_log_path",
@@ -113,6 +117,70 @@ class SnapshotRecord:
     """One unique content snapshot from ``snapshots`` (content cadence, D-014)."""
 
     snapshot_id: int
+    last_modified: datetime
+
+
+@dataclass(frozen=True)
+class FetchLogRecord:
+    """One capture attempt from ``fetch_log`` (availability / q1; dataset audit, D-015)."""
+
+    fetched_utc: datetime
+    ok: bool
+    changed: int | None
+    message: str | None
+    http_status: int | None
+    latency_ms: float | None
+    etag: str | None
+    last_modified: str | None
+    bytes: int | None
+    listing_status: int | None
+    listing_latency_ms: float | None
+
+
+@dataclass(frozen=True)
+class ItemRecord:
+    """One sensor/slot from ``items`` (non-time-indexed metadata; dataset audit, D-015)."""
+
+    guid: str
+    section_guid: str
+    name: str | None
+    latitude: float | None
+    longitude: float | None
+    slot_type: str | None
+    device_type: str | None
+    first_seen_utc: str | None
+    last_seen_utc: str | None
+
+
+@dataclass(frozen=True)
+class ItemEventRecord:
+    """One sensor state change from ``item_events`` (dataset audit, D-015).
+
+    ``last_modified`` is the originating snapshot's content time, used for causality/embargo.
+    """
+
+    snapshot_id: int
+    item_guid: str
+    status: int
+    last_modified: datetime
+
+
+@dataclass(frozen=True)
+class SectionObsRecord:
+    """One raw per-snapshot section aggregate from ``section_obs`` (dataset audit, D-015).
+
+    ``last_modified`` is the originating snapshot's content time, used for causality/embargo.
+    """
+
+    snapshot_id: int
+    section_guid: str
+    total: int | None
+    free: int | None
+    state: int | None
+    n_items: int | None
+    n_items_free: int | None
+    n_items_occ: int | None
+    n_items_other: int | None
     last_modified: datetime
 
 
@@ -405,6 +473,156 @@ class CausalReader:
         self._enforce_embargo(t_utc, "<snapshots>", [lm for lm, _ in parsed])
         parsed.sort(key=lambda item: item[0])
         return [SnapshotRecord(snapshot_id=int(r["id"]), last_modified=lm) for lm, r in parsed]
+
+    def fetch_log(self, t: datetime) -> list[FetchLogRecord]:
+        """Return capture attempts with ``fetched_utc <= t`` (causal, embargo-gated).
+
+        Dataset-level access for availability/coverage analysis (q1, D-015). Ordered by
+        ``fetched_utc``. The embargo is gated on ``fetched_utc`` (an attempt during the embargo
+        week reveals that week's availability).
+        """
+        t_utc = _as_utc(t)
+        self._check_live_future(t_utc)
+        if not self._table_exists("fetch_log"):
+            return []
+        rows = self._con.execute("SELECT * FROM fetch_log").fetchall()
+        parsed: list[tuple[datetime, sqlite3.Row]] = []
+        for r in rows:
+            fetched = _parse_fetched(r["fetched_utc"])
+            if fetched > t_utc:
+                continue
+            parsed.append((fetched, r))
+        self._enforce_embargo(t_utc, "<fetch_log>", [f for f, _ in parsed])
+        parsed.sort(key=lambda item: item[0])
+        return [
+            FetchLogRecord(
+                fetched_utc=fetched,
+                ok=bool(int(r["ok"])),
+                changed=r["changed"],
+                message=r["message"],
+                http_status=r["http_status"],
+                latency_ms=r["latency_ms"],
+                etag=r["etag"],
+                last_modified=r["last_modified"],
+                bytes=r["bytes"],
+                listing_status=r["listing_status"],
+                listing_latency_ms=r["listing_latency_ms"],
+            )
+            for fetched, r in parsed
+        ]
+
+    def items(self) -> list[ItemRecord]:
+        """Return every sensor/slot (non-time-indexed metadata; empty if table absent)."""
+        if not self._table_exists("items"):
+            return []
+        rows = self._con.execute(
+            "SELECT guid, section_guid, name, latitude, longitude, slot_type, device_type, "
+            "first_seen_utc, last_seen_utc FROM items ORDER BY section_guid, guid"
+        ).fetchall()
+        return [
+            ItemRecord(
+                guid=str(r["guid"]),
+                section_guid=str(r["section_guid"]),
+                name=r["name"],
+                latitude=r["latitude"],
+                longitude=r["longitude"],
+                slot_type=r["slot_type"],
+                device_type=r["device_type"],
+                first_seen_utc=r["first_seen_utc"],
+                last_seen_utc=r["last_seen_utc"],
+            )
+            for r in rows
+        ]
+
+    def item_events(self, t: datetime) -> list[ItemEventRecord]:
+        """Return sensor state changes from snapshots with ``last_modified <= t`` (gated).
+
+        Dataset-level access for sensor reconstruction (D-015). Ordered by ``(snapshot_id,
+        item_guid)``. Causality/embargo use the originating snapshot's content time.
+        """
+        t_utc = _as_utc(t)
+        self._check_live_future(t_utc)
+        if not (self._table_exists("item_events") and self._table_exists("snapshots")):
+            return []
+        rows = self._con.execute(
+            """
+            SELECT e.snapshot_id AS snapshot_id, e.item_guid AS item_guid, e.status AS status,
+                   s.last_modified AS last_modified
+            FROM item_events e
+            JOIN snapshots s ON s.id = e.snapshot_id
+            """
+        ).fetchall()
+        parsed: list[tuple[datetime, sqlite3.Row]] = []
+        for r in rows:
+            lm = parsedate_to_datetime(r["last_modified"]).astimezone(UTC)
+            if lm > t_utc:
+                continue
+            parsed.append((lm, r))
+        self._enforce_embargo(t_utc, "<item_events>", [lm for lm, _ in parsed])
+        parsed.sort(key=lambda item: (int(item[1]["snapshot_id"]), str(item[1]["item_guid"])))
+        return [
+            ItemEventRecord(
+                snapshot_id=int(r["snapshot_id"]),
+                item_guid=str(r["item_guid"]),
+                status=int(r["status"]),
+                last_modified=lm,
+            )
+            for lm, r in parsed
+        ]
+
+    def section_obs(
+        self, t: datetime, *, section_guid: str | None = None
+    ) -> list[SectionObsRecord]:
+        """Return raw per-snapshot section aggregates with ``last_modified <= t`` (gated).
+
+        Dataset-level access for integrity checks on the aggregates (D-015). Optionally filtered
+        to one section. Ordered by ``(last_modified, snapshot_id, section_guid)``.
+        """
+        t_utc = _as_utc(t)
+        self._check_live_future(t_utc)
+        if not (self._table_exists("section_obs") and self._table_exists("snapshots")):
+            return []
+        query = (
+            "SELECT o.snapshot_id AS snapshot_id, o.section_guid AS section_guid, o.total, "
+            "o.free, o.state, o.n_items, o.n_items_free, o.n_items_occ, o.n_items_other, "
+            "s.last_modified AS last_modified "
+            "FROM section_obs o JOIN snapshots s ON s.id = o.snapshot_id"
+        )
+        params: tuple[str, ...] = ()
+        if section_guid is not None:
+            query += " WHERE o.section_guid = ?"
+            params = (section_guid,)
+        rows = self._con.execute(query, params).fetchall()
+        parsed: list[tuple[datetime, sqlite3.Row]] = []
+        for r in rows:
+            lm = parsedate_to_datetime(r["last_modified"]).astimezone(UTC)
+            if lm > t_utc:
+                continue
+            parsed.append((lm, r))
+        self._enforce_embargo(t_utc, "<section_obs>", [lm for lm, _ in parsed])
+        parsed.sort(
+            key=lambda item: (item[0], int(item[1]["snapshot_id"]), str(item[1]["section_guid"]))
+        )
+        return [
+            SectionObsRecord(
+                snapshot_id=int(r["snapshot_id"]),
+                section_guid=str(r["section_guid"]),
+                total=r["total"],
+                free=r["free"],
+                state=r["state"],
+                n_items=r["n_items"],
+                n_items_free=r["n_items_free"],
+                n_items_occ=r["n_items_occ"],
+                n_items_other=r["n_items_other"],
+                last_modified=lm,
+            )
+            for lm, r in parsed
+        ]
+
+    def integrity_check(self) -> str:
+        """Run SQLite ``PRAGMA integrity_check`` and return its result (health check; D-015)."""
+        row = self._con.execute("PRAGMA integrity_check").fetchone()
+        return str(row[0]) if row is not None else "unknown"
 
     # -- embargo -----------------------------------------------------------------------
     def _enforce_embargo(
