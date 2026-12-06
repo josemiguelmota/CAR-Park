@@ -4,8 +4,8 @@ version = "0.0.0"
 description = "Cold-start, quality-aware adaptive model selection for parking availability prediction, with calibration and abstention."
 readme = "README.md"
 requires-python = ">=3.11"
-# TODO: licence pending the author's decision (MIT or Apache-2.0). Do not set until decided.
-# license = ""
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "numpy",
     "pandas",
