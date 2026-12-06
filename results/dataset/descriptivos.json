@@ -1,0 +1,62 @@
+{
+  "generated_by": "scripts/audit_dataset.py",
+  "db_sha256": "e4c5b9502cb55f4a5b0832b5b701c83b8ac5e8a648b82273e8bb1d695a941d43",
+  "data_until": "2026-12-06T10:53:02Z",
+  "capture_first_utc": "2026-12-05T23:37:43Z",
+  "capture_last_utc": "2026-12-06T10:53:02Z",
+  "span_hours": 11.255,
+  "n_series": 23,
+  "series_by_type": {
+    "street": 3,
+    "pmr": 11,
+    "underground": 9
+  },
+  "n_sensors": 293,
+  "n_sensors_by_type": {
+    "street": 235,
+    "pmr": 58,
+    "underground": 0
+  },
+  "capacity_total_by_type": {
+    "street": 238,
+    "pmr": 58,
+    "underground": 3161
+  },
+  "capacity_changes_total": 0,
+  "n_fetch_attempts": 679,
+  "n_fetch_ok": 679,
+  "n_publications_rows": 679,
+  "n_distinct_snapshots": 132,
+  "n_distinct_last_modified": 136,
+  "grid_step_minutes": 5,
+  "n_grid_steps": 136,
+  "n_empty_steps": 0,
+  "pct_empty_steps": 0.0,
+  "pct_empty_steps_by_type": {
+    "street": 0.0,
+    "pmr": 0.0,
+    "underground": 0.0
+  },
+  "note_empty_steps": "empty steps are a property of the shared publication clock; identical for all series",
+  "cadence_pct_5min": 100.0,
+  "cadence_pct_10min": 0.0,
+  "cadence_pct_other": 0.0,
+  "capture_delay_s_median": 55.0,
+  "capture_delay_s_p95": 56.0,
+  "fetch_latency_ms_median": 175.44810473918915,
+  "fetch_latency_ms_p95": 205.9548169374466,
+  "pct_publication_rows_inferred": 75.847,
+  "n_inferred_rows": 515,
+  "n_lm_steps_at_risk_of_mislabel": 4,
+  "porvera_free_minus_sensors_counts": {
+    "3": 136
+  },
+  "series_never_changing": [
+    "Calle Porvera [PMR]",
+    "Vallesequillo [PMR]",
+    "La Plata [PMR]",
+    "Antiguo Ayuntamiento [PMR]",
+    "Los Cisnes",
+    "Plaza Estación"
+  ]
+}

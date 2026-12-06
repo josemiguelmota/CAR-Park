@@ -20,15 +20,10 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 # The ONE module allowed to open the database directly (it enforces causality and embargo).
 _READER = _REPO_ROOT / "src" / "carpark" / "data" / "reader.py"
-# Known legacy files pending migration to the reader (D-015). Must shrink to empty; each entry is
-# a deliberate, reviewed exception, not a silent one.
-# TODO(D-015): the dataset accessors the audit needs now exist on CausalReader
-# (fetch_log, items, item_events, section_obs, integrity_check, publication_records,
-# snapshot_records, section_metadata). The auditor (auditor-datos) migrates audit_dataset.py onto
-# that API and re-validates its figures; once done, remove this entry so the guard covers it too.
-_PENDING_MIGRATION = {
-    _REPO_ROOT / "scripts" / "audit_dataset.py",
-}
+# Known legacy files pending migration to the reader (D-015). CLOSED: scripts/audit_dataset.py was
+# migrated onto the CausalReader dataset API and its figures re-validated, so the set is empty.
+# Any new entry must be a deliberate, reviewed exception, never a silent one.
+_PENDING_MIGRATION: set[Path] = set()
 _SUBPROCESS_FUNCS = {"run", "Popen", "call", "check_output", "check_call"}
 
 
