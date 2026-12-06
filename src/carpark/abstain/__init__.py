@@ -1,0 +1,1 @@
+"""Abstention rule (spec: abstention)."""
