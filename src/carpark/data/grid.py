@@ -33,7 +33,7 @@ class GridStep:
     ``out_of_range`` marks a conserved value outside [0, K] or a non-positive K. ``inferred``
     carries the D-005 mark. ``n_obs`` counts the observations that fell in the step. The
     ``n_items*`` fields carry the per-sensor counts of the chosen observation (``None`` where the
-    section has no sensors, e.g. underground car parks); q5 and q6 read them.
+    section has no sensors, e.g. underground car parks); q5 and q6 read them (D-019).
     """
 
     grid_utc: datetime
@@ -100,14 +100,22 @@ def _empty_step(grid_utc: datetime) -> GridStep:
 
 
 def build_series_steps(
-    observations: list[Observation], *, step: timedelta = GRID_STEP
+    observations: list[Observation],
+    *,
+    step: timedelta = GRID_STEP,
+    until: datetime | None = None,
 ) -> list[GridStep]:
     """Resample causal observations onto a continuous 5-minute grid (spec §2).
 
-    ``observations`` must already be causally filtered (``last_modified <= t``); use
-    :meth:`carpark.data.CausalReader.observations`. The grid spans from the first to the last
-    observed step inclusive, every ``step``. Within a step the observation with the latest
-    ``last_modified`` wins (capture time breaks ties); missing steps are holes.
+    ``observations`` must already be causally filtered (``last_modified <= t`` and ``fetched_utc <=
+    t``, D-022); use :meth:`carpark.data.CausalReader.observations`. The grid spans from the first
+    observed step to ``floor_to_step(until)`` inclusive when ``until`` is given, otherwise to the
+    last observed step. Extending to ``until`` (the query instant t) is what turns the span between
+    the last observation and t into real holes (``empty=True``) rather than the end of the series,
+    so q1 can measure absence in the last hour up to t (not "end of data"). A step is keyed by the
+    observation instant ``floor_to_step(last_modified)``; within a step the observation that was
+    published last (greatest ``fetched_utc``) wins, so an A->B->A revert within one step reads A
+    (D-022); missing steps are holes.
     """
     if not observations:
         return []
@@ -118,12 +126,15 @@ def build_series_steps(
 
     start = min(bins)
     end = max(bins)
+    if until is not None:
+        end = max(end, floor_to_step(until, step))
     steps: list[GridStep] = []
     grid_utc = start
     while grid_utc <= end:
         members = bins.get(grid_utc)
         if members:
-            chosen = max(members, key=lambda o: (o.last_modified, o.fetched_utc))
+            # Last published wins (D-022): greatest fetched_utc; last_modified breaks ties.
+            chosen = max(members, key=lambda o: (o.fetched_utc, o.last_modified))
             steps.append(_step_from_observation(grid_utc, chosen, len(members)))
         else:
             steps.append(_empty_step(grid_utc))

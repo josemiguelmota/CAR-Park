@@ -175,7 +175,7 @@ def run(a, rdr, t_cut: datetime, t_source: str) -> int:
     # Each at-risk lm counted once
     risk_lm = sorted({p["lm_dt"] for p in at_risk})
     risk_detail = []
-    meta = rdr.section_metadata()
+    meta = rdr.section_metadata(t_cut)
     obs_all: dict = defaultdict(dict)  # section guid -> {snapshot_id: SectionObsRecord}
     for o in rdr.section_obs(t_cut):
         obs_all[o.section_guid][o.snapshot_id] = o

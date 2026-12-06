@@ -3,8 +3,10 @@
 Run as ``python -m carpark.data.build_series --db <sqlite> --out <dir>``. For each section it
 reads the causal observations through :class:`carpark.data.CausalReader`, resamples them onto the
 5-minute grid with :func:`carpark.data.build_series_steps`, and writes one Parquet file per
-section plus an ``_index.json`` summary. By default the embargoed final week is refused (rule 3);
-pass ``--final-eval`` for the authorised final evaluation.
+section plus an ``_index.json`` summary. Each row carries the grid-step fields including the
+per-sensor counts ``n_items``/``n_items_free``/``n_items_other`` (D-019), as nullable ``Int64``.
+By default the embargoed final week is refused (rule 3); pass ``--final-eval`` for the authorised
+final evaluation.
 """
 
 from __future__ import annotations
@@ -81,9 +83,9 @@ def build_all_series(
     out_dir.mkdir(parents=True, exist_ok=True)
     summaries: list[dict[str, object]] = []
     with CausalReader(db_path, final_eval=final_eval) as reader:
-        metadata = reader.section_metadata()
+        metadata = reader.section_metadata(until)
         for guid in reader.section_guids():  # sorted and deterministic
-            steps = build_series_steps(reader.observations(guid, until))
+            steps = build_series_steps(reader.observations(guid, until), until=until)
             steps_to_dataframe(steps).to_parquet(
                 out_dir / f"{guid}.parquet", engine="pyarrow", index=False
             )

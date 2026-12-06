@@ -138,11 +138,12 @@ def test_causality_future_data_does_not_change_past_query(tmp_path: Path) -> Non
     con.commit()
     con.close()
 
-    t = base + timedelta(minutes=5)  # instant of snapshot 2
+    # Just after snapshot 2 was fetched (its fetched_utc = lm + 1 s); snapshot 3 is not yet seen.
+    t = base + timedelta(minutes=5, seconds=2)
     reader = CausalReader(db)
     before = reader.observations(_SECTION, t)
     reader.close()
-    assert [o.free for o in before] == [10, 20]  # only lm <= t
+    assert [o.free for o in before] == [10, 20]  # only last_modified <= t and fetched_utc <= t
 
     # Now add future rows and mutate a future snapshot's values.
     con = sqlite3.connect(db)
@@ -172,12 +173,13 @@ def test_causality_cutoff_is_inclusive(tmp_path: Path) -> None:
     lm = datetime(2026, 12, 10, 8, 0, 6, tzinfo=UTC)
     con = _make_db(db)
     _add_snapshot(con, 1, free=42)
-    _add_publication(con, fetched_utc=lm + timedelta(seconds=2), last_modified=lm, snapshot_id=1)
+    # Capture time equals the publication instant so availability does not mask the cutoff test.
+    _add_publication(con, fetched_utc=lm, last_modified=lm, snapshot_id=1)
     con.commit()
     con.close()
 
     reader = CausalReader(db)
-    assert reader.latest(_SECTION, lm) is not None
+    assert reader.latest(_SECTION, lm) is not None  # last_modified == t and fetched_utc == t
     assert reader.latest(_SECTION, lm - timedelta(seconds=1)) is None
     reader.close()
 
@@ -215,12 +217,13 @@ def test_repetition_a_b_a_reconstructed(tmp_path: Path) -> None:
     con.close()
 
     reader = CausalReader(db)
-    obs = reader.observations(_SECTION, t2)
+    # Query just after each publication was fetched (fetched_utc = instant + 1 s).
+    obs = reader.observations(_SECTION, t2 + timedelta(seconds=2))
     assert [o.free for o in obs] == [10, 5, 10]  # returns to A, not stuck at B
     assert [o.inferred for o in obs] == [False, False, True]
-    assert reader.latest(_SECTION, t1).free == 5
-    assert reader.latest(_SECTION, t2).free == 10
-    assert reader.latest(_SECTION, t2).inferred is True
+    assert reader.latest(_SECTION, t1 + timedelta(seconds=2)).free == 5
+    assert reader.latest(_SECTION, t2 + timedelta(seconds=2)).free == 10
+    assert reader.latest(_SECTION, t2 + timedelta(seconds=2)).inferred is True
     reader.close()
 
 
@@ -517,8 +520,10 @@ def test_publication_records_are_causal_and_undeduplicated(tmp_path: Path) -> No
     assert len(recs) == 3  # not deduplicated by Last-Modified
     assert all(isinstance(r, PublicationRecord) for r in recs)
     assert recs[-1].inferred is True
-    # Causality: a query at the first instant excludes the later publication.
-    assert len(reader.publication_records(base)) == 2
+    # Causality by availability (D-022): at base + 61 s only the two base-fetched downloads are
+    # seen; the base + 5 min publication has not been fetched yet.
+    assert len(reader.publication_records(base + timedelta(seconds=61))) == 2
+    assert len(reader.publication_records(base + timedelta(seconds=1))) == 1
     reader.close()
 
 
@@ -552,6 +557,14 @@ def test_snapshot_records_are_causal(tmp_path: Path) -> None:
         "UPDATE snapshots SET last_modified = ? WHERE id = 2",
         (format_datetime(base + timedelta(minutes=5), usegmt=True),),
     )
+    # A snapshot's availability is the earliest fetched_utc of its publications (D-022).
+    _add_publication(con, fetched_utc=base, last_modified=base, snapshot_id=1)
+    _add_publication(
+        con,
+        fetched_utc=base + timedelta(minutes=5, seconds=1),
+        last_modified=base + timedelta(minutes=5),
+        snapshot_id=2,
+    )
     con.commit()
     con.close()
 
@@ -559,7 +572,7 @@ def test_snapshot_records_are_causal(tmp_path: Path) -> None:
     recs = reader.snapshot_records(base + timedelta(minutes=10))
     assert [r.snapshot_id for r in recs] == [1, 2]
     assert all(isinstance(r, SnapshotRecord) for r in recs)
-    assert len(reader.snapshot_records(base)) == 1  # causal cutoff
+    assert len(reader.snapshot_records(base)) == 1  # causal cutoff (only snapshot 1 is available)
     reader.close()
 
 
@@ -570,7 +583,7 @@ def test_section_metadata_empty_when_no_sections_table(tmp_path: Path) -> None:
     con.commit()
     con.close()
     reader = CausalReader(db)
-    assert reader.section_metadata() == {}
+    assert reader.section_metadata(datetime(2026, 12, 10, tzinfo=UTC)) == {}
     reader.close()
 
 

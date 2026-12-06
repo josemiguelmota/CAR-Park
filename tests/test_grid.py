@@ -232,7 +232,8 @@ def test_build_all_series_end_to_end(tmp_path: Path) -> None:
     db = tmp_path / "jerez_parking.sqlite"
     _write_mini_db(db, _SECTION)
     out = tmp_path / "series"
-    until = datetime(2026, 12, 6, 12, 0, 0, tzinfo=UTC)
+    # until at the last observation's instant: the grid ends at its bin (no trailing holes here).
+    until = datetime(2026, 12, 6, 9, 10, 6, tzinfo=UTC)
     summaries = build_all_series(db, out, until=until)
 
     assert len(summaries) == 1

@@ -38,6 +38,8 @@ def _build_db(path: Path, *, snapshot_lm: list[datetime]) -> None:
         """
         CREATE TABLE snapshots (id INTEGER PRIMARY KEY, fetched_utc TEXT, last_modified TEXT,
             sha256 TEXT UNIQUE, source_file TEXT);
+        CREATE TABLE publications (fetched_utc TEXT PRIMARY KEY, last_modified TEXT,
+            snapshot_id INTEGER, sha256 TEXT, is_new INTEGER, inferred INTEGER);
         CREATE TABLE section_obs (snapshot_id INTEGER, section_guid TEXT, total INTEGER,
             free INTEGER, state INTEGER, n_items INTEGER, n_items_free INTEGER,
             n_items_occ INTEGER, n_items_other INTEGER, PRIMARY KEY (snapshot_id, section_guid));
@@ -59,6 +61,12 @@ def _build_db(path: Path, *, snapshot_lm: list[datetime]) -> None:
         con.execute(
             "INSERT INTO snapshots (id, last_modified, sha256) VALUES (?, ?, ?)",
             (i, _lm(lm), f"sha{i}"),
+        )
+        # One publication per snapshot: its fetched_utc defines the snapshot's availability (D-022).
+        con.execute(
+            "INSERT INTO publications (fetched_utc, last_modified, snapshot_id, sha256, is_new, "
+            "inferred) VALUES (?, ?, ?, ?, 1, 0)",
+            ((lm + timedelta(seconds=1)).astimezone(UTC).isoformat(), _lm(lm), i, f"sha{i}"),
         )
         con.execute(
             "INSERT INTO section_obs (snapshot_id, section_guid, total, free, state, n_items, "

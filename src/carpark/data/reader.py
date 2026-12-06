@@ -8,8 +8,14 @@ the method can exclude them or treat them as uncertainty.
 
 Two invariants are enforced here rather than left to free DataFrame slicing:
 
-* Causality (rule 2): every query takes an instant ``t`` and returns only observations whose
-  ``last_modified <= t``. Data published after ``t`` can never influence a query at ``t``.
+* Causality (rule 2, D-022): two distinct times gate every query at instant ``t``. A record's
+  observation instant is its ``Last-Modified`` (D-003: it places the datum on the grid and feeds
+  q3 = t - Last-Modified); its availability is its ``fetched_utc`` (when the system first had it).
+  A record is admissible at ``t`` only if ``last_modified <= t`` AND ``fetched_utc <= t`` (for
+  tables without their own ``fetched_utc`` -- snapshots, item_events, section_obs -- availability is
+  the earliest ``fetched_utc`` of the publications that brought the snapshot). So a datum published
+  before ``t`` but not yet downloaded at ``t`` is invisible, and data published after ``t`` can
+  never influence a query at ``t``.
 * Final-week embargo (rule 3, D-011, D-012). Strict gating: an access is an embargo access if
   the query instant ``t`` falls in the window (intent tripwire) **or** any observation that
   would be returned has a ``last_modified`` in the window
@@ -313,11 +319,15 @@ class CausalReader:
     ) -> list[Observation]:
         """Return section observations with ``last_modified <= t``, oldest first (spec rule 2).
 
-        ``t`` must be timezone-aware. Several downloads sharing a Last-Modified collapse to one
-        observation (the earliest capture). With ``include_inferred=False`` the rows
-        reconstructed for A->B->A repetitions (D-005) are dropped from the result (but still
-        count for the embargo gate). The embargo (rule 3, D-012) is enforced before any data is
-        returned.
+        ``t`` must be timezone-aware. Causality (rule 2, D-022) uses both times: a row is admissible
+        only if its observation instant ``last_modified <= t`` AND its availability ``fetched_utc <=
+        t`` (the system cannot use a download it had not yet made). The result follows the
+        publications timeline ordered by ``fetched_utc`` ("what was published at t" is fixed by the
+        last publication seen by then, D-022), so the last element is the value published at ``t``.
+        Consecutive re-serves of the same snapshot collapse to one observation; an A->B->A revert is
+        kept (the second A is a new observation). With ``include_inferred=False`` the rows
+        reconstructed for A->B->A repetitions (D-005) are dropped (but still count for the embargo
+        gate). The embargo (rule 3, D-012) is enforced on ``last_modified`` before any data returns.
         """
         t_utc = _as_utc(t)
         self._check_live_future(t_utc)
@@ -341,37 +351,44 @@ class CausalReader:
             (section_guid,),
         ).fetchall()
 
-        # Causality: drop anything published after t before anything else is built or returned.
+        # Causality (D-022): drop anything published after t (last_modified) or not yet downloaded
+        # at t (fetched_utc), before anything else is built or returned.
         causal: list[tuple[datetime, datetime, sqlite3.Row]] = []
         for r in rows:
             lm = parsedate_to_datetime(r["last_modified"]).astimezone(UTC)
-            if lm > t_utc:
+            fetched = _parse_fetched(r["fetched_utc"])
+            if lm > t_utc or fetched > t_utc:
                 continue
-            causal.append((lm, _parse_fetched(r["fetched_utc"]), r))
+            causal.append((lm, fetched, r))
 
         # Embargo gate (strict): on t (tripwire) and on the last_modified of causal rows. We
         # gate on the full causal set, before include_inferred, so dropping inferred rows can
         # never be used to slip past the embargo.
         self._enforce_embargo(t_utc, section_guid, [lm for lm, _, _ in causal])
 
-        # Deduplicate by Last-Modified: one observation per instant, keeping the earliest
-        # capture. Sort by (last_modified, fetched_utc) for a deterministic choice.
-        filtered = [
-            item for item in causal if include_inferred or not int(item[2]["inferred"])
-        ]
-        filtered.sort(key=lambda item: (item[0], item[1]))
+        # Order by availability (fetched_utc): "what was published at t" is fixed by the last
+        # publication seen by then (D-022), so the series follows the publications timeline, not the
+        # Last-Modified order (which need not be monotonic across an A->B->A revert). Last-Modified
+        # breaks fetched ties deterministically.
+        causal.sort(key=lambda item: (item[1], item[0]))
+        # Collapse consecutive re-serves of the same snapshot into a single observation (several
+        # downloads of the same content = one observation). A return to an earlier snapshot after a
+        # different one was published (A->B->A) is a new observation, so reverts survive.
         out: list[Observation] = []
-        seen: set[datetime] = set()
-        for lm, fetched, r in filtered:
-            if lm in seen:
+        prev_snapshot: int | None = None
+        for lm, fetched, r in causal:
+            if not include_inferred and int(r["inferred"]):
                 continue
-            seen.add(lm)
+            snapshot_id = int(r["snapshot_id"])
+            if snapshot_id == prev_snapshot:
+                continue
+            prev_snapshot = snapshot_id
             out.append(
                 Observation(
                     section_guid=section_guid,
                     last_modified=lm,
                     fetched_utc=fetched,
-                    snapshot_id=int(r["snapshot_id"]),
+                    snapshot_id=snapshot_id,
                     total=r["total"],
                     free=r["free"],
                     state=r["state"],
@@ -387,7 +404,12 @@ class CausalReader:
     def latest(
         self, section_guid: str, t: datetime, *, include_inferred: bool = True
     ) -> Observation | None:
-        """Return the most recent observation with ``last_modified <= t``, or ``None``."""
+        """Return the value published at ``t``, or ``None`` (D-022).
+
+        This is the observation from the last publication with ``fetched_utc <= t`` (and
+        ``last_modified <= t``), i.e. the state served at ``t`` -- after an A->B->A revert it is A,
+        not the snapshot with the greatest Last-Modified.
+        """
         obs = self.observations(section_guid, t, include_inferred=include_inferred)
         return obs[-1] if obs else None
 
@@ -404,11 +426,67 @@ class CausalReader:
         ).fetchone()
         return row is not None
 
+    def _snapshot_availability(self) -> dict[int, datetime]:
+        """Return each snapshot's availability time (D-022): the earliest ``fetched_utc`` of the
+        publications that brought it. A snapshot is available at ``t`` only once the system had
+        first seen it; for an A->B->A repetition that is the minimum fetched time, so the snapshot
+        is never revealed before it was first downloaded.
+        """
+        if not self._table_exists("publications"):
+            return {}
+        rows = self._con.execute(
+            "SELECT snapshot_id, fetched_utc FROM publications"
+        ).fetchall()
+        avail: dict[int, datetime] = {}
+        for r in rows:
+            sid = int(r["snapshot_id"])
+            fetched = _parse_fetched(r["fetched_utc"])
+            if sid not in avail or fetched < avail[sid]:
+                avail[sid] = fetched
+        return avail
+
     # -- dataset-level reads (single access point, D-015) -------------------------------
-    def section_metadata(self) -> dict[str, SectionMetadata]:
-        """Return metadata for every section (empty if the ``sections`` table is absent)."""
+    def _first_appearance(self, t_utc: datetime) -> dict[str, datetime]:
+        """Return each section's earliest available first ``last_modified`` at ``t`` (D-021, D-022).
+
+        A section counts only through a publication that is causally admissible at ``t`` (both its
+        ``last_modified <= t`` and its availability ``fetched_utc <= t``, read straight from the
+        publication, which is the real time series); the earliest such ``last_modified`` per section
+        is the first appearance the system could know at ``t``.
+        """
+        if not (self._table_exists("section_obs") and self._table_exists("publications")):
+            return {}
+        rows = self._con.execute(
+            "SELECT o.section_guid AS section_guid, p.last_modified AS last_modified, "
+            "p.fetched_utc AS fetched_utc "
+            "FROM section_obs o JOIN publications p ON p.snapshot_id = o.snapshot_id"
+        ).fetchall()
+        first: dict[str, datetime] = {}
+        for r in rows:
+            lm = parsedate_to_datetime(r["last_modified"]).astimezone(UTC)
+            fetched = _parse_fetched(r["fetched_utc"])
+            if lm > t_utc or fetched > t_utc:
+                continue
+            guid = str(r["section_guid"])
+            if guid not in first or lm < first[guid]:
+                first[guid] = lm
+        return first
+
+    def section_metadata(self, t: datetime) -> dict[str, SectionMetadata]:
+        """Return metadata for sections first seen with ``last_modified <= t`` (causal, gated).
+
+        Causality (rule 2, D-021): only sections whose first appearance in ``section_obs`` is at or
+        before ``t`` are returned, so the section catalogue cannot reveal a section that only shows
+        up later. The embargo (rule 3, D-012) is enforced on those first-appearance instants: if a
+        returnable section first appeared in the embargoed week, the access is logged and refused
+        unless ``final_eval``/``live_mode``. Empty if the ``sections`` table is absent.
+        """
+        t_utc = _as_utc(t)
+        self._check_live_future(t_utc)
         if not self._table_exists("sections"):
             return {}
+        visible = self._first_appearance(t_utc)
+        self._enforce_embargo(t_utc, "<section_metadata>", list(visible.values()))
         rows = self._con.execute(
             "SELECT guid, name, type, placement_type, monitoring_type FROM sections"
         ).fetchall()
@@ -421,14 +499,15 @@ class CausalReader:
                 monitoring_type=r["monitoring_type"],
             )
             for r in rows
+            if str(r["guid"]) in visible
         }
 
     def publication_records(self, t: datetime) -> list[PublicationRecord]:
         """Return every correct download with ``last_modified <= t`` (causal, embargo-gated).
 
-        Dataset-level access for cadence/coverage analysis (D-014). Includes inferred rows and
-        does not deduplicate by Last-Modified; records are ordered by ``(last_modified,
-        fetched_utc)``.
+        Dataset-level access for cadence/coverage analysis (D-014). Causality uses both times
+        (D-022): ``last_modified <= t`` AND ``fetched_utc <= t``. Includes inferred rows and is not
+        deduplicated by Last-Modified; records are ordered by ``(last_modified, fetched_utc)``.
         """
         t_utc = _as_utc(t)
         self._check_live_future(t_utc)
@@ -438,9 +517,10 @@ class CausalReader:
         parsed: list[tuple[datetime, datetime, sqlite3.Row]] = []
         for r in rows:
             lm = parsedate_to_datetime(r["last_modified"]).astimezone(UTC)
-            if lm > t_utc:
+            fetched = _parse_fetched(r["fetched_utc"])
+            if lm > t_utc or fetched > t_utc:
                 continue
-            parsed.append((lm, _parse_fetched(r["fetched_utc"]), r))
+            parsed.append((lm, fetched, r))
         self._enforce_embargo(t_utc, "<publications>", [lm for lm, _, _ in parsed])
         parsed.sort(key=lambda item: (item[0], item[1]))
         return [
@@ -457,17 +537,21 @@ class CausalReader:
     def snapshot_records(self, t: datetime) -> list[SnapshotRecord]:
         """Return unique content snapshots with ``last_modified <= t`` (causal, embargo-gated).
 
-        Dataset-level access for content cadence (D-014). Ordered by ``last_modified``.
+        Dataset-level access for content cadence (D-014). Ordered by ``last_modified``. Causality
+        uses both times (D-022): ``last_modified <= t`` AND the snapshot's availability (the
+        earliest ``fetched_utc`` of the publications that brought it) ``<= t``.
         """
         t_utc = _as_utc(t)
         self._check_live_future(t_utc)
         if not self._table_exists("snapshots"):
             return []
+        avail = self._snapshot_availability()
         rows = self._con.execute("SELECT id, last_modified FROM snapshots").fetchall()
         parsed: list[tuple[datetime, sqlite3.Row]] = []
         for r in rows:
             lm = parsedate_to_datetime(r["last_modified"]).astimezone(UTC)
-            if lm > t_utc:
+            fetched = avail.get(int(r["id"]))
+            if lm > t_utc or fetched is None or fetched > t_utc:
                 continue
             parsed.append((lm, r))
         self._enforce_embargo(t_utc, "<snapshots>", [lm for lm, _ in parsed])
@@ -477,9 +561,13 @@ class CausalReader:
     def fetch_log(self, t: datetime) -> list[FetchLogRecord]:
         """Return capture attempts with ``fetched_utc <= t`` (causal, embargo-gated).
 
-        Dataset-level access for availability/coverage analysis (q1, D-015). Ordered by
-        ``fetched_utc``. The embargo is gated on ``fetched_utc`` (an attempt during the embargo
-        week reveals that week's availability).
+        Dataset-level access for availability/coverage analysis (q1, D-015), including failed
+        attempts. For ``fetch_log`` the only causal time is its availability ``fetched_utc``
+        (D-022): a capture attempt's own ``last_modified`` header is heterogeneous and may be
+        absent, so it does not gate; what matters is whether the system had made the attempt by
+        ``t``. Ordered
+        by ``fetched_utc``. The embargo is likewise gated on ``fetched_utc`` (an attempt during the
+        embargo week reveals that week's availability).
         """
         t_utc = _as_utc(t)
         self._check_live_future(t_utc)
@@ -538,12 +626,15 @@ class CausalReader:
         """Return sensor state changes from snapshots with ``last_modified <= t`` (gated).
 
         Dataset-level access for sensor reconstruction (D-015). Ordered by ``(snapshot_id,
-        item_guid)``. Causality/embargo use the originating snapshot's content time.
+        item_guid)``. Causality (D-022) uses both the originating snapshot's content time
+        (``last_modified <= t``) and its availability (earliest ``fetched_utc`` of the publications
+        that brought it ``<= t``); the embargo uses the content time.
         """
         t_utc = _as_utc(t)
         self._check_live_future(t_utc)
         if not (self._table_exists("item_events") and self._table_exists("snapshots")):
             return []
+        avail = self._snapshot_availability()
         rows = self._con.execute(
             """
             SELECT e.snapshot_id AS snapshot_id, e.item_guid AS item_guid, e.status AS status,
@@ -555,7 +646,8 @@ class CausalReader:
         parsed: list[tuple[datetime, sqlite3.Row]] = []
         for r in rows:
             lm = parsedate_to_datetime(r["last_modified"]).astimezone(UTC)
-            if lm > t_utc:
+            fetched = avail.get(int(r["snapshot_id"]))
+            if lm > t_utc or fetched is None or fetched > t_utc:
                 continue
             parsed.append((lm, r))
         self._enforce_embargo(t_utc, "<item_events>", [lm for lm, _ in parsed])
@@ -576,12 +668,16 @@ class CausalReader:
         """Return raw per-snapshot section aggregates with ``last_modified <= t`` (gated).
 
         Dataset-level access for integrity checks on the aggregates (D-015). Optionally filtered
-        to one section. Ordered by ``(last_modified, snapshot_id, section_guid)``.
+        to one section. Ordered by ``(last_modified, snapshot_id, section_guid)``. Causality (D-022)
+        uses both the snapshot's content time (``last_modified <= t``) and its availability (the
+        earliest ``fetched_utc`` of the publications that brought it, ``<= t``); the embargo uses
+        the content time.
         """
         t_utc = _as_utc(t)
         self._check_live_future(t_utc)
         if not (self._table_exists("section_obs") and self._table_exists("snapshots")):
             return []
+        avail = self._snapshot_availability()
         query = (
             "SELECT o.snapshot_id AS snapshot_id, o.section_guid AS section_guid, o.total, "
             "o.free, o.state, o.n_items, o.n_items_free, o.n_items_occ, o.n_items_other, "
@@ -596,7 +692,8 @@ class CausalReader:
         parsed: list[tuple[datetime, sqlite3.Row]] = []
         for r in rows:
             lm = parsedate_to_datetime(r["last_modified"]).astimezone(UTC)
-            if lm > t_utc:
+            fetched = avail.get(int(r["snapshot_id"]))
+            if lm > t_utc or fetched is None or fetched > t_utc:
                 continue
             parsed.append((lm, r))
         self._enforce_embargo(t_utc, "<section_obs>", [lm for lm, _ in parsed])
