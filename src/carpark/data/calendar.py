@@ -35,6 +35,8 @@ class CalendarEntry:
     verified: bool
     source: str | None
     scope: str | None = None
+    source_url: str | None = None
+    note: str | None = None
 
 
 def default_calendar_path() -> Path:
@@ -68,14 +70,23 @@ def load_calendar(path: str | Path | None = None) -> list[CalendarEntry]:
             verified = item.get("verified", False)
             if not isinstance(verified, bool):
                 raise ValueError(f"{path}: entry {item['name']!r} 'verified' must be a boolean")
+            source = item.get("source")
+            source_url = item.get("source_url")
+            if verified and not (source and source_url):
+                raise ValueError(
+                    f"{path}: verified entry {item['name']!r} ({day}) "
+                    "needs 'source' and 'source_url'"
+                )
             entries.append(
                 CalendarEntry(
                     day=day,
                     name=str(item["name"]),
                     category=category,
                     verified=verified,
-                    source=item.get("source"),
+                    source=source,
                     scope=item.get("scope"),
+                    source_url=source_url,
+                    note=item.get("note"),
                 )
             )
     return entries

@@ -2,56 +2,175 @@
 # used for the day-type feature (ridge/LightGBM), the weekly-seasonal "holiday-as-Sunday" rule,
 # and regime labelling for H5.
 #
-# SKELETON ONLY. Every entry is verified: false until bibliografo / auditor-datos confirms it
-# against its official source. Do not add unverified sources here; `source` currently names the
-# expected authority, not a checked reference. The calendar is FROZEN with the protocol (20 Dec);
-# anything added after seeing results is a deviation (new DECISIONES entry).
+# Verification status (checked 2026-12-06 against the sources named in each entry):
+#   verified: true  -> the date was read in the official source given in `source_url`.
+#   verified: false -> no official source available yet; `note` says why. The author must close
+#                      these before the protocol is registered (20 Dec).
+# The calendar is FROZEN with the protocol (20 Dec); anything added after seeing results is a
+# deviation (new DECISIONES entry).
 #
-# Expected sources: BOJA for public holidays (national/regional/local), the official Cadiz school
-# calendar for school breaks, and jerez.es for municipal events.
+# Ranges (school break, zambombas, Festival, Carnaval) are expanded one entry per natural day
+# (Europe/Madrid) so the schema stays "one date per entry". `_templates` is ignored by the loader;
+# it only holds YAML anchors that the entries merge (`<<: *name`).
 timezone: Europe/Madrid
 
-# Public holidays (BOJA). Dates named by the author; still to verify.
+_templates:
+  school_navidad: &school_navidad
+    name: "Vacaciones de Navidad (provincia de Cadiz)"
+    scope: provincial
+    verified: true
+    source: "Junta de Andalucia, Delegacion Territorial de Desarrollo Educativo en Cadiz, Calendario Escolar 2026-2027 (23 dic. a 8 en.)"
+    source_url: "https://www.juntadeandalucia.es/educacion/portales/documents/1197071/0/CALENDARIO%20ESCOLAR%202026_2027.pdf/a55f8427-74f2-8211-eca1-20044826ba52?version=1.0"
+    note: "Official Cadiz calendar PDF (Delegacion Territorial). The Granada resolution of 27 May 2026 ends the break on 6 Jan, so provinces differ; the Cadiz provincial resolution text itself was not opened."
+  zambombas: &zambombas
+    name: "Zambombas (periodo municipal)"
+    scope: local
+    verified: true
+    source: "Ayuntamiento de Jerez, Bando de la Alcaldesa, Zambombas 2026, 30/09/2026 (periodo 20 nov. a 25 dic. 2026, ambos inclusive)"
+    source_url: "https://www.jerez.es/fileadmin/Documentos/urbanismo/Anuncios/zambombas2026/BandoZambombas2026.pdf"
+    note: "Official period of authorised zambombas; the period starts on 2026-11-20, only days from 2026-12-05 (first day of data) are listed."
+  festival: &festival
+    name: "Festival de Jerez (31 edicion)"
+    scope: local
+    verified: true
+    source: "Festival de Jerez, sitio oficial (DEL 19 DE FEBRERO AL 6 DE MARZO DE 2027)"
+    source_url: "https://www.festivaldejerez.es/"
+    note: "Organiser's official site (a project of the Ayuntamiento de Jerez); jerez.es still shows the 2026 edition only. Days 2027-02-19..22 fall in the embargoed final week."
+  carnaval: &carnaval
+    name: "Carnaval de Jerez 2027 (estimated Saturday-Tuesday)"
+    scope: local
+    verified: false
+    source: "estimate"
+    note: "No official 2027 dates on jerez.es as of 2026-12-06 (grandeseventos page shows only the 2026 edition, 13-15 Feb 2026). Estimate: Shrove Tuesday 2027-02-09 (Easter 2027-03-28, Ash Wednesday 2027-02-10), Saturday to Tuesday. Replace with the official programme or keep unverified."
+
+# Public holidays (BOJA). 2026: Decreto 101/2025; 2027: Decreto 84/2026.
 holidays:
   - date: 2026-12-07
     name: "Traslado del Dia de la Constitucion"
     scope: national
-    verified: false
-    source: "BOJA"
+    verified: true
+    source: "BOJA num. 93 de 19/05/2025, Decreto 101/2025, de 14 de mayo (fiestas laborales 2026)"
+    source_url: "https://juntadeandalucia.es/boja/2025/93/1"
+    note: "6 Dec 2026 is a Sunday; the decree lists Monday 7 Dec as the holiday."
   - date: 2026-12-08
     name: "Inmaculada Concepcion"
     scope: national
-    verified: false
-    source: "BOJA"
+    verified: true
+    source: "BOJA num. 93 de 19/05/2025, Decreto 101/2025, de 14 de mayo (fiestas laborales 2026)"
+    source_url: "https://juntadeandalucia.es/boja/2025/93/1"
   - date: 2026-12-25
     name: "Navidad"
     scope: national
-    verified: false
-    source: "BOJA"
+    verified: true
+    source: "BOJA num. 93 de 19/05/2025, Decreto 101/2025, de 14 de mayo (fiestas laborales 2026)"
+    source_url: "https://juntadeandalucia.es/boja/2025/93/1"
   - date: 2027-01-01
     name: "Ano Nuevo"
     scope: national
-    verified: false
-    source: "BOJA"
+    verified: true
+    source: "BOJA num. 84 de 05/05/2026, Decreto 84/2026, de 29 de abril (fiestas laborales 2027)"
+    source_url: "https://www.juntadeandalucia.es/eboja/2026/84/BOJA26-084-00002-5812-01_00337048.pdf"
   - date: 2027-01-06
     name: "Epifania (Reyes)"
     scope: national
-    verified: false
-    source: "BOJA"
+    verified: true
+    source: "BOJA num. 84 de 05/05/2026, Decreto 84/2026, de 29 de abril (fiestas laborales 2027)"
+    source_url: "https://www.juntadeandalucia.es/eboja/2026/84/BOJA26-084-00002-5812-01_00337048.pdf"
+  - date: 2027-03-01
+    name: "Dia de Andalucia (traslado del 28 de febrero)"
+    scope: regional
+    verified: true
+    source: "BOJA num. 84 de 05/05/2026, Decreto 84/2026, de 29 de abril (fiestas laborales 2027)"
+    source_url: "https://www.juntadeandalucia.es/eboja/2026/84/BOJA26-084-00002-5812-01_00337048.pdf"
+    note: "28 Feb 2027 is a Sunday, so the holiday is moved to Monday 1 Mar 2027; there is no holiday on 2027-02-28 itself."
 
-# Local Jerez public holidays 2027 (two per year): dates to be confirmed.
-local_holidays: []
+# Local Jerez public holidays 2027 (two per year).
+local_holidays:
+  - date: 2027-04-26
+    name: "Fiesta local de Jerez de la Frontera"
+    scope: local
+    verified: true
+    source: "BOJA num. 210 de 29/10/2026, Resolucion de 23 de octubre de 2026, DG de Trabajo, Seguridad y Salud Laboral (fiestas locales 2027)"
+    source_url: "https://juntadeandalucia.es/boja/2026/210/25"
+  - date: 2027-09-24
+    name: "Fiesta local de Jerez de la Frontera"
+    scope: local
+    verified: true
+    source: "BOJA num. 210 de 29/10/2026, Resolucion de 23 de octubre de 2026, DG de Trabajo, Seguridad y Salud Laboral (fiestas locales 2027)"
+    source_url: "https://juntadeandalucia.es/boja/2026/210/25"
 
-# Cadiz province Christmas school break: dates to be confirmed.
-school_holidays: []
+# Cadiz province Christmas school break: 2026-12-23 to 2027-01-08, both inclusive (one entry per day).
+school_holidays:
+  - {<<: *school_navidad, date: 2026-12-23}
+  - {<<: *school_navidad, date: 2026-12-24}
+  - {<<: *school_navidad, date: 2026-12-25}
+  - {<<: *school_navidad, date: 2026-12-26}
+  - {<<: *school_navidad, date: 2026-12-27}
+  - {<<: *school_navidad, date: 2026-12-28}
+  - {<<: *school_navidad, date: 2026-12-29}
+  - {<<: *school_navidad, date: 2026-12-30}
+  - {<<: *school_navidad, date: 2026-12-31}
+  - {<<: *school_navidad, date: 2027-01-01}
+  - {<<: *school_navidad, date: 2027-01-02}
+  - {<<: *school_navidad, date: 2027-01-03}
+  - {<<: *school_navidad, date: 2027-01-04}
+  - {<<: *school_navidad, date: 2027-01-05}
+  - {<<: *school_navidad, date: 2027-01-06}
+  - {<<: *school_navidad, date: 2027-01-07}
+  - {<<: *school_navidad, date: 2027-01-08}
 
-# Municipal events (jerez.es). Zambombas span the Christmas season; Cabalgata is 5 Jan; Carnaval
-# and Festival de Jerez 2027 dates are still to be confirmed.
+# Municipal events. Zambombas: official period 2026-11-20..2026-12-25 (listed from 2026-12-05).
+# Festival de Jerez: 2027-02-19..2027-03-06. Carnaval: estimate only. Cabalgata: date not yet
+# published for 2027.
 events:
   - date: 2027-01-05
     name: "Cabalgata de Reyes"
+    scope: local
     verified: false
     source: "jerez.es"
-  # - name: "Carnaval de Jerez 2027"        # dates pending (jerez.es)
-  # - name: "Festival de Jerez 2027"        # dates pending (jerez.es)
-  # - name: "Zambombas"                     # season pending (jerez.es)
+    source_url: "https://www.jerez.es/navidad"
+    note: "jerez.es/navidad shows a 'Cabalgata 2027' poster and the volunteer call but no parade date as of 2026-12-06; 5 Jan is the tradition (2026 edition ran on 5 Jan). Verify when the Ayuntamiento publishes the programme (late Dec)."
+
+  - {<<: *zambombas, date: 2026-12-05}
+  - {<<: *zambombas, date: 2026-12-06}
+  - {<<: *zambombas, date: 2026-12-07}
+  - {<<: *zambombas, date: 2026-12-08}
+  - {<<: *zambombas, date: 2026-12-09}
+  - {<<: *zambombas, date: 2026-12-10}
+  - {<<: *zambombas, date: 2026-12-11}
+  - {<<: *zambombas, date: 2026-12-12}
+  - {<<: *zambombas, date: 2026-12-13}
+  - {<<: *zambombas, date: 2026-12-14}
+  - {<<: *zambombas, date: 2026-12-15}
+  - {<<: *zambombas, date: 2026-12-16}
+  - {<<: *zambombas, date: 2026-12-17}
+  - {<<: *zambombas, date: 2026-12-18}
+  - {<<: *zambombas, date: 2026-12-19}
+  - {<<: *zambombas, date: 2026-12-20}
+  - {<<: *zambombas, date: 2026-12-21}
+  - {<<: *zambombas, date: 2026-12-22}
+  - {<<: *zambombas, date: 2026-12-23}
+  - {<<: *zambombas, date: 2026-12-24}
+  - {<<: *zambombas, date: 2026-12-25}
+
+  - {<<: *carnaval, date: 2027-02-06}
+  - {<<: *carnaval, date: 2027-02-07}
+  - {<<: *carnaval, date: 2027-02-08}
+  - {<<: *carnaval, date: 2027-02-09}
+
+  - {<<: *festival, date: 2027-02-19}
+  - {<<: *festival, date: 2027-02-20}
+  - {<<: *festival, date: 2027-02-21}
+  - {<<: *festival, date: 2027-02-22}
+  - {<<: *festival, date: 2027-02-23}
+  - {<<: *festival, date: 2027-02-24}
+  - {<<: *festival, date: 2027-02-25}
+  - {<<: *festival, date: 2027-02-26}
+  - {<<: *festival, date: 2027-02-27}
+  - {<<: *festival, date: 2027-02-28}
+  - {<<: *festival, date: 2027-03-01}
+  - {<<: *festival, date: 2027-03-02}
+  - {<<: *festival, date: 2027-03-03}
+  - {<<: *festival, date: 2027-03-04}
+  - {<<: *festival, date: 2027-03-05}
+  - {<<: *festival, date: 2027-03-06}
