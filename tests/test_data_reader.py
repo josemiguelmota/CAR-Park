@@ -572,3 +572,32 @@ def test_section_metadata_empty_when_no_sections_table(tmp_path: Path) -> None:
     reader = CausalReader(db)
     assert reader.section_metadata() == {}
     reader.close()
+
+
+# --------------------------------------------------------------------------------------
+# Log path resolution: explicit arg > environment variable > default (D-017)
+# --------------------------------------------------------------------------------------
+def test_embargo_log_path_from_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without an explicit path, the embargo log goes to $CARPARK_EMBARGO_LOG (D-017)."""
+    db = _db_no_window(tmp_path)
+    env_log = tmp_path / "env_embargo.log"
+    monkeypatch.setenv("CARPARK_EMBARGO_LOG", str(env_log))
+    reader = CausalReader(db, final_eval=False)  # no explicit log path
+    with pytest.raises(EmbargoError):
+        reader.observations(_SECTION, datetime(2027, 2, 18, 12, 0, tzinfo=_MADRID))
+    reader.close()
+    assert len(_read_log(env_log)) == 1
+
+
+def test_explicit_log_path_beats_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An explicit embargo_log_path overrides the environment variable (D-017 preference)."""
+    db = _db_no_window(tmp_path)
+    env_log = tmp_path / "env.log"
+    explicit = tmp_path / "explicit.log"
+    monkeypatch.setenv("CARPARK_EMBARGO_LOG", str(env_log))
+    reader = CausalReader(db, final_eval=False, embargo_log_path=explicit)
+    with pytest.raises(EmbargoError):
+        reader.observations(_SECTION, datetime(2027, 2, 18, 12, 0, tzinfo=_MADRID))
+    reader.close()
+    assert len(_read_log(explicit)) == 1
+    assert _read_log(env_log) == []

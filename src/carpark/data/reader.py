@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import os
 import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -126,6 +127,18 @@ def default_live_log_path() -> Path:
     return Path(__file__).resolve().parents[3] / "results" / "live_access.log"
 
 
+def _resolve_log_path(
+    explicit: str | Path | None, env_var: str, default_fn: Callable[[], Path]
+) -> Path:
+    """Pick a log path: explicit argument, else ``$env_var``, else the default (D-017)."""
+    if explicit is not None:
+        return Path(explicit)
+    env_value = os.environ.get(env_var)
+    if env_value:
+        return Path(env_value)
+    return default_fn()
+
+
 def _as_utc(t: datetime, name: str = "t") -> datetime:
     """Require a timezone-aware instant and normalise it to UTC (internal time is UTC)."""
     if t.tzinfo is None or t.utcoffset() is None:
@@ -186,11 +199,14 @@ class CausalReader:
         self._path = Path(db_path)
         self._final_eval = final_eval
         self._live_mode = live_mode
-        self._embargo_log_path = (
-            Path(embargo_log_path) if embargo_log_path is not None else default_embargo_log_path()
+        # Log path preference (D-017): explicit argument > environment variable > default. The
+        # environment override lets tests and audits write to a temporary file so the real audit
+        # logs only ever record genuine data accesses.
+        self._embargo_log_path = _resolve_log_path(
+            embargo_log_path, "CARPARK_EMBARGO_LOG", default_embargo_log_path
         )
-        self._live_log_path = (
-            Path(live_log_path) if live_log_path is not None else default_live_log_path()
+        self._live_log_path = _resolve_log_path(
+            live_log_path, "CARPARK_LIVE_LOG", default_live_log_path
         )
         # Injected so results never depend on the system clock (determinism); defaults to wall
         # clock, which live_mode uses to refuse a future t.
