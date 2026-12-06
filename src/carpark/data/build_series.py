@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sqlite3
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -51,32 +50,6 @@ def steps_to_dataframe(steps: list[GridStep]) -> pd.DataFrame:
     return df
 
 
-def _section_metadata(db_path: Path) -> dict[str, dict[str, object]]:
-    """Read non-time-indexed section metadata (name, type, placement) if the table exists."""
-    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-    con.row_factory = sqlite3.Row
-    try:
-        has_table = con.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='sections'"
-        ).fetchone()
-        if has_table is None:
-            return {}
-        rows = con.execute(
-            "SELECT guid, name, type, placement_type, monitoring_type FROM sections"
-        ).fetchall()
-    finally:
-        con.close()
-    return {
-        str(r["guid"]): {
-            "name": r["name"],
-            "type": r["type"],
-            "placement_type": r["placement_type"],
-            "monitoring_type": r["monitoring_type"],
-        }
-        for r in rows
-    }
-
-
 def _summary(section_guid: str, steps: list[GridStep]) -> dict[str, object]:
     """Per-section counts for the index (steps, holes, out-of-range, inferred)."""
     filled = [s for s in steps if not s.empty]
@@ -101,16 +74,21 @@ def build_all_series(
 ) -> list[dict[str, object]]:
     """Build and write every section's 5-minute series; return the per-section summaries."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    metadata = _section_metadata(db_path)
     summaries: list[dict[str, object]] = []
     with CausalReader(db_path, final_eval=final_eval) as reader:
+        metadata = reader.section_metadata()
         for guid in reader.section_guids():  # sorted and deterministic
             steps = build_series_steps(reader.observations(guid, until))
             steps_to_dataframe(steps).to_parquet(
                 out_dir / f"{guid}.parquet", engine="pyarrow", index=False
             )
             summary = _summary(guid, steps)
-            summary.update(metadata.get(guid, {}))
+            meta = metadata.get(guid)
+            if meta is not None:
+                summary["name"] = meta.name
+                summary["type"] = meta.type
+                summary["placement_type"] = meta.placement_type
+                summary["monitoring_type"] = meta.monitoring_type
             summaries.append(summary)
     index = {
         "built_utc": datetime.now(UTC).isoformat(),

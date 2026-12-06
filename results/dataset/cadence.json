@@ -1,0 +1,45 @@
+{
+  "final_eval": false,
+  "generated_by": "carpark.eval.dataset_cadence",
+  "publications": {
+    "all_minute_part_multiple_of_5": true,
+    "interval_minute_grid_counts": {
+      "5": 135
+    },
+    "interval_seconds": {
+      "max": 302.0,
+      "median": 300.0,
+      "min": 298.0,
+      "n_exactly_300": 70,
+      "n_ge_600": 0,
+      "n_within_300_pm2": 135
+    },
+    "minute_part_mod5_counts": {
+      "0": 136
+    },
+    "n_distinct_last_modified": 136,
+    "n_inferred": 515,
+    "n_intervals": 135,
+    "n_rows": 679,
+    "pct_inferred": 75.847,
+    "seconds_past_mark_counts": {
+      "6": 97,
+      "7": 29,
+      "8": 10
+    }
+  },
+  "range": {
+    "first_last_modified_utc": "2026-12-05T23:35:06+00:00",
+    "last_last_modified_utc": "2026-12-06T10:50:06+00:00"
+  },
+  "snapshots": {
+    "interval_minute_grid_counts": {
+      "10": 4,
+      "5": 127
+    },
+    "n_distinct": 132,
+    "n_distinct_last_modified": 132,
+    "n_intervals": 131
+  },
+  "until_utc": "2027-01-01T00:00:00+00:00"
+}

@@ -43,6 +43,9 @@ __all__ = [
     "CausalReader",
     "EmbargoError",
     "Observation",
+    "PublicationRecord",
+    "SectionMetadata",
+    "SnapshotRecord",
     "default_embargo_log_path",
     "default_live_log_path",
 ]
@@ -80,6 +83,36 @@ class Observation:
     n_items_occ: int | None
     n_items_other: int | None
     inferred: bool
+
+
+@dataclass(frozen=True)
+class SectionMetadata:
+    """Non-time-indexed metadata for a section (from the ``sections`` table)."""
+
+    guid: str
+    name: str | None
+    type: str | None
+    placement_type: str | None
+    monitoring_type: str | None
+
+
+@dataclass(frozen=True)
+class PublicationRecord:
+    """One correct download from ``publications`` (dataset-level; cadence, D-014)."""
+
+    fetched_utc: datetime
+    last_modified: datetime
+    snapshot_id: int
+    is_new: bool
+    inferred: bool
+
+
+@dataclass(frozen=True)
+class SnapshotRecord:
+    """One unique content snapshot from ``snapshots`` (content cadence, D-014)."""
+
+    snapshot_id: int
+    last_modified: datetime
 
 
 def default_embargo_log_path() -> Path:
@@ -203,10 +236,7 @@ class CausalReader:
         returned.
         """
         t_utc = _as_utc(t)
-        if self._live_mode:
-            now = _as_utc(self._clock(), "clock")
-            if t_utc > now:
-                raise ValueError("live_mode cannot read a future t (t must be <= now)")
+        self._check_live_future(t_utc)
 
         # Join every correct download to its snapshot's section aggregate. We parse and filter
         # by Last-Modified in Python because RFC 1123 strings do not sort chronologically, and
@@ -238,7 +268,7 @@ class CausalReader:
         # Embargo gate (strict): on t (tripwire) and on the last_modified of causal rows. We
         # gate on the full causal set, before include_inferred, so dropping inferred rows can
         # never be used to slip past the embargo.
-        self._enforce_embargo(t_utc, section_guid, causal)
+        self._enforce_embargo(t_utc, section_guid, [lm for lm, _, _ in causal])
 
         # Deduplicate by Last-Modified: one observation per instant, keeping the earliest
         # capture. Sort by (last_modified, fetched_utc) for a deterministic choice.
@@ -277,16 +307,104 @@ class CausalReader:
         obs = self.observations(section_guid, t, include_inferred=include_inferred)
         return obs[-1] if obs else None
 
+    def _check_live_future(self, t_utc: datetime) -> None:
+        """In live_mode, forbid reading a future t (D-012 decision 2, condition 1)."""
+        if self._live_mode:
+            now = _as_utc(self._clock(), "clock")
+            if t_utc > now:
+                raise ValueError("live_mode cannot read a future t (t must be <= now)")
+
+    def _table_exists(self, name: str) -> bool:
+        row = self._con.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (name,)
+        ).fetchone()
+        return row is not None
+
+    # -- dataset-level reads (single access point, D-015) -------------------------------
+    def section_metadata(self) -> dict[str, SectionMetadata]:
+        """Return metadata for every section (empty if the ``sections`` table is absent)."""
+        if not self._table_exists("sections"):
+            return {}
+        rows = self._con.execute(
+            "SELECT guid, name, type, placement_type, monitoring_type FROM sections"
+        ).fetchall()
+        return {
+            str(r["guid"]): SectionMetadata(
+                guid=str(r["guid"]),
+                name=r["name"],
+                type=r["type"],
+                placement_type=r["placement_type"],
+                monitoring_type=r["monitoring_type"],
+            )
+            for r in rows
+        }
+
+    def publication_records(self, t: datetime) -> list[PublicationRecord]:
+        """Return every correct download with ``last_modified <= t`` (causal, embargo-gated).
+
+        Dataset-level access for cadence/coverage analysis (D-014). Includes inferred rows and
+        does not deduplicate by Last-Modified; records are ordered by ``(last_modified,
+        fetched_utc)``.
+        """
+        t_utc = _as_utc(t)
+        self._check_live_future(t_utc)
+        rows = self._con.execute(
+            "SELECT fetched_utc, last_modified, snapshot_id, is_new, inferred FROM publications"
+        ).fetchall()
+        parsed: list[tuple[datetime, datetime, sqlite3.Row]] = []
+        for r in rows:
+            lm = parsedate_to_datetime(r["last_modified"]).astimezone(UTC)
+            if lm > t_utc:
+                continue
+            parsed.append((lm, _parse_fetched(r["fetched_utc"]), r))
+        self._enforce_embargo(t_utc, "<publications>", [lm for lm, _, _ in parsed])
+        parsed.sort(key=lambda item: (item[0], item[1]))
+        return [
+            PublicationRecord(
+                fetched_utc=fetched,
+                last_modified=lm,
+                snapshot_id=int(r["snapshot_id"]),
+                is_new=bool(int(r["is_new"])),
+                inferred=bool(int(r["inferred"])),
+            )
+            for lm, fetched, r in parsed
+        ]
+
+    def snapshot_records(self, t: datetime) -> list[SnapshotRecord]:
+        """Return unique content snapshots with ``last_modified <= t`` (causal, embargo-gated).
+
+        Dataset-level access for content cadence (D-014). Ordered by ``last_modified``.
+        """
+        t_utc = _as_utc(t)
+        self._check_live_future(t_utc)
+        if not self._table_exists("snapshots"):
+            return []
+        rows = self._con.execute("SELECT id, last_modified FROM snapshots").fetchall()
+        parsed: list[tuple[datetime, sqlite3.Row]] = []
+        for r in rows:
+            lm = parsedate_to_datetime(r["last_modified"]).astimezone(UTC)
+            if lm > t_utc:
+                continue
+            parsed.append((lm, r))
+        self._enforce_embargo(t_utc, "<snapshots>", [lm for lm, _ in parsed])
+        parsed.sort(key=lambda item: item[0])
+        return [SnapshotRecord(snapshot_id=int(r["id"]), last_modified=lm) for lm, r in parsed]
+
     # -- embargo -----------------------------------------------------------------------
     def _enforce_embargo(
         self,
         t_utc: datetime,
-        section_guid: str,
-        causal: list[tuple[datetime, datetime, sqlite3.Row]],
+        label: str,
+        last_modifieds: list[datetime],
     ) -> None:
-        """Log and enforce the final-week embargo for a query (rule 3, D-011, D-012 B-1)."""
+        """Log and enforce the final-week embargo for a query (rule 3, D-011, D-012 B-1).
+
+        ``last_modifieds`` are the (causally admissible) instants that would be returned;
+        ``label`` names the access in the audit log (a section guid, or ``<publications>`` /
+        ``<snapshots>`` for dataset-level reads).
+        """
         t_in_window = _in_embargo(t_utc)
-        n_in_window = sum(1 for lm, _, _ in causal if _in_embargo(lm))
+        n_in_window = sum(1 for lm in last_modifieds if _in_embargo(lm))
         if not t_in_window and not n_in_window:
             return  # not an embargo access: nothing to log or enforce
 
@@ -299,23 +417,23 @@ class CausalReader:
         if self._live_mode:
             # Live path: allowed and recorded on the separate live channel (D-012 decision 2).
             self._write_log(
-                self._live_log_path, t_utc, section_guid, reasons, n_in_window,
+                self._live_log_path, t_utc, label, reasons, n_in_window,
                 granted=True, mode="live",
             )
             return
         if self._final_eval:
             self._write_log(
-                self._embargo_log_path, t_utc, section_guid, reasons, n_in_window,
+                self._embargo_log_path, t_utc, label, reasons, n_in_window,
                 granted=True, mode="final_eval",
             )
             return
         # No explicit path: record the attempt as denied, then refuse.
         self._write_log(
-            self._embargo_log_path, t_utc, section_guid, reasons, n_in_window,
+            self._embargo_log_path, t_utc, label, reasons, n_in_window,
             granted=False, mode="denied",
         )
         raise EmbargoError(
-            f"reading section {section_guid} would touch the embargoed final week "
+            f"reading {label} would touch the embargoed final week "
             f"{_EMBARGO_WINDOW} (reasons: {', '.join(reasons)}); pass final_eval=True for the "
             f"final evaluation, or use live_mode during the week"
         )
@@ -324,7 +442,7 @@ class CausalReader:
         self,
         path: Path,
         t_utc: datetime,
-        section_guid: str,
+        label: str,
         reasons: list[str],
         n_in_window: int,
         *,
@@ -336,7 +454,7 @@ class CausalReader:
         entry = {
             "access_utc": datetime.now(UTC).isoformat(),
             "requested_t_utc": t_utc.isoformat(),
-            "section_guid": section_guid,
+            "section_guid": label,
             "mode": mode,
             "final_eval": self._final_eval,
             "live_mode": self._live_mode,

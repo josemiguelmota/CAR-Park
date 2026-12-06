@@ -15,7 +15,13 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from carpark.data import CausalReader, EmbargoError, Observation
+from carpark.data import (
+    CausalReader,
+    EmbargoError,
+    Observation,
+    PublicationRecord,
+    SnapshotRecord,
+)
 
 _MADRID = ZoneInfo("Europe/Madrid")
 _SECTION = "sec-A"
@@ -477,3 +483,92 @@ def test_final_eval_and_live_mode_are_mutually_exclusive(tmp_path: Path) -> None
     db = _db_with_window(tmp_path)
     with pytest.raises(ValueError, match="mutually exclusive"):
         CausalReader(db, final_eval=True, live_mode=True)
+
+
+# --------------------------------------------------------------------------------------
+# Dataset-level reads (single access point, D-015): publications, snapshots, metadata
+# --------------------------------------------------------------------------------------
+def test_publication_records_are_causal_and_undeduplicated(tmp_path: Path) -> None:
+    """publication_records returns every correct download with last_modified <= t (D-014)."""
+    db = tmp_path / "db.sqlite"
+    base = datetime(2026, 12, 6, 0, 0, 6, tzinfo=UTC)
+    con = _make_db(db)
+    _add_snapshot(con, 1, free=10)
+    _add_snapshot(con, 2, free=5)
+    # Two downloads share a Last-Modified; publication_records keeps both (no dedup).
+    _add_publication(
+        con, fetched_utc=base + timedelta(seconds=1), last_modified=base, snapshot_id=1
+    )
+    _add_publication(
+        con, fetched_utc=base + timedelta(seconds=61), last_modified=base, snapshot_id=1
+    )
+    _add_publication(
+        con,
+        fetched_utc=base + timedelta(minutes=5, seconds=1),
+        last_modified=base + timedelta(minutes=5),
+        snapshot_id=2,
+        inferred=True,
+    )
+    con.commit()
+    con.close()
+
+    reader = CausalReader(db)
+    recs = reader.publication_records(base + timedelta(minutes=10))
+    assert len(recs) == 3  # not deduplicated by Last-Modified
+    assert all(isinstance(r, PublicationRecord) for r in recs)
+    assert recs[-1].inferred is True
+    # Causality: a query at the first instant excludes the later publication.
+    assert len(reader.publication_records(base)) == 2
+    reader.close()
+
+
+def test_publication_records_respect_embargo(tmp_path: Path) -> None:
+    """Dataset reads are gated by the strict embargo too (D-012/D-015)."""
+    db = _db_with_window(tmp_path)
+    log = tmp_path / "embargo_access.log"
+    reader = CausalReader(db, final_eval=False, embargo_log_path=log)
+    with pytest.raises(EmbargoError):
+        reader.publication_records(datetime(2027, 3, 1, 0, 0, tzinfo=_MADRID))
+    reader.close()
+    entries = _read_log(log)
+    assert len(entries) == 1
+    assert entries[0]["section_guid"] == "<publications>"
+    assert entries[0]["granted"] is False
+
+
+def test_snapshot_records_are_causal(tmp_path: Path) -> None:
+    """snapshot_records returns unique snapshots with last_modified <= t, ordered."""
+    db = tmp_path / "db.sqlite"
+    base = datetime(2026, 12, 6, 0, 0, 6, tzinfo=UTC)
+    con = _make_db(db)
+    # _add_snapshot does not set snapshots.last_modified; set it explicitly here.
+    _add_snapshot(con, 1, free=10)
+    _add_snapshot(con, 2, free=5)
+    con.execute(
+        "UPDATE snapshots SET last_modified = ? WHERE id = 1",
+        (format_datetime(base, usegmt=True),),
+    )
+    con.execute(
+        "UPDATE snapshots SET last_modified = ? WHERE id = 2",
+        (format_datetime(base + timedelta(minutes=5), usegmt=True),),
+    )
+    con.commit()
+    con.close()
+
+    reader = CausalReader(db)
+    recs = reader.snapshot_records(base + timedelta(minutes=10))
+    assert [r.snapshot_id for r in recs] == [1, 2]
+    assert all(isinstance(r, SnapshotRecord) for r in recs)
+    assert len(reader.snapshot_records(base)) == 1  # causal cutoff
+    reader.close()
+
+
+def test_section_metadata_empty_when_no_sections_table(tmp_path: Path) -> None:
+    """section_metadata degrades gracefully when the sections table is absent."""
+    db = tmp_path / "db.sqlite"
+    con = _make_db(db)
+    con.commit()
+    con.close()
+    reader = CausalReader(db)
+    assert reader.section_metadata() == {}
+    reader.close()
