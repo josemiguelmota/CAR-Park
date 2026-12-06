@@ -10,16 +10,28 @@ Two invariants are enforced here rather than left to free DataFrame slicing:
 
 * Causality (rule 2): every query takes an instant ``t`` and returns only observations whose
   ``last_modified <= t``. Data published after ``t`` can never influence a query at ``t``.
-* Final-week embargo (rule 3, D-011): any read whose ``t`` falls in
-  [2027-02-16 00:00, 2027-02-23 00:00) Europe/Madrid raises :class:`EmbargoError` unless the
-  reader was built with ``final_eval=True``; every such attempt, granted or rejected, is
-  appended to ``results/embargo_access.log`` before control returns.
+* Final-week embargo (rule 3, D-011, D-012). Strict gating: an access is an embargo access if
+  the query instant ``t`` falls in the window (intent tripwire) **or** any observation that
+  would be returned has a ``last_modified`` in the window
+  [2027-02-16 00:00, 2027-02-23 00:00) Europe/Madrid. Every embargo access is logged before
+  control returns, and raises :class:`EmbargoError` unless the reader was built for an
+  explicit path:
+
+    - ``final_eval=True``: the authorised final evaluation. Logged to ``embargo_access.log``.
+    - ``live_mode=True``: the live service running on sibila during the embargo week. It reads
+      only already-published data (causal by nature, ``t = now``), can never read a future
+      ``t``, cannot be activated from ``carpark.eval``, and logs to a **separate**
+      ``live_access.log`` so the embargo audit log stays proof that no one evaluated early.
+
+  With neither flag there is no ``t`` from which embargoed data can be obtained (D-012 B-1).
 """
 
 from __future__ import annotations
 
+import inspect
 import json
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -27,17 +39,23 @@ from pathlib import Path
 from types import TracebackType
 from zoneinfo import ZoneInfo
 
-__all__ = ["CausalReader", "EmbargoError", "Observation", "default_embargo_log_path"]
+__all__ = [
+    "CausalReader",
+    "EmbargoError",
+    "Observation",
+    "default_embargo_log_path",
+    "default_live_log_path",
+]
 
 _MADRID = ZoneInfo("Europe/Madrid")
-# Final-week embargo window, half-open, in Europe/Madrid local time (spec rule 3).
+# Final-week embargo window, half-open, in Europe/Madrid local time (spec rule 3, D-012).
 _EMBARGO_START = datetime(2027, 2, 16, 0, 0, tzinfo=_MADRID)
 _EMBARGO_END = datetime(2027, 2, 23, 0, 0, tzinfo=_MADRID)
 _EMBARGO_WINDOW = "[2027-02-16 00:00, 2027-02-23 00:00) Europe/Madrid"
 
 
 class EmbargoError(RuntimeError):
-    """Raised when the embargoed final week is read without ``final_eval`` (spec rule 3)."""
+    """Raised when the embargoed final week is read without an explicit path (rule 3, D-012)."""
 
 
 @dataclass(frozen=True)
@@ -70,11 +88,22 @@ def default_embargo_log_path() -> Path:
     return Path(__file__).resolve().parents[3] / "results" / "embargo_access.log"
 
 
+def default_live_log_path() -> Path:
+    """Return the live-access log path ``<CAR-Park>/results/live_access.log`` (D-012)."""
+    return Path(__file__).resolve().parents[3] / "results" / "live_access.log"
+
+
 def _as_utc(t: datetime, name: str = "t") -> datetime:
     """Require a timezone-aware instant and normalise it to UTC (internal time is UTC)."""
     if t.tzinfo is None or t.utcoffset() is None:
         raise ValueError(f"{name} must be timezone-aware (internal time is UTC)")
     return t.astimezone(UTC)
+
+
+def _in_embargo(dt_utc: datetime) -> bool:
+    """Whether a UTC instant falls in the embargo window, compared in Europe/Madrid (D-012)."""
+    local = dt_utc.astimezone(_MADRID)
+    return _EMBARGO_START <= local < _EMBARGO_END
 
 
 def _parse_fetched(value: str) -> datetime:
@@ -88,11 +117,23 @@ def _parse_fetched(value: str) -> datetime:
     return dt.astimezone(UTC)
 
 
+def _assert_not_called_from_eval() -> None:
+    """Forbid activating live_mode from any carpark.eval module (D-012 decision 2, barrier)."""
+    for frame_info in inspect.stack():
+        name = frame_info.frame.f_globals.get("__name__", "")
+        if name == "carpark.eval" or name.startswith("carpark.eval."):
+            raise RuntimeError(
+                "live_mode cannot be activated from carpark.eval (evaluation code must never "
+                "read the embargoed week through the live path)"
+            )
+
+
 class CausalReader:
     """Read-only, causality- and embargo-aware access to the parking database.
 
-    The database is opened read-only so raw data is never mutated (rule 9). Use as a context
-    manager or call :meth:`close` when done.
+    The database is opened read-only so raw data is never mutated (rule 9). ``final_eval`` and
+    ``live_mode`` are mutually exclusive explicit paths through the embargo (D-012). Use as a
+    context manager or call :meth:`close` when done.
     """
 
     def __init__(
@@ -100,13 +141,27 @@ class CausalReader:
         db_path: str | Path,
         *,
         final_eval: bool = False,
+        live_mode: bool = False,
         embargo_log_path: str | Path | None = None,
+        live_log_path: str | Path | None = None,
+        clock: Callable[[], datetime] | None = None,
     ) -> None:
+        if final_eval and live_mode:
+            raise ValueError("final_eval and live_mode are mutually exclusive paths")
+        if live_mode:
+            _assert_not_called_from_eval()
         self._path = Path(db_path)
         self._final_eval = final_eval
-        self._log_path = (
+        self._live_mode = live_mode
+        self._embargo_log_path = (
             Path(embargo_log_path) if embargo_log_path is not None else default_embargo_log_path()
         )
+        self._live_log_path = (
+            Path(live_log_path) if live_log_path is not None else default_live_log_path()
+        )
+        # Injected so results never depend on the system clock (determinism); defaults to wall
+        # clock, which live_mode uses to refuse a future t.
+        self._clock: Callable[[], datetime] = clock or (lambda: datetime.now(UTC))
         # Read-only connection: the reader never writes to the raw database (rule 9).
         self._con = sqlite3.connect(f"file:{self._path}?mode=ro", uri=True)
         self._con.row_factory = sqlite3.Row
@@ -143,10 +198,15 @@ class CausalReader:
 
         ``t`` must be timezone-aware. Several downloads sharing a Last-Modified collapse to one
         observation (the earliest capture). With ``include_inferred=False`` the rows
-        reconstructed for A->B->A repetitions (D-005) are dropped.
+        reconstructed for A->B->A repetitions (D-005) are dropped from the result (but still
+        count for the embargo gate). The embargo (rule 3, D-012) is enforced before any data is
+        returned.
         """
         t_utc = _as_utc(t)
-        self._check_embargo(t_utc, section_guid)
+        if self._live_mode:
+            now = _as_utc(self._clock(), "clock")
+            if t_utc > now:
+                raise ValueError("live_mode cannot read a future t (t must be <= now)")
 
         # Join every correct download to its snapshot's section aggregate. We parse and filter
         # by Last-Modified in Python because RFC 1123 strings do not sort chronologically, and
@@ -167,21 +227,28 @@ class CausalReader:
             (section_guid,),
         ).fetchall()
 
-        parsed: list[tuple[datetime, datetime, sqlite3.Row]] = []
+        # Causality: drop anything published after t before anything else is built or returned.
+        causal: list[tuple[datetime, datetime, sqlite3.Row]] = []
         for r in rows:
             lm = parsedate_to_datetime(r["last_modified"]).astimezone(UTC)
-            if lm > t_utc:  # causality: nothing published after t
+            if lm > t_utc:
                 continue
-            if not include_inferred and int(r["inferred"]):
-                continue
-            parsed.append((lm, _parse_fetched(r["fetched_utc"]), r))
+            causal.append((lm, _parse_fetched(r["fetched_utc"]), r))
+
+        # Embargo gate (strict): on t (tripwire) and on the last_modified of causal rows. We
+        # gate on the full causal set, before include_inferred, so dropping inferred rows can
+        # never be used to slip past the embargo.
+        self._enforce_embargo(t_utc, section_guid, causal)
 
         # Deduplicate by Last-Modified: one observation per instant, keeping the earliest
         # capture. Sort by (last_modified, fetched_utc) for a deterministic choice.
-        parsed.sort(key=lambda item: (item[0], item[1]))
+        filtered = [
+            item for item in causal if include_inferred or not int(item[2]["inferred"])
+        ]
+        filtered.sort(key=lambda item: (item[0], item[1]))
         out: list[Observation] = []
         seen: set[datetime] = set()
-        for lm, fetched, r in parsed:
+        for lm, fetched, r in filtered:
             if lm in seen:
                 continue
             seen.add(lm)
@@ -211,29 +278,72 @@ class CausalReader:
         return obs[-1] if obs else None
 
     # -- embargo -----------------------------------------------------------------------
-    def _check_embargo(self, t_utc: datetime, section_guid: str) -> None:
-        """Log and enforce the final-week embargo for a query at ``t`` (rule 3, D-011)."""
-        t_madrid = t_utc.astimezone(_MADRID)
-        if not (_EMBARGO_START <= t_madrid < _EMBARGO_END):
+    def _enforce_embargo(
+        self,
+        t_utc: datetime,
+        section_guid: str,
+        causal: list[tuple[datetime, datetime, sqlite3.Row]],
+    ) -> None:
+        """Log and enforce the final-week embargo for a query (rule 3, D-011, D-012 B-1)."""
+        t_in_window = _in_embargo(t_utc)
+        n_in_window = sum(1 for lm, _, _ in causal if _in_embargo(lm))
+        if not t_in_window and not n_in_window:
             return  # not an embargo access: nothing to log or enforce
-        granted = self._final_eval
-        self._log_embargo_access(t_utc, section_guid, granted=granted)
-        if not granted:
-            raise EmbargoError(
-                f"reading t={t_utc.isoformat()} falls in the embargoed final week "
-                f"{_EMBARGO_WINDOW}; pass final_eval=True to read it"
-            )
 
-    def _log_embargo_access(self, t_utc: datetime, section_guid: str, *, granted: bool) -> None:
-        """Append one JSON line recording an embargo access attempt (rule 3, D-011)."""
-        self._log_path.parent.mkdir(parents=True, exist_ok=True)
+        reasons: list[str] = []
+        if t_in_window:
+            reasons.append("t_tripwire")
+        if n_in_window:
+            reasons.append("last_modified_in_window")
+
+        if self._live_mode:
+            # Live path: allowed and recorded on the separate live channel (D-012 decision 2).
+            self._write_log(
+                self._live_log_path, t_utc, section_guid, reasons, n_in_window,
+                granted=True, mode="live",
+            )
+            return
+        if self._final_eval:
+            self._write_log(
+                self._embargo_log_path, t_utc, section_guid, reasons, n_in_window,
+                granted=True, mode="final_eval",
+            )
+            return
+        # No explicit path: record the attempt as denied, then refuse.
+        self._write_log(
+            self._embargo_log_path, t_utc, section_guid, reasons, n_in_window,
+            granted=False, mode="denied",
+        )
+        raise EmbargoError(
+            f"reading section {section_guid} would touch the embargoed final week "
+            f"{_EMBARGO_WINDOW} (reasons: {', '.join(reasons)}); pass final_eval=True for the "
+            f"final evaluation, or use live_mode during the week"
+        )
+
+    def _write_log(
+        self,
+        path: Path,
+        t_utc: datetime,
+        section_guid: str,
+        reasons: list[str],
+        n_in_window: int,
+        *,
+        granted: bool,
+        mode: str,
+    ) -> None:
+        """Append one JSON line recording an embargo/live access attempt (rule 3, D-011)."""
+        path.parent.mkdir(parents=True, exist_ok=True)
         entry = {
             "access_utc": datetime.now(UTC).isoformat(),
             "requested_t_utc": t_utc.isoformat(),
             "section_guid": section_guid,
+            "mode": mode,
             "final_eval": self._final_eval,
+            "live_mode": self._live_mode,
             "granted": granted,
+            "reasons": reasons,
+            "n_observations_in_window": n_in_window,
             "window": _EMBARGO_WINDOW,
         }
-        with self._log_path.open("a", encoding="utf-8") as fh:
+        with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry, sort_keys=True) + "\n")

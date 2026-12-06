@@ -283,18 +283,29 @@ def test_observation_types_are_utc_aware(tmp_path: Path) -> None:
 
 
 # --------------------------------------------------------------------------------------
-# Embargo of the final week (16-22 Feb 2027 Europe/Madrid) and D-011 logging
+# Embargo of the final week (16-22 Feb 2027 Europe/Madrid): strict semantics (D-012),
+# D-011 logging, and the dedicated live_mode path (D-012 decision 2).
 # --------------------------------------------------------------------------------------
-def _embargo_db(tmp_path: Path) -> Path:
-    """A DB with observations spread across early and mid February 2027."""
-    db = tmp_path / "db.sqlite"
+def _db_no_window(tmp_path: Path) -> Path:
+    """A DB whose only observation is outside the embargo window (10 Feb 2027)."""
+    db = tmp_path / "db_no_window.sqlite"
+    con = _make_db(db)
+    _add_snapshot(con, 1, free=1)
+    before = datetime(2027, 2, 10, 12, 0, 6, tzinfo=UTC)
+    _add_publication(con, fetched_utc=before, last_modified=before, snapshot_id=1)
+    con.commit()
+    con.close()
+    return db
+
+
+def _db_with_window(tmp_path: Path) -> Path:
+    """A DB with one observation before the window and one inside it (18 Feb 2027)."""
+    db = tmp_path / "db_with_window.sqlite"
     con = _make_db(db)
     _add_snapshot(con, 1, free=1)
     _add_snapshot(con, 2, free=2)
-    # One observation before the embargo, one inside it (UTC instants). The in-window one is
-    # at 10:00 UTC = 11:00 Madrid, before the 12:00 Madrid query instant used in the tests.
     before = datetime(2027, 2, 10, 12, 0, 6, tzinfo=UTC)
-    inside = datetime(2027, 2, 18, 10, 0, 6, tzinfo=UTC)
+    inside = datetime(2027, 2, 18, 10, 0, 6, tzinfo=UTC)  # inside the window
     _add_publication(con, fetched_utc=before, last_modified=before, snapshot_id=1)
     _add_publication(con, fetched_utc=inside, last_modified=inside, snapshot_id=2)
     con.commit()
@@ -308,9 +319,15 @@ def _read_log(path: Path) -> list[dict[str, object]]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def test_embargo_rejects_without_final_eval_and_logs(tmp_path: Path) -> None:
-    """D-011/rule 3: a rejected read of the final week is logged before raising."""
-    db = _embargo_db(tmp_path)
+def _eval_accesses(path: Path) -> list[dict[str, object]]:
+    """Entries that count as final-evaluation accesses in the embargo audit log."""
+    return [e for e in _read_log(path) if e.get("mode") == "final_eval"]
+
+
+# -- strict gating on last_modified (B-1) and the t-tripwire ----------------------------
+def test_embargo_tripwire_rejects_without_final_eval_and_logs(tmp_path: Path) -> None:
+    """Rule 3/D-011: a query whose t is in the window is logged and rejected (tripwire)."""
+    db = _db_no_window(tmp_path)  # no in-window data yet
     log = tmp_path / "embargo_access.log"
     t = datetime(2027, 2, 18, 12, 0, 0, tzinfo=_MADRID)
     reader = CausalReader(db, final_eval=False, embargo_log_path=log)
@@ -320,27 +337,50 @@ def test_embargo_rejects_without_final_eval_and_logs(tmp_path: Path) -> None:
     entries = _read_log(log)
     assert len(entries) == 1
     assert entries[0]["granted"] is False
-    assert entries[0]["final_eval"] is False
+    assert "t_tripwire" in entries[0]["reasons"]
 
 
-def test_embargo_allows_with_final_eval_and_logs(tmp_path: Path) -> None:
-    """With final_eval the read is allowed and still recorded as an access (D-011)."""
-    db = _embargo_db(tmp_path)
+def test_embargo_strict_blocks_window_data_from_a_later_t(tmp_path: Path) -> None:
+    """D-012 B-1: the reviewer bypass. t after the window, data inside it, final_eval=False.
+
+    Under the old (t-only) gating this returned embargoed data silently; now it must raise
+    and leave an audit entry.
+    """
+    db = _db_with_window(tmp_path)
     log = tmp_path / "embargo_access.log"
-    t = datetime(2027, 2, 18, 12, 0, 0, tzinfo=_MADRID)
-    reader = CausalReader(db, final_eval=True, embargo_log_path=log)
+    t = datetime(2027, 3, 1, 0, 0, 0, tzinfo=_MADRID)  # well after the window
+    reader = CausalReader(db, final_eval=False, embargo_log_path=log)
+    with pytest.raises(EmbargoError):
+        reader.observations(_SECTION, t)
+    reader.close()
+    entries = _read_log(log)
+    assert len(entries) == 1
+    assert entries[0]["granted"] is False
+    assert "last_modified_in_window" in entries[0]["reasons"]
+
+
+def test_embargo_allows_window_data_with_final_eval_from_later_t(tmp_path: Path) -> None:
+    """With final_eval the legitimate post-embargo read is allowed and logged as evaluation."""
+    db = _db_with_window(tmp_path)
+    log = tmp_path / "embargo_access.log"
+    live_log = tmp_path / "live_access.log"
+    t = datetime(2027, 3, 1, 0, 0, 0, tzinfo=_MADRID)
+    reader = CausalReader(
+        db, final_eval=True, embargo_log_path=log, live_log_path=live_log
+    )
     obs = reader.observations(_SECTION, t)  # must not raise
     reader.close()
     assert [o.free for o in obs] == [1, 2]
     entries = _read_log(log)
     assert len(entries) == 1
     assert entries[0]["granted"] is True
-    assert entries[0]["final_eval"] is True
+    assert entries[0]["mode"] == "final_eval"
+    assert _read_log(live_log) == []  # evaluation never writes to the live channel
 
 
 def test_embargo_window_boundaries(tmp_path: Path) -> None:
-    """The window is [2027-02-16 00:00, 2027-02-23 00:00) Europe/Madrid."""
-    db = _embargo_db(tmp_path)
+    """The t-tripwire window is [2027-02-16 00:00, 2027-02-23 00:00) Europe/Madrid."""
+    db = _db_no_window(tmp_path)  # isolate the t boundary from any in-window data
     log = tmp_path / "embargo_access.log"
     reader = CausalReader(db, final_eval=False, embargo_log_path=log)
 
@@ -355,17 +395,85 @@ def test_embargo_window_boundaries(tmp_path: Path) -> None:
     reader.close()
 
     entries = _read_log(log)
-    # Only the single in-window attempt is logged; the two allowed reads are not.
     assert len(entries) == 1
     assert entries[0]["granted"] is False
 
 
 def test_no_log_outside_embargo(tmp_path: Path) -> None:
-    """Reads outside the embargo window never touch the audit log."""
-    db = _embargo_db(tmp_path)
+    """Reads that touch neither the window nor an in-window instant never log."""
+    db = _db_no_window(tmp_path)
     log = tmp_path / "embargo_access.log"
-    reader = CausalReader(db, final_eval=False, embargo_log_path=log)
+    live_log = tmp_path / "live_access.log"
+    reader = CausalReader(db, final_eval=False, embargo_log_path=log, live_log_path=live_log)
     reader.observations(_SECTION, datetime(2027, 2, 10, 12, 0, 0, tzinfo=_MADRID))
     reader.latest(_SECTION, datetime(2027, 1, 1, 0, 0, 0, tzinfo=UTC))
     reader.close()
     assert _read_log(log) == []
+    assert _read_log(live_log) == []
+
+
+# -- live_mode (D-012 decision 2; four conditions) -------------------------------------
+def test_live_mode_allows_window_data_and_logs_to_live_channel(tmp_path: Path) -> None:
+    """Condition 4: a live read of the window is allowed and logged to live_access.log only."""
+    db = _db_with_window(tmp_path)
+    log = tmp_path / "embargo_access.log"
+    live_log = tmp_path / "live_access.log"
+    now = datetime(2027, 2, 18, 12, 0, 0, tzinfo=_MADRID)  # "now" is inside the window
+    reader = CausalReader(
+        db,
+        live_mode=True,
+        embargo_log_path=log,
+        live_log_path=live_log,
+        clock=lambda: now,
+    )
+    obs = reader.observations(_SECTION, now)  # t == now, data inside the window
+    reader.close()
+    assert [o.free for o in obs] == [1, 2]
+    live_entries = _read_log(live_log)
+    assert len(live_entries) == 1
+    assert live_entries[0]["mode"] == "live"
+    assert live_entries[0]["granted"] is True
+    # A live access must not contaminate the evaluation audit log.
+    assert _read_log(log) == []
+    assert _eval_accesses(log) == []
+
+
+def test_live_mode_rejects_future_t(tmp_path: Path) -> None:
+    """Condition 1: live_mode only reads t <= now; a future t fails."""
+    db = _db_with_window(tmp_path)
+    now = datetime(2027, 2, 18, 12, 0, 0, tzinfo=_MADRID)
+    reader = CausalReader(
+        db,
+        live_mode=True,
+        embargo_log_path=tmp_path / "embargo_access.log",
+        live_log_path=tmp_path / "live_access.log",
+        clock=lambda: now,
+    )
+    with pytest.raises(ValueError, match="future"):
+        reader.observations(_SECTION, now + timedelta(minutes=5))
+    reader.close()
+
+
+def test_live_mode_cannot_be_activated_from_eval(tmp_path: Path) -> None:
+    """Condition 3: no carpark.eval module may activate live_mode."""
+    db = _db_with_window(tmp_path)
+    namespace: dict[str, object] = {
+        "CausalReader": CausalReader,
+        "db": str(db),
+        "live_log": str(tmp_path / "live_access.log"),
+        "embargo_log": str(tmp_path / "embargo_access.log"),
+        "__name__": "carpark.eval.fake_experiment",  # pretend the caller lives in carpark.eval
+    }
+    source = (
+        "reader = CausalReader(db, live_mode=True, "
+        "live_log_path=live_log, embargo_log_path=embargo_log)"
+    )
+    with pytest.raises(RuntimeError, match=r"carpark\.eval"):
+        exec(compile(source, "<carpark.eval.fake>", "exec"), namespace)
+
+
+def test_final_eval_and_live_mode_are_mutually_exclusive(tmp_path: Path) -> None:
+    """final_eval and live_mode are distinct paths and must not be combined."""
+    db = _db_with_window(tmp_path)
+    with pytest.raises(ValueError, match="mutually exclusive"):
+        CausalReader(db, final_eval=True, live_mode=True)
