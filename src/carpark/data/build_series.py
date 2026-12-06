@@ -33,6 +33,9 @@ _COLUMNS = [
     "out_of_range",
     "empty",
     "n_obs",
+    "n_items",
+    "n_items_free",
+    "n_items_other",
 ]
 
 
@@ -42,8 +45,8 @@ def steps_to_dataframe(steps: list[GridStep]) -> pd.DataFrame:
     df = pd.DataFrame.from_records(records, columns=_COLUMNS)
     for col in ("grid_utc", "last_modified", "fetched_utc"):
         df[col] = pd.to_datetime(df[col], utc=True)
-    df["total"] = df["total"].astype("Int64")
-    df["free"] = df["free"].astype("Int64")
+    for col in ("total", "free", "n_items", "n_items_free", "n_items_other"):
+        df[col] = df[col].astype("Int64")
     df["y"] = df["y"].astype("float64")
     df["n_obs"] = df["n_obs"].astype("int64")
     for col in ("inferred", "out_of_range", "empty"):
