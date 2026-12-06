@@ -1,0 +1,57 @@
+# Special-day calendar for Jerez (D-018). Day type and official source for each special day,
+# used for the day-type feature (ridge/LightGBM), the weekly-seasonal "holiday-as-Sunday" rule,
+# and regime labelling for H5.
+#
+# SKELETON ONLY. Every entry is verified: false until bibliografo / auditor-datos confirms it
+# against its official source. Do not add unverified sources here; `source` currently names the
+# expected authority, not a checked reference. The calendar is FROZEN with the protocol (20 Dec);
+# anything added after seeing results is a deviation (new DECISIONES entry).
+#
+# Expected sources: BOJA for public holidays (national/regional/local), the official Cadiz school
+# calendar for school breaks, and jerez.es for municipal events.
+timezone: Europe/Madrid
+
+# Public holidays (BOJA). Dates named by the author; still to verify.
+holidays:
+  - date: 2026-12-07
+    name: "Traslado del Dia de la Constitucion"
+    scope: national
+    verified: false
+    source: "BOJA"
+  - date: 2026-12-08
+    name: "Inmaculada Concepcion"
+    scope: national
+    verified: false
+    source: "BOJA"
+  - date: 2026-12-25
+    name: "Navidad"
+    scope: national
+    verified: false
+    source: "BOJA"
+  - date: 2027-01-01
+    name: "Ano Nuevo"
+    scope: national
+    verified: false
+    source: "BOJA"
+  - date: 2027-01-06
+    name: "Epifania (Reyes)"
+    scope: national
+    verified: false
+    source: "BOJA"
+
+# Local Jerez public holidays 2027 (two per year): dates to be confirmed.
+local_holidays: []
+
+# Cadiz province Christmas school break: dates to be confirmed.
+school_holidays: []
+
+# Municipal events (jerez.es). Zambombas span the Christmas season; Cabalgata is 5 Jan; Carnaval
+# and Festival de Jerez 2027 dates are still to be confirmed.
+events:
+  - date: 2027-01-05
+    name: "Cabalgata de Reyes"
+    verified: false
+    source: "jerez.es"
+  # - name: "Carnaval de Jerez 2027"        # dates pending (jerez.es)
+  # - name: "Festival de Jerez 2027"        # dates pending (jerez.es)
+  # - name: "Zambombas"                     # season pending (jerez.es)
