@@ -1,0 +1,123 @@
+"""Resample section observations onto the 5-minute grid (spec §2 "Notación, datos y pérdida").
+
+Each series is resampled at Delta = 5 min: a step takes the last valid observation whose
+``last_modified`` falls inside the step; a step with no observation stays empty and is never
+imputed. Normalisation ``y = F / K`` uses the capacity K in force at that instant (K can change
+over time). Values outside [0, K] are conserved and flagged, never clipped (rule 9; the Porvera
+aggregate-vs-sensor gap of D-013 is a q5 concern handled elsewhere).
+
+This module is pure (no database, no pandas) so the grid rules can be tested in isolation.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from carpark.data.reader import Observation
+
+__all__ = ["GRID_STEP", "GridStep", "build_series_steps", "floor_to_step"]
+
+GRID_STEP = timedelta(minutes=5)
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+@dataclass(frozen=True)
+class GridStep:
+    """One 5-minute step of a resampled series (spec §2).
+
+    ``grid_utc`` is the step's start instant (a 5-minute multiple, UTC). For a filled step the
+    observation fields carry the last valid observation in the step; ``y = F / K`` uses that
+    step's K. ``empty`` marks a hole (no observation; all values ``None``, no imputation).
+    ``out_of_range`` marks a conserved value outside [0, K] or a non-positive K. ``inferred``
+    carries the D-005 mark. ``n_obs`` counts the observations that fell in the step.
+    """
+
+    grid_utc: datetime
+    last_modified: datetime | None
+    fetched_utc: datetime | None
+    total: int | None  # capacity K in force at this step
+    free: int | None  # free slots F as published
+    y: float | None  # normalised availability F / K
+    inferred: bool
+    out_of_range: bool
+    empty: bool
+    n_obs: int
+
+
+def floor_to_step(dt: datetime, step: timedelta = GRID_STEP) -> datetime:
+    """Floor a timezone-aware instant to the start of its grid step, in UTC."""
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        raise ValueError("dt must be timezone-aware (internal time is UTC)")
+    delta = dt.astimezone(UTC) - _EPOCH
+    return _EPOCH + (delta // step) * step
+
+
+def _step_from_observation(grid_utc: datetime, obs: Observation, n_obs: int) -> GridStep:
+    """Build a filled grid step, conserving and flagging out-of-range values (rule 9)."""
+    k = obs.total
+    f = obs.free
+    out_of_range = k is None or f is None or k <= 0 or f < 0 or f > k
+    # y is conserved (may exceed 1) when K > 0; undefined when K is missing or non-positive.
+    y = (f / k) if (k is not None and f is not None and k > 0) else None
+    return GridStep(
+        grid_utc=grid_utc,
+        last_modified=obs.last_modified,
+        fetched_utc=obs.fetched_utc,
+        total=k,
+        free=f,
+        y=y,
+        inferred=obs.inferred,
+        out_of_range=out_of_range,
+        empty=False,
+        n_obs=n_obs,
+    )
+
+
+def _empty_step(grid_utc: datetime) -> GridStep:
+    """Build an empty grid step (a hole; no imputation, spec §2)."""
+    return GridStep(
+        grid_utc=grid_utc,
+        last_modified=None,
+        fetched_utc=None,
+        total=None,
+        free=None,
+        y=None,
+        inferred=False,
+        out_of_range=False,
+        empty=True,
+        n_obs=0,
+    )
+
+
+def build_series_steps(
+    observations: list[Observation], *, step: timedelta = GRID_STEP
+) -> list[GridStep]:
+    """Resample causal observations onto a continuous 5-minute grid (spec §2).
+
+    ``observations`` must already be causally filtered (``last_modified <= t``); use
+    :meth:`carpark.data.CausalReader.observations`. The grid spans from the first to the last
+    observed step inclusive, every ``step``. Within a step the observation with the latest
+    ``last_modified`` wins (capture time breaks ties); missing steps are holes.
+    """
+    if not observations:
+        return []
+
+    bins: dict[datetime, list[Observation]] = defaultdict(list)
+    for obs in observations:
+        bins[floor_to_step(obs.last_modified, step)].append(obs)
+
+    start = min(bins)
+    end = max(bins)
+    steps: list[GridStep] = []
+    grid_utc = start
+    while grid_utc <= end:
+        members = bins.get(grid_utc)
+        if members:
+            chosen = max(members, key=lambda o: (o.last_modified, o.fetched_utc))
+            steps.append(_step_from_observation(grid_utc, chosen, len(members)))
+        else:
+            steps.append(_empty_step(grid_utc))
+        grid_utc = grid_utc + step
+    return steps

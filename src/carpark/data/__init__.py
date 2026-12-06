@@ -1,5 +1,6 @@
 """Causal data access, 5-minute grid and series construction (spec: grid and causality)."""
 
+from carpark.data.grid import GRID_STEP, GridStep, build_series_steps, floor_to_step
 from carpark.data.reader import (
     CausalReader,
     EmbargoError,
@@ -9,9 +10,13 @@ from carpark.data.reader import (
 )
 
 __all__ = [
+    "GRID_STEP",
     "CausalReader",
     "EmbargoError",
+    "GridStep",
     "Observation",
+    "build_series_steps",
     "default_embargo_log_path",
     "default_live_log_path",
+    "floor_to_step",
 ]
