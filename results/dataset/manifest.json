@@ -1,0 +1,23 @@
+{
+  "accept_provisional": false,
+  "built_utc": "2026-12-06T21:59:40.952547+00:00",
+  "calendar_yaml_sha256": "bdcc5a106ecc815d1606cce7f3ce7b1e57c510b7cf5fc3e094fa9c9a20fce4f9",
+  "carpark_commit": "3e4d45550b363435bf9bf1b26bb646e11faa46d6",
+  "config_sha256": null,
+  "database_sha256": "e4c5b9502cb55f4a5b0832b5b701c83b8ac5e8a648b82273e8bb1d695a941d43",
+  "final_eval": false,
+  "generator": "dataset_cadence",
+  "library_versions": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "pyarrow": "26.0.1",
+    "pyyaml": "6.0.4"
+  },
+  "lockfile_sha256": "12ffc062cde5403aa7eb4c3807b8cb18e87892acc51af4fc123eaaf6adfa695d",
+  "periods_yaml_sha256": "eada932003928c25b368b4341b951f58cc592c7c04bd8eebf1291f4f1d57d1e7",
+  "provisional_params": [],
+  "python_version": "3.13.3",
+  "seeds": {},
+  "until_source": "periods.yaml:development_end",
+  "until_utc": "2026-12-19T23:00:00+00:00"
+}
