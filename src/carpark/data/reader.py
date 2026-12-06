@@ -2,9 +2,10 @@
 
 This module reconstructs per-section observations from the ``publications`` table following
 "Cómo reconstruir una serie" in docs/infraestructura.md: the instant of each observation is
-its ``Last-Modified`` header parsed to UTC (D-003), several downloads with the same
-Last-Modified collapse to a single observation, and ``inferred`` rows (D-005) are exposed so
-the method can exclude them or treat them as uncertainty.
+its ``Last-Modified`` header parsed to UTC (D-003), several CONSECUTIVE downloads of the same
+snapshot collapse to a single observation while a return to an earlier snapshot (A->B->A) is a
+new observation, and ``inferred`` rows (D-005) are exposed so the method can exclude them or
+treat them as uncertainty.
 
 Two invariants are enforced here rather than left to free DataFrame slicing:
 

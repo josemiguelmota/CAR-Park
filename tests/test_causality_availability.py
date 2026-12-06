@@ -210,7 +210,7 @@ def test_aba_latest_and_grid_return_a(tmp_path: Path) -> None:
     with CausalReader(db) as reader:
         assert reader.latest(_SECTION, t).free == 10  # A, not B
         steps = build_series_steps(reader.observations(_SECTION, t), until=t)
-    filled = [s for s in steps if not s.empty]
+    filled = [s for s in steps if not s.is_empty]
     assert filled[-1].free == 10  # the grid's current published value is A, not B
 
 
@@ -285,9 +285,9 @@ def test_grid_hole_when_obs_not_yet_fetched(tmp_path: Path) -> None:
     with CausalReader(db) as reader:
         steps = build_series_steps(reader.observations(_SECTION, t), until=t)
     # Only the first step is filled; the lm_late step is a hole (its obs is not yet available).
-    filled = [s for s in steps if not s.empty]
+    filled = [s for s in steps if not s.is_empty]
     assert [s.free for s in filled] == [10]
-    assert any(s.empty for s in steps)
+    assert any(s.is_empty for s in steps)
     assert steps[-1].grid_utc <= t  # extended up to floor(t)
 
 

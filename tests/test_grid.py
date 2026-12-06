@@ -83,7 +83,7 @@ def test_missing_step_is_a_hole_not_filled() -> None:
     ]
     steps = build_series_steps(obs)
     assert len(steps) == 3  # continuous grid: bins 0, 1, 2
-    assert [s.empty for s in steps] == [False, True, False]
+    assert [s.is_empty for s in steps] == [False, True, False]
     hole = steps[1]
     assert hole.free is None and hole.total is None and hole.y is None
     assert hole.n_obs == 0
@@ -166,7 +166,7 @@ def test_gridstep_fields() -> None:
     assert isinstance(step, GridStep)
     assert step.grid_utc == datetime(2026, 12, 6, 6, 0, 0, tzinfo=UTC)
     assert step.last_modified == base
-    assert step.empty is False
+    assert step.is_empty is False
 
 
 # --------------------------------------------------------------------------------------
@@ -179,7 +179,7 @@ def test_steps_to_dataframe_representation() -> None:
         [_obs(base, free=10, total=100), _obs(base + 2 * GRID_STEP, free=130, total=100)]
     )
     df = steps_to_dataframe(steps)
-    assert list(df["empty"]) == [False, True, False]
+    assert list(df["is_empty"]) == [False, True, False]
     assert df["total"].dtype == "Int64"
     assert df["free"].dtype == "Int64"
     assert pd.isna(df.loc[1, "free"])  # hole stays NA, not filled
@@ -241,7 +241,7 @@ def test_build_all_series_end_to_end(tmp_path: Path) -> None:
     assert parquet.exists()
     df = pd.read_parquet(parquet)
     assert len(df) == 3  # bins 0, 1 (hole), 2
-    assert list(df["empty"]) == [False, True, False]
+    assert list(df["is_empty"]) == [False, True, False]
     assert list(df["total"].dropna().astype(int)) == [100, 120]  # variable K preserved
     assert df.loc[0, "y"] == pytest.approx(0.5)
     assert df.loc[2, "y"] == pytest.approx(0.5)  # 60/120, uses in-force K
@@ -251,7 +251,8 @@ def test_build_all_series_end_to_end(tmp_path: Path) -> None:
     assert index["step_seconds"] == 300
     sec = index["sections"][0]
     assert sec["n_steps"] == 3
-    assert sec["n_empty"] == 1
+    assert sec["n_empty_before_last_obs"] == 1  # the skipped bin is a real source hole
+    assert sec["n_empty_after_last_obs"] == 0  # until is at the last observation, no horizon
     assert sec["name"] == "Test Street"
 
 
@@ -288,6 +289,6 @@ def test_smoke_real_database_builds_23_series() -> None:
                 assert b.grid_utc - a.grid_utc == GRID_STEP
             # Any filled step has a Last-Modified inside its 5-minute bin.
             for s in steps:
-                if not s.empty:
+                if not s.is_empty:
                     assert s.last_modified is not None
                     assert floor_to_step(s.last_modified) == s.grid_utc

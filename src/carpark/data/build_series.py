@@ -23,6 +23,7 @@ import pandas as pd
 from carpark.data.grid import GRID_STEP, GridStep, build_series_steps
 from carpark.data.periods import resolve_until
 from carpark.data.reader import CausalReader
+from carpark.eval.manifest import write_manifest
 
 _COLUMNS = [
     "grid_utc",
@@ -33,8 +34,9 @@ _COLUMNS = [
     "y",
     "inferred",
     "out_of_range",
-    "empty",
+    "is_empty",
     "n_obs",
+    "snapshot_id",
     "n_items",
     "n_items_free",
     "n_items_other",
@@ -47,23 +49,32 @@ def steps_to_dataframe(steps: list[GridStep]) -> pd.DataFrame:
     df = pd.DataFrame.from_records(records, columns=_COLUMNS)
     for col in ("grid_utc", "last_modified", "fetched_utc"):
         df[col] = pd.to_datetime(df[col], utc=True)
-    for col in ("total", "free", "n_items", "n_items_free", "n_items_other"):
+    for col in ("total", "free", "snapshot_id", "n_items", "n_items_free", "n_items_other"):
         df[col] = df[col].astype("Int64")
     df["y"] = df["y"].astype("float64")
     df["n_obs"] = df["n_obs"].astype("int64")
-    for col in ("inferred", "out_of_range", "empty"):
+    for col in ("inferred", "out_of_range", "is_empty"):
         df[col] = df[col].astype("bool")
     return df
 
 
 def _summary(section_guid: str, steps: list[GridStep]) -> dict[str, object]:
-    """Per-section counts for the index (steps, holes, out-of-range, inferred)."""
-    filled = [s for s in steps if not s.empty]
+    """Per-section counts for the index (steps, holes, out-of-range, inferred).
+
+    Holes are split (D-019): ``n_empty_before_last_obs`` are real gaps inside the observed range
+    (the source skipped a step), while ``n_empty_after_last_obs`` is the horizon between the last
+    observation and ``floor(t)`` added by the C2 extension -- the future is not a source gap.
+    """
+    last_filled_idx = max((i for i, s in enumerate(steps) if not s.is_empty), default=-1)
+    filled = [s for s in steps if not s.is_empty]
+    before = sum(1 for s in steps[: last_filled_idx + 1] if s.is_empty)
+    after = sum(1 for s in steps[last_filled_idx + 1 :] if s.is_empty)
     return {
         "section_guid": section_guid,
         "n_steps": len(steps),
         "n_filled": len(filled),
-        "n_empty": sum(1 for s in steps if s.empty),
+        "n_empty_before_last_obs": before,
+        "n_empty_after_last_obs": after,
         "n_out_of_range": sum(1 for s in steps if s.out_of_range),
         "n_inferred": sum(1 for s in filled if s.inferred),
         "first_grid_utc": steps[0].grid_utc.isoformat() if steps else None,
@@ -109,6 +120,13 @@ def build_all_series(
     (out_dir / "_index.json").write_text(
         json.dumps(index, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
+    write_manifest(
+        out_dir,
+        database_path=db_path,
+        until_utc=until.isoformat(),
+        until_source=until_source,
+        extra={"generator": "build_series", "final_eval": final_eval},
+    )
     return summaries
 
 
@@ -144,10 +162,10 @@ def main(argv: list[str] | None = None) -> None:
         args.db, args.out, until=until, final_eval=args.final_eval, until_source=until_source
     )
     total_steps = sum(cast("int", s["n_steps"]) for s in summaries)
-    total_empty = sum(cast("int", s["n_empty"]) for s in summaries)
+    total_empty = sum(cast("int", s["n_empty_before_last_obs"]) for s in summaries)
     print(
         f"Built {len(summaries)} series into {args.out} "
-        f"({total_steps} steps, {total_empty} empty) up to {until.isoformat()}"
+        f"({total_steps} steps, {total_empty} source holes) up to {until.isoformat()}"
     )
 
 

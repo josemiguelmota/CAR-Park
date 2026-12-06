@@ -29,9 +29,11 @@ class GridStep:
 
     ``grid_utc`` is the step's start instant (a 5-minute multiple, UTC). For a filled step the
     observation fields carry the last valid observation in the step; ``y = F / K`` uses that
-    step's K. ``empty`` marks a hole (no observation; all values ``None``, no imputation).
-    ``out_of_range`` marks a conserved value outside [0, K] or a non-positive K. ``inferred``
-    carries the D-005 mark. ``n_obs`` counts the observations that fell in the step. The
+    step's K. ``is_empty`` marks a hole (no observation; all values ``None``, no imputation; named
+    ``is_empty`` to avoid clashing with ``DataFrame.empty``, D-019). ``out_of_range`` marks a
+    conserved value outside [0, K] or a non-positive K. ``inferred`` carries the D-005 mark.
+    ``snapshot_id`` is the published snapshot behind the step (``None`` for a hole); q6 reconstructs
+    the sensor state up to it (D-022). ``n_obs`` counts the observations that fell in the step. The
     ``n_items*`` fields carry the per-sensor counts of the chosen observation (``None`` where the
     section has no sensors, e.g. underground car parks); q5 and q6 read them (D-019).
     """
@@ -44,8 +46,9 @@ class GridStep:
     y: float | None  # normalised availability F / K
     inferred: bool
     out_of_range: bool
-    empty: bool
+    is_empty: bool
     n_obs: int
+    snapshot_id: int | None = None  # published snapshot behind the step (q6, D-022)
     n_items: int | None = None  # sensors reporting for this section (q5, q6)
     n_items_free: int | None = None  # sensors reporting "free" (q5)
     n_items_other: int | None = None  # sensors in a non-free/non-occupied state (q6)
@@ -75,8 +78,9 @@ def _step_from_observation(grid_utc: datetime, obs: Observation, n_obs: int) -> 
         y=y,
         inferred=obs.inferred,
         out_of_range=out_of_range,
-        empty=False,
+        is_empty=False,
         n_obs=n_obs,
+        snapshot_id=obs.snapshot_id,
         n_items=obs.n_items,
         n_items_free=obs.n_items_free,
         n_items_other=obs.n_items_other,
@@ -94,7 +98,7 @@ def _empty_step(grid_utc: datetime) -> GridStep:
         y=None,
         inferred=False,
         out_of_range=False,
-        empty=True,
+        is_empty=True,
         n_obs=0,
     )
 

@@ -149,7 +149,7 @@ def _holiday_days(calendar: list[CalendarEntry] | None) -> tuple[frozenset[date]
 
 def _last_valid(steps: list[GridStep]) -> GridStep | None:
     for step in reversed(steps):
-        if not step.empty:
+        if not step.is_empty:
             return step
     return None
 
@@ -166,7 +166,7 @@ def q1_absence(steps: list[GridStep], *, window_min: int) -> float:
         return 0.0
     n = max(1, window_min // int(GRID_STEP.total_seconds() // 60))
     window = steps[-n:]
-    empties = sum(1 for s in window if s.empty)
+    empties = sum(1 for s in window if s.is_empty)
     return empties / len(window)
 
 
@@ -188,13 +188,13 @@ def q2_frozen(
     if not steps:
         return 0.0
     current = steps[-1]
-    if current.empty or current.free is None:
+    if current.is_empty or current.free is None:
         return 0.0
     if not _is_active(current.grid_utc, activity_hours, holidays):
         return 0.0
     minutes = 0.0
     for step in reversed(steps):
-        if step.empty or step.free is None or step.free != current.free:
+        if step.is_empty or step.free is None or step.free != current.free:
             break  # a change or a gap ends the frozen run
         if _is_active(step.grid_utc, activity_hours, holidays):
             minutes += GRID_STEP.total_seconds() / 60.0
@@ -227,7 +227,7 @@ def _same_time_jumps(steps: list[GridStep], current: GridStep) -> list[float]:
     for prev, step in pairwise(steps):
         if step.grid_utc >= current.grid_utc:
             break
-        if prev.empty or step.empty or prev.y is None or step.y is None:
+        if prev.is_empty or step.is_empty or prev.y is None or step.y is None:
             continue
         local = _local(step.grid_utc)
         if (local.hour, local.minute) == (cur_local.hour, cur_local.minute):
@@ -247,7 +247,7 @@ def q4_anomaly(steps: list[GridStep], *, max_score: float, min_history: int) -> 
     if not steps:
         return 0.0
     current = steps[-1]
-    if current.empty:
+    if current.is_empty:
         return 0.0
     if current.out_of_range:
         return 1.0
@@ -276,7 +276,7 @@ def q5_incoherence(step: GridStep | None) -> float:
     Applies only where per-sensor counts exist (streets and PMR; ``n_items > 0``). The Porvera
     gap of 3 (D-013) is conserved, not patched: it surfaces here as a small, steady q5.
     """
-    if step is None or step.empty:
+    if step is None or step.is_empty:
         return 0.0
     k = step.total
     free = step.free
@@ -300,52 +300,67 @@ def q6_state2(step: GridStep | None) -> float:
 
     Abstention only. Applies only where per-sensor counts exist (``n_items > 0``).
     """
-    if step is None or step.empty or not step.n_items or step.n_items_other is None:
+    if step is None or step.is_empty or not step.n_items or step.n_items_other is None:
         return 0.0
     return min(step.n_items_other / step.n_items, 1.0)
 
 
 def q6_stuck(
-    events: list[ItemEventRecord] | None, now: datetime | None, *, stuck_min: float
+    events: list[ItemEventRecord] | None,
+    now: datetime | None,
+    published_snapshot_id: int | None,
+    *,
+    stuck_min: float,
 ) -> float:
     """Fraction of "free" sensors unchanged for >= ``stuck_min`` minutes at ``now`` (spec q6b).
 
-    ``events`` are this section's ``item_events`` already causally filtered (``last_modified <=
-    now``); ``item_events`` records only state *changes*, so a sensor's current status is its latest
-    event and the moment it entered that status is that event's ``last_modified``. A sensor that is
-    free (status 0) and whose last change is at least ``stuck_min`` minutes before ``now`` is stuck.
-    A sensor seen for the first time at ``now`` (one recent event) or with no history is not
-    penalised (the unknown is not treated as a fault). ``stuck_min`` is PROVISIONAL (protocol
-    2026-12-20). Returns a fraction over the sensors that have history.
+    The sensor state at ``now`` is the one *published* at ``now`` (D-022), so each sensor's current
+    status is reconstructed as the last ``item_event`` with ``snapshot_id <= published_snapshot_id``
+    (docs/infraestructura.md step 3), and the age is measured from that event's ``last_modified`` --
+    not from the globally latest event, which could belong to a snapshot published and then reverted
+    (A->B->A, frequent given the inferred rows). ``events`` are this section's ``item_events``, each
+    carrying the content time of its originating snapshot and already causally filtered
+    (``last_modified <= now``). A sensor whose reconstructed state began at ``now`` (newly seen) or
+    that has no admissible event is not penalised. ``stuck_min`` is PROVISIONAL (protocol
+    2026-12-20). Returns a fraction over the sensors with an admissible reconstructed state.
     """
-    if not events or now is None:
+    if not events or now is None or published_snapshot_id is None:
         return 0.0
-    latest: dict[str, ItemEventRecord] = {}
+    # Reconstruct each sensor's current state: the last change at or before the published snapshot.
+    current: dict[str, ItemEventRecord] = {}
     for e in events:
-        current = latest.get(e.item_guid)
-        if current is None or e.last_modified > current.last_modified:
-            latest[e.item_guid] = e
-    if not latest:
+        if e.snapshot_id > published_snapshot_id:
+            continue  # change belongs to a snapshot not published at now (e.g. the reverted B)
+        kept = current.get(e.item_guid)
+        if kept is None or e.snapshot_id > kept.snapshot_id:
+            current[e.item_guid] = e
+    if not current:
         return 0.0
     threshold = timedelta(minutes=stuck_min)
     stuck = sum(
-        1 for e in latest.values() if e.status == 0 and (now - e.last_modified) >= threshold
+        1 for e in current.values() if e.status == 0 and (now - e.last_modified) >= threshold
     )
-    return min(stuck / len(latest), 1.0)
+    return min(stuck / len(current), 1.0)
 
 
 def q6_invalid(
     step: GridStep | None,
     events: list[ItemEventRecord] | None = None,
     now: datetime | None = None,
+    published_snapshot_id: int | None = None,
     *,
     stuck_min: float,
 ) -> float:
     """Combined q6 = max(state-2 fraction, stuck-free fraction), in [0, 1] (spec q6).
 
-    Abstention only. Without ``events``/``now`` only the state-2 component contributes.
+    Abstention only. Without ``events``/``now``/``published_snapshot_id`` only the state-2 component
+    contributes. ``published_snapshot_id`` is the snapshot published at ``now`` (see
+    :func:`q6_stuck` and D-022); when omitted it defaults to the step's own ``snapshot_id``.
     """
-    return max(q6_state2(step), q6_stuck(events, now, stuck_min=stuck_min))
+    snapshot_id = published_snapshot_id
+    if snapshot_id is None and step is not None:
+        snapshot_id = step.snapshot_id
+    return max(q6_state2(step), q6_stuck(events, now, snapshot_id, stuck_min=stuck_min))
 
 
 # --------------------------------------------------------------------------------------
@@ -390,12 +405,15 @@ def compute_quality(
         _warn_provisional_once(config.provisional_params)
 
     holidays, unverified = _holiday_days(calendar)
-    current = steps[-1] if steps else None
+    # q5/q6 describe the value *published* at now, which is the last filled step (D-022); after the
+    # C2 extension the final step may be a hole, so use _last_valid rather than steps[-1].
+    published = _last_valid(steps)
+    published_snapshot_id = published.snapshot_id if published is not None else None
     series_days = {_local(s.grid_utc).date() for s in steps}
     unverified_used = tuple(sorted(d for d in unverified if d in series_days))
 
-    q6a = q6_state2(current)
-    q6b = q6_stuck(item_events, now, stuck_min=config.q6_stuck_min)
+    q6a = q6_state2(published)
+    q6b = q6_stuck(item_events, now, published_snapshot_id, stuck_min=config.q6_stuck_min)
 
     return QualityVector(
         q1=q1_absence(steps, window_min=config.q1_window_min),
@@ -404,7 +422,7 @@ def compute_quality(
         q4=q4_anomaly(
             steps, max_score=config.q4_max_score, min_history=config.q4_min_history_days
         ),
-        q5=q5_incoherence(current),
+        q5=q5_incoherence(published),
         q6=max(q6a, q6b),
         q6_state2=q6a,
         q6_stuck=q6b,

@@ -20,6 +20,7 @@ from pathlib import Path
 
 from carpark.data.periods import resolve_until
 from carpark.data.reader import CausalReader, PublicationRecord, SnapshotRecord
+from carpark.eval.manifest import write_manifest
 
 
 def _round_pct(a: int, b: int) -> float | None:
@@ -136,6 +137,13 @@ def main(argv: list[str] | None = None) -> None:
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_manifest(
+        args.out.parent,
+        database_path=args.db,
+        until_utc=until.isoformat(),
+        until_source=until_source,
+        extra={"generator": "dataset_cadence", "final_eval": args.final_eval},
+    )
     print(f"Wrote cadence figures to {args.out}")
 
 

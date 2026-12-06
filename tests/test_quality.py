@@ -36,6 +36,7 @@ def _step(
     y: float | None = None,
     empty: bool = False,
     last_modified: datetime | None = None,
+    snapshot_id: int | None = 1,
     n_items: int | None = None,
     n_items_free: int | None = None,
     n_items_other: int | None = None,
@@ -55,8 +56,9 @@ def _step(
         y=y,
         inferred=False,
         out_of_range=out_of_range,
-        empty=empty,
+        is_empty=empty,
         n_obs=1,
+        snapshot_id=snapshot_id,
         n_items=n_items,
         n_items_free=n_items_free,
         n_items_other=n_items_other,
@@ -208,9 +210,11 @@ def test_q6_zero_without_sensors() -> None:
     assert q6_invalid(step, stuck_min=180.0) == 0.0
 
 
-def _event(item: str, status: int, last_modified: datetime) -> ItemEventRecord:
+def _event(
+    item: str, status: int, last_modified: datetime, snapshot_id: int = 1
+) -> ItemEventRecord:
     return ItemEventRecord(
-        snapshot_id=1, item_guid=item, status=status, last_modified=last_modified
+        snapshot_id=snapshot_id, item_guid=item, status=status, last_modified=last_modified
     )
 
 
@@ -221,40 +225,52 @@ def test_q6_stuck_free_sensor_over_threshold() -> None:
         _event("s2", 0, now - timedelta(minutes=30)),  # free, changed recently -> not stuck
         _event("s3", 1, now - timedelta(hours=5)),  # occupied for long -> not counted (not free)
     ]
-    assert q6_stuck(events, now, stuck_min=180.0) == pytest.approx(1 / 3)
+    assert q6_stuck(events, now, 1, stuck_min=180.0) == pytest.approx(1 / 3)
 
 
 def test_q6_stuck_below_threshold_is_zero() -> None:
     now = _NOON_UTC
     events = [_event("s1", 0, now - timedelta(minutes=60))]  # free only 1 h < 3 h
-    assert q6_stuck(events, now, stuck_min=180.0) == 0.0
+    assert q6_stuck(events, now, 1, stuck_min=180.0) == 0.0
 
 
 def test_q6_stuck_newly_seen_sensor_not_penalised() -> None:
     now = _NOON_UTC
     events = [_event("s1", 0, now)]  # first (and only) event at t: unknown, not a fault
-    assert q6_stuck(events, now, stuck_min=180.0) == 0.0
+    assert q6_stuck(events, now, 1, stuck_min=180.0) == 0.0
 
 
 def test_q6_stuck_no_history_is_zero() -> None:
-    assert q6_stuck(None, _NOON_UTC, stuck_min=180.0) == 0.0
-    assert q6_stuck([], _NOON_UTC, stuck_min=180.0) == 0.0
+    assert q6_stuck(None, _NOON_UTC, 1, stuck_min=180.0) == 0.0
+    assert q6_stuck([], _NOON_UTC, 1, stuck_min=180.0) == 0.0
+    # No published snapshot -> nothing to reconstruct.
+    assert q6_stuck([_event("s1", 0, _NOON_UTC - timedelta(hours=4))], _NOON_UTC, None,
+                    stuck_min=180.0) == 0.0
 
 
-def test_q6_stuck_uses_latest_event_per_sensor() -> None:
+def test_q6_stuck_reconstructs_to_published_snapshot_after_revert() -> None:
+    """H-1 regression (D-022): A->B->A reconstructs sensor state up to the published snapshot A.
+
+    s1 was free in A (snap 1) long ago, occupied in B (snap 2) recently. After the revert the
+    published snapshot is A again (snap 1), so the sensor is free and has been stuck since A.
+    Reconstructing by the latest *event* (snap 2) would wrongly read "occupied" and give 0.0.
+    """
     now = _NOON_UTC
     events = [
-        _event("s1", 0, now - timedelta(hours=5)),  # became free long ago
-        _event("s1", 1, now - timedelta(hours=4)),  # then occupied
-        _event("s1", 0, now - timedelta(minutes=10)),  # then free again, recently -> not stuck
+        _event("s1", 0, now - timedelta(hours=5), snapshot_id=1),  # free in A
+        _event("s1", 1, now - timedelta(hours=4), snapshot_id=2),  # occupied in B
     ]
-    assert q6_stuck(events, now, stuck_min=180.0) == 0.0
+    assert q6_stuck(events, now, 1, stuck_min=180.0) == pytest.approx(1.0)  # A: stuck free
+    assert q6_stuck(events, now, 2, stuck_min=180.0) == 0.0  # B published: occupied, not stuck
 
 
 def test_q6_invalid_combines_state2_and_stuck() -> None:
     now = _NOON_UTC
-    step = _step(now, free=28, total=79, n_items=76, n_items_free=25, n_items_other=5)  # 5/76
-    events = [_event(f"s{i}", 0, now - timedelta(hours=4)) for i in range(4)]  # all stuck -> 1.0
+    step = _step(now, free=28, total=79, n_items=76, n_items_free=25, n_items_other=5,
+                 snapshot_id=1)  # state-2 fraction 5/76
+    events = [  # four free sensors stuck since A (snap 1) -> stuck fraction 1.0
+        _event(f"s{i}", 0, now - timedelta(hours=4), snapshot_id=1) for i in range(4)
+    ]
     assert q6_invalid(step, events, now, stuck_min=180.0) == pytest.approx(1.0)  # max(5/76, 1.0)
 
 

@@ -33,6 +33,7 @@ import numpy as np
 
 from carpark.data.periods import resolve_until
 from carpark.data.reader import CausalReader
+from carpark.eval.manifest import write_manifest
 
 STEP = timedelta(minutes=5)
 
@@ -405,6 +406,14 @@ def run(a, rdr, t_cut: datetime, t_source: str) -> int:
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(desc, indent=2, ensure_ascii=False) + "\n")
     Path(a.full).write_text(json.dumps(F, indent=2, ensure_ascii=False) + "\n")
+    # Public descriptivos.json gets a reproducibility manifest next to it (D-023).
+    write_manifest(
+        Path(a.out).parent,
+        database_path=Path(a.db),
+        until_utc=fmt(t_cut),
+        until_source=t_source,
+        extra={"generator": "audit_dataset"},
+    )
     print(f"wrote {a.out} and {a.full}")
     return 0
 
