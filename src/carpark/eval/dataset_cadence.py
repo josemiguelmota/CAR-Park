@@ -14,10 +14,11 @@ import argparse
 import json
 import statistics
 from collections import Counter
-from datetime import UTC, datetime
+from datetime import datetime
 from itertools import pairwise
 from pathlib import Path
 
+from carpark.data.periods import resolve_until
 from carpark.data.reader import CausalReader, PublicationRecord, SnapshotRecord
 
 
@@ -87,13 +88,16 @@ def compute_cadence(
     }
 
 
-def build_cadence(db_path: Path, *, until: datetime, final_eval: bool = False) -> dict[str, object]:
+def build_cadence(
+    db_path: Path, *, until: datetime, final_eval: bool = False, until_source: str = "cli"
+) -> dict[str, object]:
     """Read records through the causal reader and compute the cadence figures (D-015)."""
     with CausalReader(db_path, final_eval=final_eval) as reader:
         pubs = reader.publication_records(until)
         snaps = reader.snapshot_records(until)
     result = compute_cadence(pubs, snaps)
     result["until_utc"] = until.isoformat()
+    result["until_source"] = until_source
     result["final_eval"] = final_eval
     return result
 
@@ -108,7 +112,16 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Output JSON path (default: results/dataset/cadence.json)",
     )
     parser.add_argument(
-        "--until", type=str, default=None, help="ISO-8601 UTC cutoff (default: now)"
+        "--until",
+        type=str,
+        default=None,
+        help="ISO-8601 UTC cutoff. Defaults to the periods.yaml development_end (no 'now').",
+    )
+    parser.add_argument(
+        "--period",
+        type=str,
+        default="development_end",
+        help="periods.yaml boundary to use as the cutoff when --until is omitted.",
     )
     parser.add_argument("--final-eval", action="store_true", help="Authorise the embargoed week.")
     return parser.parse_args(argv)
@@ -117,14 +130,10 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> None:
     """CLI entry point for the cadence generator."""
     args = _parse_args(argv)
-    if args.until is None:
-        until = datetime.now(UTC)
-    else:
-        text = args.until.replace("Z", "+00:00")
-        until = datetime.fromisoformat(text)
-        if until.tzinfo is None:
-            until = until.replace(tzinfo=UTC)
-    result = build_cadence(args.db, until=until, final_eval=args.final_eval)
+    until, until_source = resolve_until(args.until, field=args.period)
+    result = build_cadence(
+        args.db, until=until, final_eval=args.final_eval, until_source=until_source
+    )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"Wrote cadence figures to {args.out}")

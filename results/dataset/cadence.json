@@ -41,5 +41,6 @@
     "n_distinct_last_modified": 132,
     "n_intervals": 131
   },
-  "until_utc": "2027-01-01T00:00:00+00:00"
+  "until_source": "periods.yaml:development_end",
+  "until_utc": "2026-12-19T23:00:00+00:00"
 }

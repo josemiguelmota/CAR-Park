@@ -16,11 +16,15 @@ test-obligatorios:
 lint:
 	$(UV) run ruff check src tests && $(UV) run mypy src
 
+# Cut-off t for series/cadence. Defaults to periods.yaml development_end inside the tool;
+# override on the command line: `make series UNTIL=2026-12-10T00:00:00Z`.
+UNTIL ?=
+
 series:
-	$(PY) -m carpark.data.build_series --db $(CARPARK_DATA)/jerez_parking.sqlite --out $(CARPARK_DATA)/series
+	$(PY) -m carpark.data.build_series --db $(CARPARK_DATA)/jerez_parking.sqlite --out $(CARPARK_DATA)/series $(if $(UNTIL),--until $(UNTIL))
 
 dataset-cadence:
-	$(PY) -m carpark.eval.dataset_cadence --db $(CARPARK_DATA)/jerez_parking.sqlite --out results/dataset/cadence.json
+	$(PY) -m carpark.eval.dataset_cadence --db $(CARPARK_DATA)/jerez_parking.sqlite --out results/dataset/cadence.json $(if $(UNTIL),--until $(UNTIL))
 
 figuras:
 	$(PY) -m carpark.eval.make_figures --results results --out figures

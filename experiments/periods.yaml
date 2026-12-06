@@ -1,0 +1,26 @@
+# Study time cuts (D-016). Single source of truth for every temporal boundary of the study,
+# read by the Makefile, the code (build_series, dataset_cadence, ...) and the protocol.
+#
+# Rules:
+#   * Dates are natural Madrid calendar days (Europe/Madrid).
+#   * Upper bounds are EXCLUSIVE (half-open), matching the embargo's half-open semantics:
+#     the development period ends at 2026-12-20T00:00 Madrid, i.e. it does NOT include 20 Dec.
+#   * Each boundary is given in Madrid local time AND its UTC equivalent, to remove ambiguity.
+#     UTC is authoritative for the code; `madrid` is informational and cross-checked on load.
+timezone: Europe/Madrid
+periods:
+  development_end:            # exclusive end of the development period (6-19 Dec 2026)
+    madrid: "2026-12-20T00:00:00"
+    utc: "2026-12-19T23:00:00Z"
+  protocol_b_start:           # start of protocol B episodes
+    madrid: "2027-01-07T00:00:00"
+    utc: "2027-01-06T23:00:00Z"
+  live_start:                 # start of the live prediction service
+    madrid: "2027-01-31T00:00:00"
+    utc: "2027-01-30T23:00:00Z"
+  embargo_start:              # start of the embargoed final week (inclusive)
+    madrid: "2027-02-16T00:00:00"
+    utc: "2027-02-15T23:00:00Z"
+  embargo_end:                # end of the embargoed final week (exclusive)
+    madrid: "2027-02-23T00:00:00"
+    utc: "2027-02-22T23:00:00Z"

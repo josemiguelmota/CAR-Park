@@ -19,6 +19,7 @@ from typing import cast
 import pandas as pd
 
 from carpark.data.grid import GRID_STEP, GridStep, build_series_steps
+from carpark.data.periods import resolve_until
 from carpark.data.reader import CausalReader
 
 _COLUMNS = [
@@ -71,6 +72,7 @@ def build_all_series(
     *,
     until: datetime,
     final_eval: bool = False,
+    until_source: str = "cli",
 ) -> list[dict[str, object]]:
     """Build and write every section's 5-minute series; return the per-section summaries."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -93,6 +95,7 @@ def build_all_series(
     index = {
         "built_utc": datetime.now(UTC).isoformat(),
         "until_utc": until.isoformat(),
+        "until_source": until_source,
         "step_seconds": int(GRID_STEP.total_seconds()),
         "final_eval": final_eval,
         "n_sections": len(summaries),
@@ -112,7 +115,13 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--until",
         type=str,
         default=None,
-        help="ISO-8601 UTC cutoff t (default: now). Only data with last_modified <= t is used.",
+        help="ISO-8601 UTC cutoff t. Defaults to the periods.yaml development_end (no 'now').",
+    )
+    parser.add_argument(
+        "--period",
+        type=str,
+        default="development_end",
+        help="periods.yaml boundary to use as the cutoff when --until is omitted.",
     )
     parser.add_argument(
         "--final-eval",
@@ -125,14 +134,10 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> None:
     """CLI entry point for ``make series``."""
     args = _parse_args(argv)
-    if args.until is None:
-        until = datetime.now(UTC)
-    else:
-        text = args.until.replace("Z", "+00:00")
-        until = datetime.fromisoformat(text)
-        if until.tzinfo is None:
-            until = until.replace(tzinfo=UTC)
-    summaries = build_all_series(args.db, args.out, until=until, final_eval=args.final_eval)
+    until, until_source = resolve_until(args.until, field=args.period)
+    summaries = build_all_series(
+        args.db, args.out, until=until, final_eval=args.final_eval, until_source=until_source
+    )
     total_steps = sum(cast("int", s["n_steps"]) for s in summaries)
     total_empty = sum(cast("int", s["n_empty"]) for s in summaries)
     print(
