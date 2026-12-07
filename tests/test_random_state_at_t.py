@@ -217,6 +217,11 @@ def _generate_scenario(seed: int) -> Scenario:
             )
         elif action == "revert":
             # A->B->A: pick a prior snapshot_id (not the latest) and point a new publication at it.
+            # The HTTP source stamps a fresh ``Last-Modified`` on every response, so the revert's
+            # publication row carries a NEW last_modified (coherent with its fetched_utc), even
+            # though it references the earlier snapshot's content. The snapshot_id is reused and
+            # the row is marked inferred (D-005). With this rule, reader.latest and the grid's
+            # last filled step coincide in a normal revert.
             prior_ids = [p.snapshot_id for p in scenario.publications]
             latest = prior_ids[-1]
             candidates = [sid for sid in prior_ids if sid != latest]
@@ -225,8 +230,7 @@ def _generate_scenario(seed: int) -> Scenario:
             target = rng.choice(candidates)
             target_snap = next(s for s in scenario.snapshots if s.snapshot_id == target)
             scenario.publications.append(
-                Publication(bin_start + timedelta(seconds=6), target_snap.last_modified,
-                            target, inferred=True)
+                Publication(bin_start + timedelta(seconds=6), bin_start, target, inferred=True)
             )
             # Reverting re-establishes the sensor state of the target snapshot in the oracle.
             status = dict(target_snap.sensor_status)
@@ -389,25 +393,16 @@ def _latest_ref(scenario: Scenario, t: datetime) -> Observation | None:
     return obs[-1] if obs else None
 
 
-def _grid_last_filled(grid: list[_StepRef]) -> _StepRef | None:
-    for step in reversed(grid):
-        if not step.is_empty:
-            return step
-    return None
-
-
-def _sensor_state_ref(scenario: Scenario, grid: list[_StepRef], t: datetime) -> dict[str, int]:
+def _sensor_state_ref(scenario: Scenario, t: datetime) -> dict[str, int]:
     """Reconstruct per-sensor state at t: last causally admissible change at or before the
-    snapshot of the grid's last filled step (the implementation's "published at t" contract,
-    detectors.py docstring on ``published = _last_valid(steps)``). In a revert A->B->A within the
-    tail, ``reader.latest`` returns A (true value at t) but ``_last_valid(steps)`` returns the
-    bin that still carries B. We mirror the implementation here so q5/q6/q3 can be compared."""
-    last_filled = _grid_last_filled(grid)
-    if last_filled is None or last_filled.snapshot_id is None:
+    snapshot of the *publication in force* at t (D-022; single contract). q6_stuck uses this
+    reconstruction, so the oracle mirrors the detector's rule, not the grid's last filled step."""
+    latest = _latest_ref(scenario, t)
+    if latest is None:
         return {}
     chosen: dict[str, tuple[int, int]] = {}  # sensor -> (snapshot_id, status)
     for ev in _item_events_ref(scenario, t):
-        if ev.snapshot_id > last_filled.snapshot_id:
+        if ev.snapshot_id > latest.snapshot_id:
             continue
         prev = chosen.get(ev.item_guid)
         if prev is None or ev.snapshot_id > prev[0]:
@@ -498,25 +493,12 @@ def _q2_ref(grid: list[_StepRef], activity: tuple[int, int]) -> float:
     return min(minutes / 360.0, 1.0)
 
 
-def _q3_ref(grid: list[_StepRef], t: datetime, scenario: Scenario) -> float:
-    """q3 uses the grid's last filled step's bin (floor of its last_modified in the
-    implementation path), which in a revert differs from ``_latest_ref`` (see
-    :func:`_sensor_state_ref`). Oracle mirrors the implementation's contract."""
-    last_filled = _grid_last_filled(grid)
-    if last_filled is None:
+def _q3_ref(scenario: Scenario, t: datetime) -> float:
+    """q3 on the publication in force at t (D-022, single contract)."""
+    latest = _latest_ref(scenario, t)
+    if latest is None:
         return 1.0
-    # Reconstruct the step's last_modified by matching the chosen observation (the maximal
-    # (fetched_utc, last_modified) observation whose floor is this bin).
-    candidates: list[tuple[datetime, datetime]] = []
-    by_id = _snapshot_by_id(scenario)
-    for pub in _causal_publications(scenario, t):
-        snap = by_id[pub.snapshot_id]
-        if floor_to_step(snap.last_modified) == last_filled.grid_utc:
-            candidates.append((pub.fetched_utc, snap.last_modified))
-    if not candidates:
-        return 1.0
-    _, last_modified = max(candidates, key=lambda it: (it[0], it[1]))
-    age_min = (t - last_modified).total_seconds() / 60.0
+    age_min = (t - latest.last_modified).total_seconds() / 60.0
     return min(max(age_min, 0.0) / 60.0, 1.0)
 
 
@@ -570,42 +552,34 @@ def _q4_ref(grid: list[_StepRef], max_score: float, min_history: int) -> float:
     return min((deviation / scale) / max_score, 1.0)
 
 
-def _q5_ref(grid: list[_StepRef]) -> float:
-    if not grid:
+def _q5_ref(scenario: Scenario, t: datetime) -> float:
+    """q5 on the publication in force at t (D-022, single contract)."""
+    latest = _latest_ref(scenario, t)
+    if latest is None:
         return 0.0
-    current = None
-    for step in reversed(grid):
-        if not step.is_empty:
-            current = step
-            break
-    if current is None:
+    k = latest.total
+    f = latest.free
+    sf = latest.n_items_free
+    if not latest.n_items or k is None or k <= 0 or f is None or sf is None:
         return 0.0
-    if (not current.n_items or current.total is None or current.total <= 0
-            or current.free is None or current.n_items_free is None):
-        return 0.0
-    return min(abs(current.free - current.n_items_free) / current.total, 1.0)
+    return min(abs(f - sf) / k, 1.0)
 
 
-def _q6_state2_ref(grid: list[_StepRef]) -> float:
-    current = None
-    for step in reversed(grid):
-        if not step.is_empty:
-            current = step
-            break
-    if current is None or not current.n_items or current.n_items_other is None:
+def _q6_state2_ref(scenario: Scenario, t: datetime) -> float:
+    """q6a on the publication in force at t (D-022, single contract)."""
+    latest = _latest_ref(scenario, t)
+    if latest is None or not latest.n_items or latest.n_items_other is None:
         return 0.0
-    return min(current.n_items_other / current.n_items, 1.0)
+    return min(latest.n_items_other / latest.n_items, 1.0)
 
 
-def _q6_stuck_ref(
-    scenario: Scenario, grid: list[_StepRef], t: datetime, stuck_min: float,
-) -> float:
-    """Fraction of free sensors stuck >= ``stuck_min``, using the grid's last filled step's
-    snapshot as the "published" snapshot (compute_quality contract)."""
-    last_filled = _grid_last_filled(grid)
-    if last_filled is None or last_filled.snapshot_id is None:
+def _q6_stuck_ref(scenario: Scenario, t: datetime, stuck_min: float) -> float:
+    """Fraction of free sensors stuck >= ``stuck_min``, using the publication in force at t as
+    the "published" snapshot (D-022, single contract)."""
+    latest = _latest_ref(scenario, t)
+    if latest is None:
         return 0.0
-    published_snapshot_id = last_filled.snapshot_id
+    published_snapshot_id = latest.snapshot_id
     latest_event: dict[str, tuple[int, int, datetime]] = {}
     for ev in _item_events_ref(scenario, t):
         if ev.snapshot_id > published_snapshot_id:
@@ -719,36 +693,33 @@ def test_random_state_at_t(
         want_events = _item_events_ref(scenario, t)
         # (5) item_events equality (ordered)
         assert got_events == want_events, f"item_events mismatch at seed={seed} {label}"
-        # Reconstruct state from got_events the same way compute_quality does: using the grid's
-        # last filled step as the "published" snapshot (detectors.py contract).
-        grid_published_step = None
-        for s in reversed(got_steps):
-            if not s.is_empty:
-                grid_published_step = s
-                break
+        # Reconstruct state from got_events the way compute_quality does under the single D-022
+        # contract: anchored on the publication in force at t (reader.latest), not on the grid.
         reconstructed: dict[str, int] = {}
-        if grid_published_step is not None and grid_published_step.snapshot_id is not None:
+        if got_latest is not None:
             per_sensor: dict[str, ItemEventRecord] = {}
             for e in got_events:
-                if e.snapshot_id > grid_published_step.snapshot_id:
+                if e.snapshot_id > got_latest.snapshot_id:
                     continue
                 kept = per_sensor.get(e.item_guid)
                 if kept is None or e.snapshot_id > kept.snapshot_id:
                     per_sensor[e.item_guid] = e
             reconstructed = {g: e.status for g, e in per_sensor.items()}
-        assert reconstructed == _sensor_state_ref(scenario, want_steps, t), (
+        assert reconstructed == _sensor_state_ref(scenario, t), (
             f"sensor state mismatch at seed={seed} {label}"
         )
 
         # (6) q1..q6 via compute_quality vs oracles
-        qv = compute_quality(got_steps, t, _CONFIG, item_events=got_events)
+        qv = compute_quality(
+            got_steps, t, _CONFIG, item_events=got_events, published=got_latest
+        )
         want_q1 = _q1_ref(want_steps, _CONFIG.q1_window_min)
         want_q2 = _q2_ref(want_steps, _CONFIG.q2_activity_hours)
-        want_q3 = _q3_ref(want_steps, t, scenario)
+        want_q3 = _q3_ref(scenario, t)
         want_q4 = _q4_ref(want_steps, _CONFIG.q4_max_score, _CONFIG.q4_min_history_days)
-        want_q5 = _q5_ref(want_steps)
-        want_q6a = _q6_state2_ref(want_steps)
-        want_q6b = _q6_stuck_ref(scenario, want_steps, t, _CONFIG.q6_stuck_min)
+        want_q5 = _q5_ref(scenario, t)
+        want_q6a = _q6_state2_ref(scenario, t)
+        want_q6b = _q6_stuck_ref(scenario, t, _CONFIG.q6_stuck_min)
         want_q6 = max(want_q6a, want_q6b)
 
         _assert_close("q1", qv.q1, want_q1, seed, label)
@@ -763,7 +734,7 @@ def test_random_state_at_t(
         # q6_stuck through the public function too (independent path).
         got_q6b = q6_stuck(
             got_events, t,
-            grid_published_step.snapshot_id if grid_published_step is not None else None,
+            got_latest.snapshot_id if got_latest is not None else None,
             stuck_min=_CONFIG.q6_stuck_min,
         )
         _assert_close("q6_stuck_direct", got_q6b, want_q6b, seed, label)
@@ -779,6 +750,109 @@ def _assert_close(name: str, got: float, want: float, seed: int, label: str) -> 
 def test_parametrisation_covers_enough_points() -> None:
     assert len(_CASES) >= 96
     assert len({seed for seed, _, _ in _CASES}) == 32
+
+
+# --------------------------------------------------------------------------------------
+# Stale republish: an old Last-Modified arriving with a fresh fetched_utc. Separate scenario
+# because the grid's last filled step and the publication in force diverge: the single D-022
+# contract says q3/q5/q6/q6_stuck follow the publication in force (reader.latest), not the grid.
+# --------------------------------------------------------------------------------------
+def _stale_scenario() -> Scenario:
+    """Build a two-snapshot history where a stale republish surfaces at t.
+
+    Snapshot 1 at 09:00 UTC: all 4 sensors free (F=4). Snapshot 2 at 10:00 UTC: 2 sensors flip
+    to occupied (F=2). At 10:05:06 UTC a third publication appears with a FRESH ``fetched_utc``
+    but an OLD ``last_modified = 09:00`` and ``snapshot_id = 1``: the server has republished
+    the old file (same Last-Modified it already served for snapshot 1). ``inferred=True``.
+    """
+    base = datetime(2026, 12, 7, 9, 0, 0, tzinfo=UTC)
+    status1 = {f"s{i}": 0 for i in range(1, _N_SENSORS + 1)}
+    snap1 = Snapshot(
+        snapshot_id=1, last_modified=base, total=_N_SENSORS, free=_N_SENSORS,
+        n_items=_N_SENSORS, n_items_free=_N_SENSORS, n_items_occ=0, n_items_other=0,
+        sensor_status=tuple(sorted(status1.items())),
+    )
+    status2 = dict(status1)
+    status2["s1"] = 1
+    status2["s2"] = 1
+    _, s2_free, s2_occ, s2_other = _sensor_counts(status2)
+    snap2 = Snapshot(
+        snapshot_id=2, last_modified=base + timedelta(hours=1), total=_N_SENSORS,
+        free=s2_free, n_items=_N_SENSORS, n_items_free=s2_free, n_items_occ=s2_occ,
+        n_items_other=s2_other, sensor_status=tuple(sorted(status2.items())),
+    )
+    publications = [
+        Publication(base + timedelta(seconds=6), base, 1, inferred=False),
+        Publication(snap2.last_modified + timedelta(seconds=6), snap2.last_modified, 2,
+                    inferred=False),
+        # The stale republish: fresh fetched_utc, OLD last_modified (= snapshot 1's), snapshot_id=1.
+        Publication(base + timedelta(hours=1, minutes=5, seconds=6), base, 1, inferred=True),
+    ]
+    item_events: list[tuple[int, str, int, datetime]] = []
+    for guid, st in snap1.sensor_status:
+        item_events.append((1, guid, st, base))
+    for guid, st in snap2.sensor_status:
+        if dict(snap1.sensor_status)[guid] != st:
+            item_events.append((2, guid, st, snap2.last_modified))
+    return Scenario(
+        snapshots=[snap1, snap2],
+        publications=publications,
+        item_events=item_events,
+    )
+
+
+def test_stale_republish(tmp_path: Path) -> None:
+    """A stale republish: reader.latest returns the republished (old) snapshot; the grid's last
+    filled step is the newer snapshot's bin. Under the single D-022 contract, q3/q5/q6 follow
+    reader.latest, so q3 saturates (age >> 60 min) and q5/q6/q6_stuck use snapshot 1's state.
+    """
+    scenario = _stale_scenario()
+    db = tmp_path / "stale.sqlite"
+    _render(scenario, db)
+    t = datetime(2026, 12, 7, 10, 5, 30, tzinfo=UTC)  # after the stale republish's fetched_utc
+
+    with CausalReader(db) as reader:
+        latest = reader.latest(_SECTION, t)
+        assert latest is not None
+        # (1) reader.latest is the republished (old) snapshot: snapshot_id=1, last_modified=09:00.
+        assert latest.snapshot_id == 1
+        assert latest.last_modified == datetime(2026, 12, 7, 9, 0, 0, tzinfo=UTC)
+        assert latest.inferred is True
+
+        # (2) Grid: the republish's last_modified floors to the 09:00 bin, not the 10:05 bin, so
+        # the last filled bin of the grid is snapshot 2's (10:00), NOT the republish.
+        steps = build_series_steps(reader.observations(_SECTION, t), until=t)
+        last_filled = next(s for s in reversed(steps) if not s.is_empty)
+        assert last_filled.snapshot_id == 2
+        assert last_filled.grid_utc == datetime(2026, 12, 7, 10, 0, 0, tzinfo=UTC)
+
+        # (3) compute_quality follows the publication in force (D-022, single contract).
+        events = reader.item_events(t)
+        qv = compute_quality(steps, t, _CONFIG, item_events=events, published=latest)
+
+        # q3 = (t - 09:00) / 60 min ~ 65.5 min -> capped at 1.
+        assert qv.q3 == pytest.approx(1.0)
+        # q5 on snapshot 1: |F_pub - sensor_free| / K = |4 - 4| / 4 = 0.
+        assert qv.q5 == pytest.approx(0.0)
+        # q6_state2 on snapshot 1: n_items_other / n_items = 0 / 4 = 0.
+        assert qv.q6_state2 == pytest.approx(0.0)
+        # q6_stuck on snapshot 1: all 4 sensors free since 09:00 (65.5 min); with stuck_min=30
+        # they are all stuck -> fraction = 4/4 = 1.
+        assert qv.q6_stuck == pytest.approx(1.0)
+        assert qv.q6 == pytest.approx(1.0)
+
+        # The oracle (also on publication in force) agrees with compute_quality.
+        _assert_close("q3", qv.q3, _q3_ref(scenario, t), -1, "stale")
+        _assert_close("q5", qv.q5, _q5_ref(scenario, t), -1, "stale")
+        _assert_close("q6_state2", qv.q6_state2, _q6_state2_ref(scenario, t), -1, "stale")
+        _assert_close(
+            "q6_stuck", qv.q6_stuck, _q6_stuck_ref(scenario, t, _CONFIG.q6_stuck_min),
+            -1, "stale",
+        )
+
+        # q6_stuck direct path uses latest.snapshot_id as the published snapshot.
+        got_q6b = q6_stuck(events, t, latest.snapshot_id, stuck_min=_CONFIG.q6_stuck_min)
+        assert got_q6b == pytest.approx(1.0)
 
 
 # Silence the dataclass-import lint rule: ``replace`` and ``field`` are kept for clarity above.

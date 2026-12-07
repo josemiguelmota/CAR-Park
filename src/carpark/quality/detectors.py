@@ -30,7 +30,7 @@ from zoneinfo import ZoneInfo
 
 from carpark.data.calendar import CalendarEntry
 from carpark.data.grid import GRID_STEP, GridStep
-from carpark.data.reader import ItemEventRecord
+from carpark.data.reader import ItemEventRecord, Observation
 
 __all__ = [
     "Q1_WINDOW_MIN_PROVISIONAL",
@@ -154,6 +154,39 @@ def _last_valid(steps: list[GridStep]) -> GridStep | None:
     return None
 
 
+def _observation_as_step(obs: Observation) -> GridStep:
+    """Build a :class:`GridStep` view of an :class:`Observation` for q3/q5/q6 reuse.
+
+    q3/q5/q6/q6_stuck describe the publication currently in force at ``t`` (D-022, the value
+    :func:`carpark.data.CausalReader.latest` returns), not the grid's last filled step. In the
+    normal case the two coincide; in a stale republish (an old ``Last-Modified`` arriving with a
+    fresh ``fetched_utc``) they diverge, and the detector must follow the current publication
+    rather than any grid step. ``grid_utc`` is set to the observation's ``last_modified`` purely
+    as a placeholder (q5/q6 do not read it; q3 reads ``last_modified`` directly from the
+    published observation via :func:`compute_quality`).
+    """
+    k = obs.total
+    f = obs.free
+    out_of_range = k is None or f is None or k <= 0 or f < 0 or f > k
+    y = (f / k) if (k is not None and f is not None and k > 0) else None
+    return GridStep(
+        grid_utc=obs.last_modified,
+        last_modified=obs.last_modified,
+        fetched_utc=obs.fetched_utc,
+        total=k,
+        free=f,
+        y=y,
+        inferred=obs.inferred,
+        out_of_range=out_of_range,
+        is_empty=False,
+        n_obs=1,
+        snapshot_id=obs.snapshot_id,
+        n_items=obs.n_items,
+        n_items_free=obs.n_items_free,
+        n_items_other=obs.n_items_other,
+    )
+
+
 # --------------------------------------------------------------------------------------
 # q1: absence of observations
 # --------------------------------------------------------------------------------------
@@ -205,15 +238,23 @@ def q2_frozen(
 # q3: update delay
 # --------------------------------------------------------------------------------------
 def q3_delay(steps: list[GridStep], now: datetime) -> float:
-    """Age of the freshest datum (now - Last-Modified) over 60 min, capped at 1 (spec q3; D).
+    """Age of the publication in force (now - Last-Modified) over 60 min, capped at 1 (spec q3; D).
 
-    If there is no valid observation at all, the data is maximally stale: q3 = 1.
+    "Publication in force" is :func:`carpark.data.CausalReader.latest` at ``now`` (D-022). In the
+    normal case it coincides with the grid's last filled step; in a stale republish it does not
+    and the detector follows the current publication (see :func:`compute_quality`). This helper
+    operates on ``steps`` and is kept for callers that have only the grid; prefer passing the
+    published :class:`Observation` into :func:`compute_quality`. If there is no valid observation
+    the data is maximally stale: q3 = 1.
     """
     latest = _last_valid(steps)
     if latest is None or latest.last_modified is None:
         return 1.0
-    age_min = (now.astimezone(latest.last_modified.tzinfo) - latest.last_modified).total_seconds()
-    age_min /= 60.0
+    return _q3_from_lm(now, latest.last_modified)
+
+
+def _q3_from_lm(now: datetime, last_modified: datetime) -> float:
+    age_min = (now.astimezone(last_modified.tzinfo) - last_modified).total_seconds() / 60.0
     return min(max(age_min, 0.0) / _Q3_MAX_MIN, 1.0)
 
 
@@ -384,16 +425,24 @@ def compute_quality(
     *,
     calendar: list[CalendarEntry] | None = None,
     item_events: list[ItemEventRecord] | None = None,
+    published: Observation | None = None,
     accept_provisional: bool = False,
 ) -> QualityVector:
-    """Compute q1-q6 for a section at ``now`` from its causal grid series (spec § "Vector de q").
+    """Compute q1-q6 for a section at ``now`` (spec § "Vector de q").
 
-    ``steps`` must be the causal grid up to ``now`` (last_modified <= now), extended to
-    ``floor_to_step(now)`` so q1 sees the holes up to ``now``. ``item_events`` are this section's
-    sensor events, causally filtered (``last_modified <= now``), used for q6's stuck component; omit
-    them to compute q6 from the state-2 fraction alone. If ``config`` carries PROVISIONAL params the
-    caller must pass ``accept_provisional=True`` (which records them and warns once); otherwise a
-    ValueError is raised, so unfixed protocol values cannot slip in silently.
+    Single contract (D-022): q3, q5, q6 and q6_stuck describe the *publication in force at* ``now``
+    -- i.e. :func:`carpark.data.CausalReader.latest(sec, now)`, passed as ``published``. The grid
+    ``steps`` is the series used by the models (q1/q2/q4 read it; q1 needs it extended to
+    ``floor_to_step(now)`` so holes count). In the normal case the current publication and the
+    grid's last filled step coincide and the two paths agree bit-for-bit; in a stale republish --
+    an old ``Last-Modified`` arriving with a fresh ``fetched_utc`` -- they diverge and the
+    detector follows ``published``. If ``published`` is ``None`` (callers without a reader) the
+    grid's last filled step is used as a fallback, which breaks the single contract under a stale
+    republish. ``item_events`` are this section's sensor events, causally filtered
+    (``last_modified <= now``), used for q6's stuck component; omit them to compute q6 from the
+    state-2 fraction alone. If ``config`` carries PROVISIONAL params the caller must pass
+    ``accept_provisional=True`` (which records them and warns once); otherwise a ``ValueError`` is
+    raised, so unfixed protocol values cannot slip in silently.
     """
     if config.provisional_params and not accept_provisional:
         raise ValueError(
@@ -405,24 +454,32 @@ def compute_quality(
         _warn_provisional_once(config.provisional_params)
 
     holidays, unverified = _holiday_days(calendar)
-    # q5/q6 describe the value *published* at now, which is the last filled step (D-022); after the
-    # C2 extension the final step may be a hole, so use _last_valid rather than steps[-1].
-    published = _last_valid(steps)
-    published_snapshot_id = published.snapshot_id if published is not None else None
+    # q3/q5/q6 describe the publication in force at ``now`` (D-022). When the caller passes it, use
+    # it verbatim; otherwise fall back to the grid's last filled step so legacy callers still work.
+    if published is not None:
+        published_step: GridStep | None = _observation_as_step(published)
+        published_last_modified: datetime | None = published.last_modified
+    else:
+        published_step = _last_valid(steps)
+        published_last_modified = (
+            published_step.last_modified if published_step is not None else None
+        )
+    published_snapshot_id = published_step.snapshot_id if published_step is not None else None
     series_days = {_local(s.grid_utc).date() for s in steps}
     unverified_used = tuple(sorted(d for d in unverified if d in series_days))
 
-    q6a = q6_state2(published)
+    q3 = 1.0 if published_last_modified is None else _q3_from_lm(now, published_last_modified)
+    q6a = q6_state2(published_step)
     q6b = q6_stuck(item_events, now, published_snapshot_id, stuck_min=config.q6_stuck_min)
 
     return QualityVector(
         q1=q1_absence(steps, window_min=config.q1_window_min),
         q2=q2_frozen(steps, activity_hours=config.q2_activity_hours, holidays=holidays),
-        q3=q3_delay(steps, now),
+        q3=q3,
         q4=q4_anomaly(
             steps, max_score=config.q4_max_score, min_history=config.q4_min_history_days
         ),
-        q5=q5_incoherence(published),
+        q5=q5_incoherence(published_step),
         q6=max(q6a, q6b),
         q6_state2=q6a,
         q6_stuck=q6b,
