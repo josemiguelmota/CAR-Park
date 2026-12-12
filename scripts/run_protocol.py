@@ -16,16 +16,19 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from carpark.data.periods import resolve_until
+from carpark.data.grid import GRID_STEP
+from carpark.data.periods import resolve_until, validate_horizon_config
 from carpark.protocol import (
     criterio_plaza_atascada,
     free_negative,
     horario_actividad,
     maximo_q4,
-    n_min as n_min_mod,
     niveles_benchmark,
     reserva_r,
     validez_series,
+)
+from carpark.protocol import (
+    n_min as n_min_mod,
 )
 from carpark.protocol._loader import load_series_bundle, write_group_output
 
@@ -35,6 +38,10 @@ def _names(bundle_metadata: dict[str, object]) -> dict[str, str | None]:
     for guid, meta in bundle_metadata.items():
         out[guid] = getattr(meta, "name", None)  # type: ignore[arg-type]
     return out
+
+
+# Horizon of the persistence losses behind the n_min monotone check (60 min, the n_min default).
+N_MIN_HORIZON_MIN = 60
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -48,7 +55,20 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="Tag every group as provisional (today's partial-data run).",
     )
+    parser.add_argument(
+        "--n-min-horizon-min",
+        type=int,
+        default=N_MIN_HORIZON_MIN,
+        help="horizon (minutes) of the n_min persistence check; one of 15, 30, 60, 120 (D-031)",
+    )
     args = parser.parse_args(argv)
+    try:
+        n_min_horizon_min = validate_horizon_config(
+            args.n_min_horizon_min, source="--n-min-horizon-min"
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+    n_min_horizon_steps = n_min_horizon_min * 60 // int(GRID_STEP.total_seconds())
 
     until, until_source = resolve_until(args.until, field=args.period)
     bundle = load_series_bundle(args.db, until=until, until_source=until_source)
@@ -100,7 +120,7 @@ def main(argv: list[str] | None = None) -> None:
         out_dir, "n_min",
         n_min_mod.compute_group(
             bundle.steps_by_guid, provisional=args.provisional,
-            include_guids=include_guids,
+            include_guids=include_guids, horizon_steps=n_min_horizon_steps,
         ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
         provisional=args.provisional,

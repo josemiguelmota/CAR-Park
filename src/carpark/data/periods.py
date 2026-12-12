@@ -7,6 +7,9 @@ Madrid value is cross-checked on load to catch a wrong conversion.
 The same file carries the prediction emission offset (D-030): the single accessor
 :func:`emission_offset` (and :func:`emission_instant` / :func:`emission_schedule` built on it) is
 the only source of the emission instant for the replay and the live service.
+
+It also holds the set of admitted forecast horizons (D-031) and the validator every experiment /
+live configuration and every CLI that takes a horizon must call.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ import yaml
 from carpark.data.grid import GRID_STEP, floor_to_step
 
 __all__ = [
+    "ALLOWED_HORIZONS_MIN",
     "EMISSION_OFFSET_KEY",
     "Periods",
     "default_periods_path",
@@ -31,10 +35,16 @@ __all__ = [
     "emission_schedule",
     "load_periods",
     "resolve_until",
+    "validate_horizon_config",
 ]
 
 # periods.yaml key of the prediction emission offset in seconds (D-030, PROVISIONAL until 20-dic).
 EMISSION_OFFSET_KEY = "prediction_emission_offset_s"
+
+# Admitted forecast horizons in minutes: spec §"Notación" fixes h in {3, 6, 12, 24} steps of 5 min.
+# D-031: experiment and live configurations accept only these; h = 0 is for tests only (the replay
+# engine itself still accepts it, see carpark.eval.replay).
+ALLOWED_HORIZONS_MIN: tuple[int, ...] = (15, 30, 60, 120)
 
 _MADRID = ZoneInfo("Europe/Madrid")
 # Order the boundaries must follow (strictly increasing).
@@ -181,6 +191,28 @@ def emission_schedule(
         out.append((cur, cur + offset))
         cur += GRID_STEP
     return out
+
+
+def validate_horizon_config(horizon_min: object, *, source: str = "horizon_min") -> int:
+    """Return ``horizon_min`` if it is an admitted horizon, else raise ``ValueError`` (D-031).
+
+    Admitted: an integer number of minutes in :data:`ALLOWED_HORIZONS_MIN` (spec §"Notación").
+    ``bool`` and floats are rejected even when numerically equal. ``source`` names the config key
+    or CLI option in the error message. Configuration-layer check only: ``run_replay`` keeps
+    accepting h = 0 for the alignment tests.
+    """
+    allowed = "{" + ", ".join(str(h) for h in ALLOWED_HORIZONS_MIN) + "}"
+    if isinstance(horizon_min, bool) or not isinstance(horizon_min, int):
+        raise ValueError(
+            f"{source}: horizon must be an integer number of minutes in {allowed}, "
+            f"got {horizon_min!r}"
+        )
+    if horizon_min not in ALLOWED_HORIZONS_MIN:
+        raise ValueError(
+            f"{source}: horizon {horizon_min} min is not admitted; experiments and live accept "
+            f"only {allowed} minutes (D-031; h=0 is for tests only)"
+        )
+    return horizon_min
 
 
 def resolve_until(

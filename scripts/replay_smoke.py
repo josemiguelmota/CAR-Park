@@ -16,6 +16,7 @@ import argparse
 from datetime import datetime
 from pathlib import Path
 
+from carpark.data.periods import validate_horizon_config
 from carpark.data.reader import CausalReader
 from carpark.eval.replay import predictor_factory, run_replay, write_replay
 
@@ -33,20 +34,31 @@ def main(argv: list[str] | None = None) -> Path:
     parser = argparse.ArgumentParser(description="Replay smoke run (constant predictor).")
     parser.add_argument("--db", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path("results/replay"))
+    parser.add_argument(
+        "--horizon-min",
+        type=int,
+        default=HORIZON_MIN,
+        help="forecast horizon in minutes; one of 15, 30, 60, 120 (D-031)",
+    )
     args = parser.parse_args(argv)
+    try:
+        horizon_min = validate_horizon_config(args.horizon_min, source="--horizon-min")
+    except ValueError as exc:
+        parser.error(str(exc))
+    run_id = RUN_ID if horizon_min == HORIZON_MIN else f"smoke_const50_sec0_h{horizon_min}"
 
     predictor = predictor_factory(PREDICTOR, **PREDICTOR_KWARGS)
     with CausalReader(args.db) as reader:
         result = run_replay(
-            reader, predictor, SERIES_ID, T_START, T_END, horizon_min=HORIZON_MIN
+            reader, predictor, SERIES_ID, T_START, T_END, horizon_min=horizon_min
         )
     run_dir = write_replay(
         result,
         args.out,
-        run_id=RUN_ID,
+        run_id=run_id,
         series_id=SERIES_ID,
         predictor_name=PREDICTOR,
-        horizon_min=HORIZON_MIN,
+        horizon_min=horizon_min,
         t_start=T_START,
         t_end=T_END,
         database_path=args.db,

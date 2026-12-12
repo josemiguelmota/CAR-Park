@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from carpark.data.grid import GRID_STEP, build_series_steps
+from carpark.data.periods import validate_horizon_config
 from carpark.data.reader import CausalReader
 from carpark.eval.manifest import write_manifest
 
@@ -344,6 +345,9 @@ def _resolve_until(raw: str | None) -> tuple[datetime, str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    validate_horizon_config(  # D-031: only admitted horizons in experiments
+        HORIZON_STEPS * int(GRID_STEP.total_seconds()) // 60, source="HORIZON_STEPS"
+    )
     args = _parse_args(argv)
     until, until_source = _resolve_until(args.until)
 
