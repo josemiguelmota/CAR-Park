@@ -8,31 +8,61 @@ Reports per-series:
   (a weak proxy for q2 > 1 on the full day).
 
 Marks ``verified_source_failure = true`` for the two sections the author confirmed by phone call
-(D-024): ``Los Cisnes`` and ``Plaza Estación``. The orchestrator uses this to drop them from the
-main analysis if they stay frozen until 2026-12-19.
+(D-024 + D-026). The whitelist is indexed by ``section_guid`` so it is stable across source-side
+renames: the author's phone verification was of the physical car park, not of the public name
+string. The two GUIDs are hardcoded (``LOS_CISNES_GUID``, ``PLAZA_ESTACION_GUID``) with the
+public name as comment and were obtained from the 2026-12-12 sync.
 """
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from carpark.data.grid import GridStep
-from carpark.data.reader import SectionMetadata
+from carpark.data.reader import CausalReader, SectionMetadata
 
-__all__ = ["VERIFIED_SOURCE_FAILURES", "compute_group"]
+__all__ = [
+    "LOS_CISNES_GUID",
+    "PLAZA_ESTACION_GUID",
+    "VERIFIED_SOURCE_FAILURE_GUIDS",
+    "compute_group",
+    "main_analysis_guids",
+    "main_analysis_guids_from_bundle",
+]
 
 _MADRID = ZoneInfo("Europe/Madrid")
-# D-024 + D-026: the two series the author verified by phone call as a confirmed source failure.
-# Matched by case-insensitive canonical name so the whitelist does not depend on diacritics.
-VERIFIED_SOURCE_FAILURES = frozenset({"LOS CISNES", "PLAZA ESTACIÓN", "PLAZA ESTACION"})
+
+# D-024 + D-026 + M-3: the two series the author verified by phone call as a confirmed source
+# failure. Matched by ``section_guid`` so the whitelist is stable across source-side renames.
+LOS_CISNES_GUID = "49e0ae97-9163-4d09-8d5e-566456bda6a4"  # LOS CISNES
+PLAZA_ESTACION_GUID = "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"  # PLAZA ESTACION
+VERIFIED_SOURCE_FAILURE_GUIDS: frozenset[str] = frozenset({
+    LOS_CISNES_GUID,
+    PLAZA_ESTACION_GUID,
+})
+
 # Minimum of long-frozen runs (>=6h, 08-22 local) and K-changes to flag a candidate for verification
 # when the series is NOT in the whitelist (author decides later; see D-026).
 _CANDIDATE_MIN_LONG_RUNS = 1
 
 
-def _canonical_name(name: str | None) -> str:
-    return (name or "").strip().upper()
+def main_analysis_guids(reader: CausalReader, until: datetime) -> set[str]:
+    """Return the set of section GUIDs admissible for the main analysis at ``until`` (D-026).
+
+    The main analysis excludes the sections the author confirmed by phone call as
+    ``verified_source_failure=True`` (currently ``LOS_CISNES_GUID`` and ``PLAZA_ESTACION_GUID``).
+    Every pooled / cross-series aggregator in the protocol MUST filter by this set first, so the
+    frozen-counter saturation of those series does not drive p99 estimates (D-026).
+    """
+    all_guids = set(reader.section_guids())
+    return all_guids - VERIFIED_SOURCE_FAILURE_GUIDS
+
+
+def main_analysis_guids_from_bundle(steps_by_guid: dict[str, list[GridStep]]) -> set[str]:
+    """Same as :func:`main_analysis_guids` but from an in-memory bundle (no reader round-trip)."""
+    return set(steps_by_guid.keys()) - VERIFIED_SOURCE_FAILURE_GUIDS
 
 
 def _long_frozen_runs(steps: list[GridStep], *, min_minutes: float = 360.0) -> int:
@@ -92,7 +122,7 @@ def compute_group(
         filled = sum(1 for s in steps if not s.is_empty)
         coverage = (filled / len(steps)) if steps else 0.0
         long_runs = _long_frozen_runs(steps)
-        is_verified = _canonical_name(name) in VERIFIED_SOURCE_FAILURES
+        is_verified = guid in VERIFIED_SOURCE_FAILURE_GUIDS
         # Candidate when it looks frozen (>= _CANDIDATE_MIN_LONG_RUNS) but is not whitelisted.
         is_candidate = (not is_verified) and long_runs >= _CANDIDATE_MIN_LONG_RUNS
         rows.append({
@@ -112,9 +142,9 @@ def compute_group(
         "justification": (
             "Validity table per series (D-024 + D-026). Coverage, K-change count and the number "
             "of >=6h frozen-free runs within 08-22 local. verified_source_failure is TRUE for the "
-            "two sections the author verified by phone call (Los Cisnes, Plaza Estación); those "
-            "are excluded_from_main=True. Others that look frozen are flagged as "
-            "candidate_for_verification=True for the author to decide later."
+            "two sections the author verified by phone call (Los Cisnes, Plaza Estación), matched "
+            "by section_guid (M-3); those are excluded_from_main=True. Others that look frozen "
+            "are flagged as candidate_for_verification=True for the author to decide later."
         ),
         "data_range": None,
         "manifest_ref": "manifest.json",

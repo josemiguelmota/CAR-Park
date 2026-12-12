@@ -13,10 +13,15 @@ orchestrator can skip rather than fabricate a number.
 from __future__ import annotations
 
 from typing import Any
+from zoneinfo import ZoneInfo
 
-from carpark.data.grid import GridStep
+from carpark.data.grid import GRID_STEP, GridStep
 
 __all__ = ["compute_group", "p99"]
+
+_MADRID = ZoneInfo("Europe/Madrid")
+_ACTIVITY_OPEN = 8  # inclusive local hour
+_ACTIVITY_CLOSE = 22  # exclusive local hour
 
 
 def p99(values: list[float]) -> float | None:
@@ -31,24 +36,50 @@ def p99(values: list[float]) -> float | None:
     return sorted_values[lo] * (1.0 - frac) + sorted_values[hi] * frac
 
 
+def _in_activity(step: GridStep) -> bool:
+    local_h = step.grid_utc.astimezone(_MADRID).hour
+    return _ACTIVITY_OPEN <= local_h < _ACTIVITY_CLOSE
+
+
 def _activity_streaks_from_aggregate(steps: list[GridStep]) -> list[float]:
     """Fallback proxy: streaks of unchanged aggregate ``free`` during 08-22 local-Madrid hours.
 
     True per-sensor streaks need ``item_events``; without them we return aggregate streaks as a
     first look (and the output is kept ``provisional`` anyway).
+
+    B-2: streaks are truncated at the edges of the activity window. Two diurnal spans separated
+    by night (or by an empty step, or by any gap > one grid step) do NOT merge into a single
+    streak; the overnight hours do not count as "stuck" minutes.
     """
-    # Keep this simple: 8-22 local Madrid as a coarse proxy. The real q2 activity window comes
-    # from horario_actividad; the protocol orchestrator may feed it back in a second pass.
     streaks: list[float] = []
     cur_free: int | None = None
     cur_len = 0
+    prev_grid = None  # type: Any
     for step in steps:
-        if step.is_empty or step.free is None:
+        # Close the current streak on a gap, an empty step, or leaving the activity window.
+        continuous = (
+            prev_grid is not None
+            and not step.is_empty
+            and step.free is not None
+            and _in_activity(step)
+            and (step.grid_utc - prev_grid) == GRID_STEP
+        )
+        if not continuous:
             if cur_free is not None and cur_len > 0:
                 streaks.append(cur_len * 5.0)
             cur_free = None
             cur_len = 0
+            if step.is_empty or step.free is None or not _in_activity(step):
+                # Skip this step; keep prev_grid for gap accounting in the activity-window
+                # transitions so we do not pretend to be contiguous across the night.
+                prev_grid = step.grid_utc if not step.is_empty else None
+                continue
+            # First admissible step after a break starts a fresh streak.
+            cur_free = step.free
+            cur_len = 1
+            prev_grid = step.grid_utc
             continue
+        # Continuous admissible step inside the activity window.
         if step.free == cur_free:
             cur_len += 1
         else:
@@ -56,6 +87,7 @@ def _activity_streaks_from_aggregate(steps: list[GridStep]) -> list[float]:
                 streaks.append(cur_len * 5.0)
             cur_free = step.free
             cur_len = 1
+        prev_grid = step.grid_utc
     if cur_free is not None and cur_len > 0:
         streaks.append(cur_len * 5.0)
     return streaks
@@ -66,18 +98,28 @@ def compute_group(
     *,
     margin_min: float = 30.0,
     provisional: bool = True,
+    include_guids: set[str] | None = None,
 ) -> dict[str, Any]:
-    """Return ``stuck_min`` aggregated across sections (minutes, p99 + margin)."""
+    """Return ``stuck_min`` aggregated across sections (minutes, p99 + margin).
+
+    ``include_guids`` (B-1): if provided, only these GUIDs contribute to the pooled p99. Any series
+    excluded from main analysis (``verified_source_failure=True``, D-026) must be absent from the
+    set. Series not in the set are still reported in ``components.per_series`` (``in_pool=False``)
+    but do NOT affect ``overall_p99_streak_min`` nor ``value``.
+    """
     all_streaks: list[float] = []
     per_series: list[dict[str, Any]] = []
     for guid in sorted(steps_by_guid):
         streaks = _activity_streaks_from_aggregate(steps_by_guid[guid])
-        all_streaks.extend(streaks)
+        in_pool = include_guids is None or guid in include_guids
+        if in_pool:
+            all_streaks.extend(streaks)
         per_series.append({
             "section_guid": guid,
             "n_streaks": len(streaks),
             "p99_streak_min": p99(streaks),
             "max_streak_min": max(streaks) if streaks else None,
+            "in_pool": in_pool,
         })
     overall_p99 = p99(all_streaks)
     value = overall_p99 + margin_min if overall_p99 is not None else None
@@ -85,14 +127,16 @@ def compute_group(
         "value": value,
         "unit": "minutes",
         "justification": (
-            "q6 stuck_min = p99 of unchanged-aggregate streaks across all series, plus "
-            f"{margin_min:g} min safety margin. PROXY from aggregate (per-sensor item_events will "
-            "replace it in the 19-dic run)."
+            "q6 stuck_min = p99 of unchanged-aggregate streaks across all series within the 08-22 "
+            f"local-Madrid activity window (B-2), plus {margin_min:g} min safety margin. Series "
+            "with verified_source_failure=True are excluded from the pool (D-026). PROXY from "
+            "aggregate (per-sensor item_events will replace it in the 19-dic run)."
         ),
         "components": {
             "overall_p99_streak_min": overall_p99,
             "margin_min": margin_min,
             "per_series": per_series,
+            "n_excluded_from_pool": sum(1 for r in per_series if not r["in_pool"]),
         },
         "data_range": None,
         "manifest_ref": "manifest.json",

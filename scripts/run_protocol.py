@@ -55,6 +55,9 @@ def main(argv: list[str] | None = None) -> None:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    # B-1 + D-026: pool / cross-series aggregators must exclude verified-source-failure series.
+    include_guids = validez_series.main_analysis_guids_from_bundle(bundle.steps_by_guid)
+
     groups_outputs: dict[str, Path] = {}
 
     groups_outputs["horario_actividad"] = write_group_output(
@@ -70,25 +73,35 @@ def main(argv: list[str] | None = None) -> None:
         out_dir, "criterio_plaza_atascada",
         criterio_plaza_atascada.compute_group(
             bundle.steps_by_guid, provisional=args.provisional,
+            include_guids=include_guids,
         ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
         provisional=args.provisional,
     )
     groups_outputs["maximo_q4"] = write_group_output(
         out_dir, "maximo_q4",
-        maximo_q4.compute_group(bundle.steps_by_guid, provisional=args.provisional),
+        maximo_q4.compute_group(
+            bundle.steps_by_guid, provisional=args.provisional,
+            include_guids=include_guids,
+        ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
         provisional=args.provisional,
     )
     groups_outputs["niveles_benchmark"] = write_group_output(
         out_dir, "niveles_benchmark",
-        niveles_benchmark.compute_group(bundle.steps_by_guid, provisional=args.provisional),
+        niveles_benchmark.compute_group(
+            bundle.steps_by_guid, provisional=args.provisional,
+            include_guids=include_guids,
+        ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
         provisional=args.provisional,
     )
     groups_outputs["n_min"] = write_group_output(
         out_dir, "n_min",
-        n_min_mod.compute_group(bundle.steps_by_guid, provisional=args.provisional),
+        n_min_mod.compute_group(
+            bundle.steps_by_guid, provisional=args.provisional,
+            include_guids=include_guids,
+        ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
         provisional=args.provisional,
     )

@@ -110,9 +110,14 @@ def compute_group(
     steps_by_guid: dict[str, list[GridStep]],
     *,
     provisional: bool = True,
+    include_guids: set[str] | None = None,
 ) -> dict[str, Any]:
     pooled = {"q1": [], "q2": [], "q3": [], "q4": []}  # type: dict[str, list[float]]
-    for steps in steps_by_guid.values():
+    n_excluded = 0
+    for guid, steps in steps_by_guid.items():
+        if include_guids is not None and guid not in include_guids:
+            n_excluded += 1
+            continue
         pooled["q1"].extend(_q1_series(steps))
         pooled["q2"].extend(_q2_series(steps))
         pooled["q3"].extend(_q3_series(steps))
@@ -123,9 +128,13 @@ def compute_group(
         "justification": (
             "Benchmark levels s per q = p25/p50/p75/p95 of the detector output on development data "
             "(q1 window 60 min, q2 activity 08-22 local, q3 60-min cap, q4 robust score / 10). "
+            "Series with verified_source_failure=True are excluded from the pool (D-026). "
             "Levels will be re-estimated with two weeks on 2026-12-19."
         ),
-        "components": {q: {"n_values": len(v)} for q, v in pooled.items()},
+        "components": {
+            "n_excluded_from_pool": n_excluded,
+            **{q: {"n_values": len(v)} for q, v in pooled.items()},
+        },
         "data_range": None,
         "manifest_ref": "manifest.json",
         "provisional": provisional,

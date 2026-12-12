@@ -116,12 +116,14 @@ def test_classify_series_handles_three_categories() -> None:
 
 def test_validez_marks_known_source_failures() -> None:
     base = datetime(2026, 12, 6, 0, 0, tzinfo=UTC)
+    guid = validez_series.LOS_CISNES_GUID
     steps = [_step(base + timedelta(minutes=5 * i), 155, total=155) for i in range(300)]
-    md = {"g": SectionMetadata("g", "Los Cisnes", "parking", '["directions_car"]', "parking")}
-    payload = validez_series.compute_group({"g": steps}, md)
-    assert payload["value"][0]["verified_source_failure"] is True
+    md = {guid: SectionMetadata(guid, "Los Cisnes", "parking", '["directions_car"]', "parking")}
+    payload = validez_series.compute_group({guid: steps}, md)
+    row = next(r for r in payload["value"] if r["section_guid"] == guid)
+    assert row["verified_source_failure"] is True
     # Also the long frozen run detection fires.
-    assert payload["value"][0]["n_long_frozen_runs"] >= 1
+    assert row["n_long_frozen_runs"] >= 1
 
 
 def test_free_negative_report_tables_counts() -> None:

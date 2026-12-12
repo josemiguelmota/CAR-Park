@@ -36,14 +36,25 @@ class ActivityWindow:
 
 
 def _hourly_mean_profile(steps: list[GridStep]) -> dict[int, float]:
+    """Mean |dF|/K per local Madrid hour, counting only strictly contiguous grid pairs (M-1).
+
+    A jump is counted only when the current step and the previous admissible step are separated
+    by exactly ``GRID_STEP``: a hole in the grid (no observation) does NOT contribute a spurious
+    jump equal to the F-change across the gap (e.g. an overnight gap would otherwise look like a
+    morning jump).
+    """
     totals: dict[int, float] = {}
     counts: dict[int, int] = {}
     prev: GridStep | None = None
     for step in steps:
         if step.is_empty or step.free is None or step.total is None or step.total <= 0:
-            prev = step if not step.is_empty else None
+            prev = None  # M-1: break the chain on any non-admissible step, including empties.
             continue
-        if prev is not None and not prev.is_empty and prev.free is not None:
+        if (
+            prev is not None
+            and prev.free is not None
+            and (step.grid_utc - prev.grid_utc) == GRID_STEP
+        ):
             jump = abs(step.free - prev.free) / step.total
             hour = step.grid_utc.astimezone(_MADRID).hour
             totals[hour] = totals.get(hour, 0.0) + jump

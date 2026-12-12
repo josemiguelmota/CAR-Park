@@ -40,11 +40,17 @@ def compute_group(
     grid: tuple[int, ...] = tuple(range(12, 49, 6)),
     horizon_steps: int = 12,  # 60 minutes at 5-min grid
     provisional: bool = True,
+    include_guids: set[str] | None = None,
 ) -> dict[str, Any]:
-    """Return the ``n_min`` value and the small grid used to check its monotonic property."""
+    """Return the ``n_min`` value and the small grid used to check its monotonic property.
+
+    ``include_guids`` (B-1): if provided, only these GUIDs feed the pooled monotone-check curve.
+    Series marked ``verified_source_failure=True`` (D-026) must be absent from the set.
+    """
     losses_by_section: dict[str, list[float]] = {
         g: mean_losses_of_persistence(s, horizon_steps=horizon_steps)
         for g, s in steps_by_guid.items()
+        if include_guids is None or g in include_guids
     }
     rolling = []
     for n in grid:
