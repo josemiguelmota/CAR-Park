@@ -1,0 +1,28 @@
+{
+  "components": {
+    "grid": [
+      12,
+      18,
+      24,
+      30,
+      36,
+      42,
+      48
+    ],
+    "mean_horizon_loss_vs_n": [
+      0.03978261260197139,
+      0.03982111595691258,
+      0.039831990438800806,
+      0.03973288890123886,
+      0.03969622241193042,
+      0.03980274857800024,
+      0.039926172603602046
+    ],
+    "monotone_non_increasing": false
+  },
+  "data_range": null,
+  "justification": "n_min kept at proposal 36 (~3 h at 5-min cadence). Monotonic sanity check over n in [12, 18, 24, 30, 36, 42, 48]: inconclusive.",
+  "manifest_ref": "manifest.json",
+  "provisional": true,
+  "value": 36
+}

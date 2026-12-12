@@ -9,9 +9,20 @@ license-files = ["LICENSE"]
 dependencies = [
     "numpy",
     "pandas",
-    "pyarrow",
+    "pyarrow<20",
     "pyyaml",
 ]
+
+[project.optional-dependencies]
+# Foundation forecasters used only by experiments/perf/bench_foundation.py. Not runtime deps.
+# Install with: uv sync --extra perf
+perf = [
+    "torch",
+    "chronos-forecasting",
+    "huggingface-hub",
+]
+perf-timesfm = ["timesfm"]
+perf-moirai = ["uni2ts"]
 
 [dependency-groups]
 dev = [

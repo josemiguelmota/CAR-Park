@@ -1,0 +1,152 @@
+{
+  "components": {
+    "margin_min": 30.0,
+    "overall_p99_streak_min": 160.0,
+    "per_series": [
+      {
+        "max_streak_min": 330.0,
+        "n_streaks": 257,
+        "p99_streak_min": 243.79999999999995,
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "max_streak_min": 115.0,
+        "n_streaks": 762,
+        "p99_streak_min": 55.0,
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "max_streak_min": 1390.0,
+        "n_streaks": 82,
+        "p99_streak_min": 1211.7999999999995,
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "max_streak_min": 985.0,
+        "n_streaks": 74,
+        "p99_streak_min": 849.9499999999992,
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "max_streak_min": 115.0,
+        "n_streaks": 1073,
+        "p99_streak_min": 46.399999999999864,
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "max_streak_min": 1390.0,
+        "n_streaks": 105,
+        "p99_streak_min": 1257.599999999998,
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "max_streak_min": 140.0,
+        "n_streaks": 896,
+        "p99_streak_min": 75.0,
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "max_streak_min": 115.0,
+        "n_streaks": 1055,
+        "p99_streak_min": 45.0,
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "max_streak_min": 140.0,
+        "n_streaks": 1020,
+        "p99_streak_min": 40.0,
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "max_streak_min": 1390.0,
+        "n_streaks": 42,
+        "p99_streak_min": 1383.85,
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "max_streak_min": 65.0,
+        "n_streaks": 1442,
+        "p99_streak_min": 20.0,
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "max_streak_min": 205.0,
+        "n_streaks": 372,
+        "p99_streak_min": 151.4500000000001,
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "max_streak_min": 85.0,
+        "n_streaks": 1073,
+        "p99_streak_min": 30.0,
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "max_streak_min": 1170.0,
+        "n_streaks": 80,
+        "p99_streak_min": 968.5499999999984,
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "max_streak_min": 1390.0,
+        "n_streaks": 42,
+        "p99_streak_min": 1383.85,
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "max_streak_min": 435.0,
+        "n_streaks": 187,
+        "p99_streak_min": 307.7999999999997,
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "max_streak_min": 1390.0,
+        "n_streaks": 42,
+        "p99_streak_min": 1383.85,
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "max_streak_min": 1390.0,
+        "n_streaks": 42,
+        "p99_streak_min": 1383.85,
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "max_streak_min": 360.0,
+        "n_streaks": 336,
+        "p99_streak_min": 158.2499999999999,
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "max_streak_min": 165.0,
+        "n_streaks": 760,
+        "p99_streak_min": 65.0,
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "max_streak_min": 105.0,
+        "n_streaks": 942,
+        "p99_streak_min": 40.0,
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "max_streak_min": 100.0,
+        "n_streaks": 819,
+        "p99_streak_min": 59.09999999999968,
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "max_streak_min": 360.0,
+        "n_streaks": 324,
+        "p99_streak_min": 195.0,
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      }
+    ]
+  },
+  "data_range": null,
+  "justification": "q6 stuck_min = p99 of unchanged-aggregate streaks across all series, plus 30 min safety margin. PROXY from aggregate (per-sensor item_events will replace it in the 19-dic run).",
+  "manifest_ref": "manifest.json",
+  "provisional": true,
+  "unit": "minutes",
+  "value": 190.0
+}

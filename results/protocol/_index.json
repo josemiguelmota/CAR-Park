@@ -1,0 +1,16 @@
+{
+  "built_utc": "2026-12-12T08:07:40.499207+00:00",
+  "groups": [
+    "criterio_plaza_atascada",
+    "free_negative",
+    "horario_actividad",
+    "maximo_q4",
+    "n_min",
+    "niveles_benchmark",
+    "reserva_r",
+    "validez_series"
+  ],
+  "provisional": true,
+  "until_source": "periods.yaml:development_end",
+  "until_utc": "2026-12-19T23:00:00+00:00"
+}

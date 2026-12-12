@@ -1,0 +1,6 @@
+# Config for the degradation-benchmark levels (niveles_benchmark).
+# Only p25/p50/p75/p95 of each q's development distribution are used as benchmark intensities s.
+percentiles: [0.25, 0.50, 0.75, 0.95]
+q4_cap: 10.0  # PROVISIONAL (see docs/especificacion-carpark.txt q4 and D-020)
+q1_window_min: 60
+q2_activity_hours: [8, 22]  # coarse Madrid activity window for this snapshot; frozen per-series on 19-dic

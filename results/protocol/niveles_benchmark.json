@@ -1,0 +1,46 @@
+{
+  "components": {
+    "q1": {
+      "n_values": 92598
+    },
+    "q2": {
+      "n_values": 92598
+    },
+    "q3": {
+      "n_values": 92598
+    },
+    "q4": {
+      "n_values": 10302
+    }
+  },
+  "data_range": null,
+  "justification": "Benchmark levels s per q = p25/p50/p75/p95 of the detector output on development data (q1 window 60 min, q2 activity 08-22 local, q3 60-min cap, q4 robust score / 10). Levels will be re-estimated with two weeks on 2026-12-19.",
+  "manifest_ref": "manifest.json",
+  "provisional": true,
+  "value": {
+    "q1": {
+      "extreme": 1.0,
+      "high": 1.0,
+      "median": 1.0,
+      "mild": 0.0
+    },
+    "q2": {
+      "extreme": 0.5416666666666666,
+      "high": 0.0,
+      "median": 0.0,
+      "mild": 0.0
+    },
+    "q3": {
+      "extreme": 1.0,
+      "high": 1.0,
+      "median": 1.0,
+      "mild": 0.0
+    },
+    "q4": {
+      "extreme": 0.33724537973829405,
+      "high": 0.13489815189531904,
+      "median": 0.06744907594765952,
+      "mild": 0.0
+    }
+  }
+}

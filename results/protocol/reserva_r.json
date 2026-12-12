@@ -1,0 +1,169 @@
+{
+  "data_range": null,
+  "justification": "Reserve rule per series: streets -> 3; underground -> max(10, 5% K); PMR -> 0.",
+  "manifest_ref": "manifest.json",
+  "provisional": true,
+  "value": [
+    {
+      "category": "pmr",
+      "k_latest": 4,
+      "name": "Calle Arcos",
+      "reserve": 0,
+      "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+    },
+    {
+      "category": "underground",
+      "k_latest": 256,
+      "name": "Alameda Vieja",
+      "reserve": 13,
+      "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+    },
+    {
+      "category": "pmr",
+      "k_latest": 1,
+      "name": "Villamarta",
+      "reserve": 0,
+      "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+    },
+    {
+      "category": "pmr",
+      "k_latest": 8,
+      "name": "Calle Santo Domingo",
+      "reserve": 0,
+      "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+    },
+    {
+      "category": "underground",
+      "k_latest": 280,
+      "name": "Mercado Centro",
+      "reserve": 14,
+      "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+    },
+    {
+      "category": "pmr",
+      "k_latest": 3,
+      "name": "Calle Porvera",
+      "reserve": 0,
+      "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+    },
+    {
+      "category": "underground",
+      "k_latest": 319,
+      "name": "Plaza del Caballo",
+      "reserve": 16,
+      "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+    },
+    {
+      "category": "underground",
+      "k_latest": 433,
+      "name": "Madre de Dios",
+      "reserve": 22,
+      "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+    },
+    {
+      "category": "underground",
+      "k_latest": 290,
+      "name": "Calle Larga",
+      "reserve": 14,
+      "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+    },
+    {
+      "category": "underground",
+      "k_latest": 155,
+      "name": "Los Cisnes",
+      "reserve": 10,
+      "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+    },
+    {
+      "category": "underground",
+      "k_latest": 753,
+      "name": "Plaza del Arenal",
+      "reserve": 38,
+      "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+    },
+    {
+      "category": "pmr",
+      "k_latest": 10,
+      "name": "Delegaci\u00f3n de Juventud",
+      "reserve": 0,
+      "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+    },
+    {
+      "category": "street",
+      "k_latest": 72,
+      "name": "Calle Santo Domingo",
+      "reserve": 3,
+      "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+    },
+    {
+      "category": "pmr",
+      "k_latest": 2,
+      "name": "Vallesequillo",
+      "reserve": 0,
+      "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+    },
+    {
+      "category": "pmr",
+      "k_latest": 2,
+      "name": "La Plata",
+      "reserve": 0,
+      "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+    },
+    {
+      "category": "pmr",
+      "k_latest": 4,
+      "name": "Onda Jerez",
+      "reserve": 0,
+      "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+    },
+    {
+      "category": "pmr",
+      "k_latest": 2,
+      "name": "Antiguo Ayuntamiento",
+      "reserve": 0,
+      "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+    },
+    {
+      "category": "underground",
+      "k_latest": 320,
+      "name": "Plaza Estaci\u00f3n",
+      "reserve": 16,
+      "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+    },
+    {
+      "category": "pmr",
+      "k_latest": 12,
+      "name": "Alc\u00e1zar",
+      "reserve": 0,
+      "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+    },
+    {
+      "category": "underground",
+      "k_latest": 355,
+      "name": "Mamel\u00f3n-Cristina",
+      "reserve": 18,
+      "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+    },
+    {
+      "category": "street",
+      "k_latest": 79,
+      "name": "Calle Porvera",
+      "reserve": 3,
+      "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+    },
+    {
+      "category": "street",
+      "k_latest": 87,
+      "name": "Calle Arcos",
+      "reserve": 3,
+      "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+    },
+    {
+      "category": "pmr",
+      "k_latest": 10,
+      "name": "Estaci\u00f3n de Tren",
+      "reserve": 0,
+      "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+    }
+  ]
+}

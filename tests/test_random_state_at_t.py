@@ -855,5 +855,115 @@ def test_stale_republish(tmp_path: Path) -> None:
         assert got_q6b == pytest.approx(1.0)
 
 
+# --------------------------------------------------------------------------------------
+# Real-case pin: Santo Domingo night flicker (8-11 dec 2026, auditor-datos 2026-12-12).
+#
+# The auditor spotted 12 nocturnal cases of per-sensor flicker between 01:00 and 04:30 UTC
+# where the published free count toggles like 39/41/40/41 (K=41) without any sensor being
+# frozen for long. The test pins this pattern verbatim: it must NOT trigger q6_stuck, it
+# MUST keep reader.latest strictly on the publication in force (D-022), and the grid /
+# detectors with ``published=`` must agree with it.
+# --------------------------------------------------------------------------------------
+def _santo_domingo_scenario() -> Scenario:
+    """Pin the 39/41/40/41 pattern Santo Domingo showed between 8-11 dec 2026, 01:00-04:30 UTC.
+
+    Section with K = 41 phantom slots (aggregate-only; k_extra = 37) and 4 instrumented
+    sensors. Sensors s1 and s2 toggle every 5 min bin (free<->occupied); s3, s4 stay free.
+    Four consecutive publications with free = (39, 41, 40, 41): the aggregate gap (q5) is
+    sampled from the raw data, not computed from the sensor toggles -- that is how Inforcity
+    publishes it and how the auditor saw it.
+    """
+    base = datetime(2026, 12, 8, 1, 0, 0, tzinfo=UTC)
+    n_items = 4
+    k_extra = 37  # K = 41 phantom slots total.
+
+    toggles = [
+        # (s1, s2): bins 0..3 -> 00,10,01,11 to avoid a >=2-bin plateau on either sensor.
+        {"s1": 0, "s2": 0},  # snap 1 (t = 01:00): s1=free, s2=free.
+        {"s1": 1, "s2": 0},  # snap 2 (t = 01:05): s1 -> occupied.
+        {"s1": 0, "s2": 1},  # snap 3 (t = 01:10): s1 -> free, s2 -> occupied.
+        {"s1": 1, "s2": 1},  # snap 4 (t = 01:15): s1 -> occupied again.
+    ]
+    aggregate_free = [39, 41, 40, 41]  # the published F values the auditor found.
+
+    snapshots: list[Snapshot] = []
+    publications: list[Publication] = []
+    item_events: list[tuple[int, str, int, datetime]] = []
+
+    prev_status: dict[str, int] = {f"s{i}": 0 for i in range(1, n_items + 1)}
+    for ix, (toggle, agg_free) in enumerate(zip(toggles, aggregate_free, strict=True)):
+        status: dict[str, int] = {**prev_status, **toggle}
+        lm = base + ix * GRID_STEP
+        n, _free, occ, other = _sensor_counts(status)
+        snap = Snapshot(
+            snapshot_id=ix + 1,
+            last_modified=lm,
+            total=n + k_extra,
+            free=agg_free,
+            n_items=n,
+            n_items_free=_free,
+            n_items_occ=occ,
+            n_items_other=other,
+            sensor_status=tuple(sorted(status.items())),
+        )
+        snapshots.append(snap)
+        publications.append(
+            Publication(lm + timedelta(seconds=6), lm, snap.snapshot_id, inferred=False)
+        )
+        # Emit one item_event per sensor that changed vs the previous snapshot.
+        for guid, st in snap.sensor_status:
+            if prev_status.get(guid) != st:
+                item_events.append((snap.snapshot_id, guid, st, lm))
+        prev_status = status
+
+    return Scenario(snapshots=snapshots, publications=publications, item_events=item_events)
+
+
+def test_night_sensor_flicker_real_case(tmp_path: Path) -> None:
+    """Santo Domingo night flicker (8-11 dec 2026, 01:00-04:30 UTC): q6_stuck must NOT fire.
+
+    Pins the pattern 39/41/40/41 with per-sensor toggles. Verifies:
+    - ``reader.latest(sec, t)`` returns the publication in force at ``t`` (D-022 strict),
+    - the grid filled by ``build_series_steps`` carries the last published snapshot,
+    - ``compute_quality(..., published=latest)`` and ``q6_stuck`` both read 0 -- no stuck
+      sensor, this is flicker, not a frozen slot.
+    """
+    scenario = _santo_domingo_scenario()
+    db = tmp_path / "santo_domingo.sqlite"
+    _render(scenario, db)
+
+    # Query after snapshot 4's fetch: 2026-12-08 01:15:30 UTC.
+    t = datetime(2026, 12, 8, 1, 15, 30, tzinfo=UTC)
+
+    with CausalReader(db) as reader:
+        latest = reader.latest(_SECTION, t)
+        assert latest is not None
+        # D-022 strict: publication in force is snap 4 (F=41, K=41).
+        assert latest.snapshot_id == 4
+        assert latest.free == 41
+        assert latest.total == 41
+        assert latest.last_modified == datetime(2026, 12, 8, 1, 15, 0, tzinfo=UTC)
+
+        steps = build_series_steps(reader.observations(_SECTION, t), until=t)
+        last_filled = next(s for s in reversed(steps) if not s.is_empty)
+        assert last_filled.snapshot_id == 4
+        assert last_filled.free == 41
+
+        events = reader.item_events(t)
+        qv = compute_quality(steps, t, _CONFIG, item_events=events, published=latest)
+
+        # The flicker makes every sensor change in <=10 min; with stuck_min=30 min, none is
+        # stuck. q6_stuck MUST be 0.
+        assert qv.q6_stuck == pytest.approx(0.0), (
+            "q6_stuck must not fire on sensor flicker (real case Santo Domingo)"
+        )
+        got_q6b = q6_stuck(events, t, latest.snapshot_id, stuck_min=_CONFIG.q6_stuck_min)
+        assert got_q6b == pytest.approx(0.0)
+
+        # Sanity: q5 reflects the aggregate gap |F_pub - sum(sensor_free)| / K
+        # = |41 - 2| / 41 for snap 4 (2 sensors free out of 4 instrumented).
+        assert qv.q5 == pytest.approx(abs(41 - 2) / 41, rel=1e-6)
+
+
 # Silence the dataclass-import lint rule: ``replace`` and ``field`` are kept for clarity above.
 _ = (replace, field)

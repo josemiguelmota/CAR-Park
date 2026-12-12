@@ -1,0 +1,11 @@
+{
+  "components": {
+    "n_jumps": 39491,
+    "n_scores": 0
+  },
+  "data_range": null,
+  "justification": "q4 maximum robust score = p99 of |jump - median| / (1.4826 * MAD) over all pooled per-step jumps on y = F/K. Pooled across sections; the same-time-of-day robust comparison still happens inside the detector.",
+  "manifest_ref": "manifest.json",
+  "provisional": true,
+  "value": null
+}

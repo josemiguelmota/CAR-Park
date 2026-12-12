@@ -1,0 +1,30 @@
+{
+  "accept_provisional": true,
+  "built_utc": "2026-12-12T08:08:57.492512+00:00",
+  "calendar_yaml_sha256": "bdcc5a106ecc815d1606cce7f3ce7b1e57c510b7cf5fc3e094fa9c9a20fce4f9",
+  "carpark_commit": "957ffabd82fce9a58904a1ed577ddda51e57a086",
+  "config_sha256": null,
+  "database_sha256": "8c9c9a07edd0861dd569b7ea3641269cebb4d98fde3c797ab89a7b343c9a9a6d",
+  "generator": "carpark.eval.replay",
+  "horizon_min": 60,
+  "library_versions": {
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "pyarrow": "19.0.1",
+    "pyyaml": "6.0.4"
+  },
+  "lockfile_sha256": "4515cadef986eb2f66673bb3f862d88a9156563992e1f7aa88fe3c5b77e3aa4c",
+  "periods_yaml_sha256": "eada932003928c25b368b4341b951f58cc592c7c04bd8eebf1291f4f1d57d1e7",
+  "predictor": "constant_free",
+  "provisional_params": [
+    "protocol_values"
+  ],
+  "python_version": "3.13.3",
+  "seeds": {
+    "predictor": 0
+  },
+  "series_id": "000520d4-dbf9-4580-a82c-989ad12a47fd",
+  "t_start_utc": "2026-12-08T00:00:00+00:00",
+  "until_source": "replay",
+  "until_utc": "2026-12-10T00:00:00+00:00"
+}

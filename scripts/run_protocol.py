@@ -1,0 +1,135 @@
+"""Run every protocol-value script and write the group JSONs + index to results/protocol/.
+
+Each group is a pure function on the per-section grid steps loaded through
+:class:`carpark.data.CausalReader` (single data access point, D-015). The orchestrator writes:
+
+* one ``results/protocol/<group>.json`` per group;
+* ``results/protocol/_index.json`` summarising every group and marking the run as provisional when
+  ``--provisional`` is passed (the 19-dic rerun will drop the flag).
+* one directory-level D-023 ``manifest.json``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+from carpark.data.periods import resolve_until
+from carpark.protocol import (
+    criterio_plaza_atascada,
+    free_negative,
+    horario_actividad,
+    maximo_q4,
+    n_min as n_min_mod,
+    niveles_benchmark,
+    reserva_r,
+    validez_series,
+)
+from carpark.protocol._loader import load_series_bundle, write_group_output
+
+
+def _names(bundle_metadata: dict[str, object]) -> dict[str, str | None]:
+    out: dict[str, str | None] = {}
+    for guid, meta in bundle_metadata.items():
+        out[guid] = getattr(meta, "name", None)  # type: ignore[arg-type]
+    return out
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Run every protocol script.")
+    parser.add_argument("--db", type=Path, required=True)
+    parser.add_argument("--out", type=Path, default=Path("results/protocol"))
+    parser.add_argument("--until", type=str, default=None)
+    parser.add_argument("--period", type=str, default="development_end")
+    parser.add_argument(
+        "--provisional",
+        action="store_true",
+        help="Tag every group as provisional (today's partial-data run).",
+    )
+    args = parser.parse_args(argv)
+
+    until, until_source = resolve_until(args.until, field=args.period)
+    bundle = load_series_bundle(args.db, until=until, until_source=until_source)
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    groups_outputs: dict[str, Path] = {}
+
+    groups_outputs["horario_actividad"] = write_group_output(
+        out_dir, "horario_actividad",
+        horario_actividad.compute_group(
+            bundle.steps_by_guid, _names(bundle.metadata_by_guid),
+            provisional=args.provisional,
+        ),
+        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
+        provisional=args.provisional,
+    )
+    groups_outputs["criterio_plaza_atascada"] = write_group_output(
+        out_dir, "criterio_plaza_atascada",
+        criterio_plaza_atascada.compute_group(
+            bundle.steps_by_guid, provisional=args.provisional,
+        ),
+        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
+        provisional=args.provisional,
+    )
+    groups_outputs["maximo_q4"] = write_group_output(
+        out_dir, "maximo_q4",
+        maximo_q4.compute_group(bundle.steps_by_guid, provisional=args.provisional),
+        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
+        provisional=args.provisional,
+    )
+    groups_outputs["niveles_benchmark"] = write_group_output(
+        out_dir, "niveles_benchmark",
+        niveles_benchmark.compute_group(bundle.steps_by_guid, provisional=args.provisional),
+        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
+        provisional=args.provisional,
+    )
+    groups_outputs["n_min"] = write_group_output(
+        out_dir, "n_min",
+        n_min_mod.compute_group(bundle.steps_by_guid, provisional=args.provisional),
+        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
+        provisional=args.provisional,
+    )
+    groups_outputs["reserva_r"] = write_group_output(
+        out_dir, "reserva_r",
+        reserva_r.compute_group(
+            bundle.steps_by_guid, bundle.metadata_by_guid, provisional=args.provisional,
+        ),
+        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
+        provisional=args.provisional,
+    )
+    groups_outputs["validez_series"] = write_group_output(
+        out_dir, "validez_series",
+        validez_series.compute_group(
+            bundle.steps_by_guid, bundle.metadata_by_guid, provisional=args.provisional,
+        ),
+        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
+        provisional=args.provisional,
+    )
+    groups_outputs["free_negative"] = write_group_output(
+        out_dir, "free_negative",
+        free_negative.compute_group(
+            bundle.steps_by_guid, bundle.metadata_by_guid, provisional=args.provisional,
+        ),
+        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
+        provisional=args.provisional,
+    )
+
+    index = {
+        "built_utc": datetime.now(UTC).isoformat(),
+        "until_utc": until.isoformat(),
+        "until_source": until_source,
+        "provisional": args.provisional,
+        "groups": sorted(groups_outputs),
+    }
+    (out_dir / "_index.json").write_text(
+        json.dumps(index, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    tag = " [PROVISIONAL]" if args.provisional else ""
+    print(f"Wrote {len(groups_outputs)} protocol groups to {out_dir}{tag}")
+
+
+if __name__ == "__main__":
+    main()
