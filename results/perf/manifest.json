@@ -1,0 +1,27 @@
+{
+  "accept_provisional": true,
+  "built_utc": "2026-12-07T09:17:23.305596+00:00",
+  "calendar_yaml_sha256": "bdcc5a106ecc815d1606cce7f3ce7b1e57c510b7cf5fc3e094fa9c9a20fce4f9",
+  "carpark_commit": "957ffabd82fce9a58904a1ed577ddda51e57a086",
+  "config_sha256": null,
+  "database_sha256": "d424b88256828345b7f4f050e0f622ab0a3bb4bce5bb7edc350ba3955b0ba503",
+  "generator": "bench_foundation",
+  "library_versions": {
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "pyarrow": "26.0.1",
+    "pyyaml": "6.0.4"
+  },
+  "lockfile_sha256": "2f7c368505b4b8333585726e2d6ce0e69b6fb6a8da9fe3cc12420a56c78fc23e",
+  "periods_yaml_sha256": "eada932003928c25b368b4341b951f58cc592c7c04bd8eebf1291f4f1d57d1e7",
+  "provisional": true,
+  "provisional_params": [
+    "foundation_bench"
+  ],
+  "python_version": "3.13.3",
+  "seeds": {
+    "bench": 20261207
+  },
+  "until_source": "today_midnight_utc",
+  "until_utc": "2026-12-07T00:00:00+00:00"
+}
