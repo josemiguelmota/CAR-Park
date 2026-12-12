@@ -1,4 +1,8 @@
-"""Protocol A replay: analytic constant predictor, causal reads, and late-fetch respects D-022."""
+"""Protocol A replay: analytic constant predictor, causal reads, and late-fetch respects D-022.
+
+Covers the M-4 semantics: predictions made at ``t_pred`` are revealed at ``fetched_utc`` of the
+grid step at ``t_pred + h``; no loss row is emitted before that reveal.
+"""
 
 from __future__ import annotations
 
@@ -69,6 +73,11 @@ def _build_db(path: Path, free_series: list[int], base: datetime, *, total: int 
 
 
 def test_constant_predictor_yields_analytic_loss(tmp_path: Path) -> None:
+    """Predict 0 free, horizon = one grid step; check the revealed loss for each target (M-4).
+
+    With fetched == last_modified at every step, the prediction at t_i for target t_{i+1} is
+    revealed at tick t_{i+1}. One loss row per (i -> i+1) transition.
+    """
     db = tmp_path / "jerez.sqlite"
     base = datetime(2026, 12, 6, 0, 0, 0, tzinfo=UTC)
     free_series = [10, 20, 30, 40, 50]
@@ -81,13 +90,16 @@ def test_constant_predictor_yields_analytic_loss(tmp_path: Path) -> None:
     with CausalReader(db) as reader:
         result = run_replay(reader, predictor, _SECTION, t_start, t_end, horizon_min=5)
 
-    # First row has no prior prediction -> loss NaN; others: |0 - free| / 100.
-    losses = result.losses["loss"].tolist()
-    assert math.isnan(losses[0])
-    for i in range(1, len(free_series)):
-        assert math.isclose(losses[i], free_series[i] / 100.0, abs_tol=1e-9)
+    # 5 predictions made (one per tick), 4 revealed (last prediction targets beyond t_end).
+    assert result.n_predictions_made == len(free_series)
+    assert result.n_predictions_revealed == len(free_series) - 1
+    assert result.n_predictions_dangling == 1
 
-    # MAE matches the analytic pooled mean.
+    losses = result.losses["loss"].tolist()
+    assert len(losses) == len(free_series) - 1
+    for i, loss in enumerate(losses, start=1):
+        assert math.isclose(loss, free_series[i] / 100.0, abs_tol=1e-9)
+
     expected_mae = sum(free_series[1:]) / 100.0 / (len(free_series) - 1)
     assert math.isclose(result.mae, expected_mae, abs_tol=1e-9)
 
@@ -138,4 +150,10 @@ def test_write_replay_emits_manifest(tmp_path: Path) -> None:
     assert (run_dir / "_index.json").is_file()
     assert (run_dir / "manifest.json").is_file()
     df = pd.read_parquet(run_dir / "losses.parquet")
-    assert list(df.columns) == ["t", "y_true", "y_hat", "k", "loss", "out_of_range"]
+    assert list(df.columns) == [
+        "t_pred", "t_reveal", "target_t", "y_hat", "y_true", "k", "loss", "out_of_range",
+    ]
+    import json as _json
+    summary = _json.loads((run_dir / "_index.json").read_text())
+    assert summary["y_true_source"] == "grid_step_at_t_plus_h"
+    assert summary["revelation_policy"] == "fetched_utc_of_step"
