@@ -3,20 +3,38 @@
 The dates live in one versioned file so the Makefile, the code and the protocol agree. Upper
 bounds are exclusive (half-open), matching the embargo semantics. UTC is authoritative; the
 Madrid value is cross-checked on load to catch a wrong conversion.
+
+The same file carries the prediction emission offset (D-030): the single accessor
+:func:`emission_offset` (and :func:`emission_instant` / :func:`emission_schedule` built on it) is
+the only source of the emission instant for the replay and the live service.
 """
 
 from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass, fields
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import yaml
 
-__all__ = ["Periods", "default_periods_path", "load_periods", "resolve_until"]
+from carpark.data.grid import GRID_STEP, floor_to_step
+
+__all__ = [
+    "EMISSION_OFFSET_KEY",
+    "Periods",
+    "default_periods_path",
+    "emission_instant",
+    "emission_offset",
+    "emission_schedule",
+    "load_periods",
+    "resolve_until",
+]
+
+# periods.yaml key of the prediction emission offset in seconds (D-030, PROVISIONAL until 20-dic).
+EMISSION_OFFSET_KEY = "prediction_emission_offset_s"
 
 _MADRID = ZoneInfo("Europe/Madrid")
 # Order the boundaries must follow (strictly increasing).
@@ -102,6 +120,67 @@ def load_periods(path: str | Path | None = None) -> Periods:
                 f"{path}: boundaries must strictly increase, but {earlier} >= {later}"
             )
     return Periods(**resolved)
+
+
+def emission_offset(path: str | Path | None = None) -> timedelta:
+    """Return the prediction emission offset after each step start (D-030; spec §2 grid).
+
+    Read from ``prediction_emission_offset_s`` in periods.yaml: an integer number of seconds with
+    ``0 < offset < GRID_STEP``. Raises ``ValueError`` if it is missing or invalid. This is the ONLY
+    reader of the value; replay and live must go through it (guarded by a test).
+    """
+    path = Path(path) if path is not None else default_periods_path()
+    if not path.exists():
+        raise FileNotFoundError(f"periods file not found: {path}")
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or EMISSION_OFFSET_KEY not in doc:
+        raise ValueError(f"{path}: missing top-level {EMISSION_OFFSET_KEY!r} (D-030)")
+    raw = doc[EMISSION_OFFSET_KEY]
+    step_s = int(GRID_STEP.total_seconds())
+    if isinstance(raw, bool) or not isinstance(raw, int) or not 0 < raw < step_s:
+        raise ValueError(
+            f"{path}: {EMISSION_OFFSET_KEY} must be an integer in (0, {step_s}) seconds, "
+            f"got {raw!r}"
+        )
+    return timedelta(seconds=raw)
+
+
+def emission_instant(step_utc: datetime, *, path: str | Path | None = None) -> datetime:
+    """Return the emission instant of the prediction made at grid step ``step_utc`` (D-030).
+
+    ``step_utc`` must be a timezone-aware 5-minute grid step start; the result is
+    ``step_utc + emission_offset()`` in UTC.
+    """
+    if step_utc.tzinfo is None or step_utc.utcoffset() is None:
+        raise ValueError("step_utc must be timezone-aware (internal time is UTC)")
+    step_utc = step_utc.astimezone(UTC)
+    if floor_to_step(step_utc) != step_utc:
+        raise ValueError(f"step_utc {step_utc.isoformat()} is not a grid step start")
+    return step_utc + emission_offset(path)
+
+
+def emission_schedule(
+    t_start: datetime, t_end: datetime, *, path: str | Path | None = None
+) -> list[tuple[datetime, datetime]]:
+    """Return ``(step_utc, emission_utc)`` for every emission instant in ``[t_start, t_end]``.
+
+    One prediction per grid step ``s``, emitted at ``s + emission_offset()`` (D-030), in
+    chronological order. Both bounds are inclusive and must be timezone-aware.
+    """
+    for name, dt in (("t_start", t_start), ("t_end", t_end)):
+        if dt.tzinfo is None or dt.utcoffset() is None:
+            raise ValueError(f"{name} must be timezone-aware (internal time is UTC)")
+    offset = emission_offset(path)
+    first = floor_to_step(t_start - offset)
+    if first + offset < t_start:
+        first += GRID_STEP
+    last = floor_to_step(t_end - offset)
+    out: list[tuple[datetime, datetime]] = []
+    cur = first
+    while cur <= last:
+        out.append((cur, cur + offset))
+        cur += GRID_STEP
+    return out
 
 
 def resolve_until(

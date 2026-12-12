@@ -24,3 +24,13 @@ periods:
   embargo_end:                # end of the embargoed final week (exclusive)
     madrid: "2027-02-23T00:00:00"
     utc: "2027-02-22T23:00:00Z"
+
+# Prediction emission instant (D-030). Predictions are emitted once per 5-minute step, this many
+# seconds after the step start (:x1:30 and :x6:30 UTC for 90 s). The prediction of step s targets
+# step s + h. If the step's publication has not been fetched by then, the prediction is emitted
+# anyway with the causal view at that instant (D-022); q1/q3 measure the delay. Read ONLY through
+# carpark.data.periods.emission_offset / emission_instant / emission_schedule (replay and live).
+# Integer, 0 < value < 300.
+# PROVISIONAL (author's proposal, D-030) until the protocol of 2026-12-20 confirms it against the
+# observed download delay distribution.
+prediction_emission_offset_s: 90
