@@ -519,13 +519,17 @@ def _q4_ref(grid: list[_StepRef], max_score: float, min_history: int) -> float:
     f = current.free
     if k is None or f is None or k <= 0 or f < 0 or f > k:
         return 1.0
-    # Previous filled step with a defined y.
-    prev = None
-    for step in reversed(grid[:-1]):
-        if not step.is_empty and step.free is not None and step.total and step.total > 0:
-            prev = step
-            break
-    if prev is None:
+    # D-031 (4): the current jump needs the CONTIGUOUS previous grid step (exactly one step
+    # before), filled and in range; otherwise q4 = 0 (an outage is q1's business, and the recovery
+    # after an F<0 artefact does not score twice).
+    if len(grid) < 2:
+        return 0.0
+    prev = grid[-2]
+    if (
+        prev.is_empty
+        or prev.grid_utc != current.grid_utc - GRID_STEP
+        or _out_of_range_ref(prev)
+    ):
         return 0.0
     y_cur = f / k
     y_prev = prev.free / prev.total  # type: ignore[operator]
@@ -548,6 +552,8 @@ def _q4_ref(grid: list[_StepRef], max_score: float, min_history: int) -> float:
         # either role (origin a or target b).
         if _out_of_range_ref(a) or _out_of_range_ref(b):
             continue
+        if b.grid_utc - a.grid_utc != GRID_STEP:
+            continue  # only contiguous jumps (D-031 4); the oracle grid is contiguous anyway
         local = b.grid_utc.astimezone(_MADRID)
         if (local.hour, local.minute) == (cur_local.hour, cur_local.minute):
             history.append(b.free / b.total - a.free / a.total)  # type: ignore[operator]

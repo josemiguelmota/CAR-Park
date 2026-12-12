@@ -3,8 +3,8 @@
 spec q4: an out-of-range CURRENT value (outside [0, K]) scores 1 -- unchanged. The history of
 same-time-of-day jumps behind the robust location/scale (median, 1.4826 * MAD) excludes steps with
 ``GridStep.out_of_range`` (F<0, F>K or K<=0) in both roles, as the jump's target or as its
-origin, exactly like ``niveles_benchmark._q4_series`` and ``maximo_q4.pooled_jumps`` (D-027 b).
-An out-of-range step therefore behaves like a hole in the history.
+origin (D-027 b). An out-of-range step therefore behaves like a hole in the history. Since D-031 (5)
+the protocol's q4 levels and maximum use this same detector code.
 
 Each test also checks that the artefact WOULD have changed the robust statistics had it been
 included (the "naive" list), so the equality is not vacuous.
@@ -83,7 +83,7 @@ def _index(steps: list[GridStep], day: int, slot: int) -> int:
 
 
 def _location_scale(steps: list[GridStep]) -> tuple[list[float], float, float]:
-    history = detectors._same_time_jumps(steps, steps[-1])
+    history = detectors._same_time_jumps(steps)
     median, scale = detectors._robust_location_scale(history)
     return history, median, scale
 

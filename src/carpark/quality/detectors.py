@@ -21,11 +21,11 @@ unfixed values obvious.
 
 from __future__ import annotations
 
+import math
 import statistics
 import warnings
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from itertools import pairwise
 from zoneinfo import ZoneInfo
 
 from carpark.data.calendar import CalendarEntry
@@ -45,6 +45,9 @@ __all__ = [
     "q2_frozen",
     "q3_delay",
     "q4_anomaly",
+    "q4_anomaly_series",
+    "q4_robust_score",
+    "q4_robust_scores",
     "q5_incoherence",
     "q6_invalid",
     "q6_state2",
@@ -261,27 +264,58 @@ def _q3_from_lm(now: datetime, last_modified: datetime) -> float:
 # --------------------------------------------------------------------------------------
 # q4: anomalous values
 # --------------------------------------------------------------------------------------
-def _same_time_jumps(steps: list[GridStep], current: GridStep) -> list[float]:
-    """Normalised jumps at the current time-of-day (Madrid) on previous days (spec q4).
+#
+# Single implementation of q4 for the whole project (D-031 5): the live/replay detector
+# (q4_anomaly), the per-step series used for the benchmark levels (q4_anomaly_series) and the raw
+# robust score used to estimate the q4 maximum in the protocol (q4_robust_score[s]) all go through
+# _q4_scan. q4 reads the causal grid (D-025: only q3, q5 and q6 follow the publication in force).
+# --------------------------------------------------------------------------------------
+def _contiguous_jump(prev: GridStep | None, step: GridStep) -> float | None:
+    """``y_t - y_{t-1}`` if both steps are filled, in range and exactly one grid step apart.
 
-    D-031 (3): an ``out_of_range`` step (``GridStep.out_of_range``: F<0, F>K or K<=0) is treated
-    as a hole, so it contributes no jump either as the jump's target or as its origin -- the same
-    rule as ``niveles_benchmark._q4_series`` and ``maximo_q4.pooled_jumps`` (D-027 b). This only
-    shapes the robust location/scale; an out-of-range CURRENT value still scores 1 in q4.
+    D-031 (3)-(4): an ``out_of_range`` step (``GridStep.out_of_range``: F<0, F>K or K<=0) or a
+    hole yields no jump, in either role (target or origin), and neither does a pair whose steps
+    are not contiguous on the 5-minute grid. Used for the history and for the current jump alike.
     """
-    cur_local = _local(current.grid_utc)
-    jumps: list[float] = []
-    for prev, step in pairwise(steps):
-        if step.grid_utc >= current.grid_utc:
-            break
-        if prev.is_empty or step.is_empty or prev.y is None or step.y is None:
-            continue
-        if prev.out_of_range or step.out_of_range:
-            continue  # artefactual value: a hole in the jump history (D-031)
-        local = _local(step.grid_utc)
-        if (local.hour, local.minute) == (cur_local.hour, cur_local.minute):
-            jumps.append(step.y - prev.y)
-    return jumps
+    if prev is None or prev.is_empty or step.is_empty or prev.y is None or step.y is None:
+        return None
+    if prev.out_of_range or step.out_of_range:
+        return None
+    if step.grid_utc - prev.grid_utc != GRID_STEP:
+        return None
+    return step.y - prev.y
+
+
+def _q4_scan(
+    steps: list[GridStep], *, all_steps: bool
+) -> list[tuple[float | None, list[float]]]:
+    """One causal pass: (current contiguous jump, same-time-of-day jump history) per step.
+
+    ``steps`` must be in increasing ``grid_utc`` order (as ``build_series_steps`` returns them).
+    The history of step ``i`` holds the jumps of earlier steps at the same Madrid time of day, i.e.
+    on previous days (spec q4). Returns one entry per step if ``all_steps``, else only the last.
+    """
+    buckets: dict[tuple[int, int], list[float]] = {}
+    out: list[tuple[float | None, list[float]]] = []
+    last = len(steps) - 1
+    prev: GridStep | None = None
+    for i, step in enumerate(steps):
+        jump = _contiguous_jump(prev, step)
+        wanted = all_steps or i == last
+        if wanted or jump is not None:
+            local = _local(step.grid_utc)
+            key = (local.hour, local.minute)
+            if wanted:
+                out.append((jump, list(buckets.get(key, ()))))
+            if jump is not None:
+                buckets.setdefault(key, []).append(jump)
+        prev = step
+    return out
+
+
+def _same_time_jumps(steps: list[GridStep]) -> list[float]:
+    """Same-time-of-day jump history available to the last step of ``steps`` (spec q4)."""
+    return _q4_scan(steps, all_steps=False)[-1][1] if steps else []
 
 
 def _robust_location_scale(history: list[float]) -> tuple[float, float]:
@@ -291,34 +325,70 @@ def _robust_location_scale(history: list[float]) -> tuple[float, float]:
     return median, 1.4826 * mad
 
 
+def _raw_score(jump: float | None, history: list[float], min_history: int) -> float | None:
+    if jump is None or len(history) < min_history:
+        return None
+    median, scale = _robust_location_scale(history)
+    deviation = abs(jump - median)
+    if scale < 1e-9:
+        return math.inf if deviation > 1e-9 else 0.0
+    return deviation / scale
+
+
+def q4_robust_scores(steps: list[GridStep], *, min_history: int) -> list[float | None]:
+    """Unnormalised robust score ``|jump - median| / (1.4826 * MAD)`` of every step (spec q4).
+
+    The score of each step uses only earlier steps (the same causal prefix ``q4_anomaly`` sees).
+    ``None`` when undefined: the step or its contiguous predecessor is empty or out of range, or
+    fewer than ``min_history`` same-time-of-day jumps exist. ``math.inf`` when the history has
+    zero spread and the jump deviates from it. This is the score the protocol uses to fix the q4
+    maximum (``carpark.protocol.maximo_q4``); ``q4_anomaly`` divides it by that maximum.
+    """
+    return [_raw_score(j, h, min_history) for j, h in _q4_scan(steps, all_steps=True)]
+
+
+def q4_robust_score(steps: list[GridStep], *, min_history: int) -> float | None:
+    """Unnormalised robust score of the last step of ``steps`` (see :func:`q4_robust_scores`)."""
+    if not steps:
+        return None
+    jump, history = _q4_scan(steps, all_steps=False)[-1]
+    return _raw_score(jump, history, min_history)
+
+
+def _q4_value(step: GridStep, score: float | None, max_score: float) -> float:
+    if step.is_empty:
+        return 0.0
+    if step.out_of_range:
+        return 1.0  # spec q4: a value outside [0, K] scores 1
+    if score is None:
+        return 0.0  # no contiguous in-range jump or not enough history: not an anomaly
+    return min(score / max_score, 1.0)
+
+
 def q4_anomaly(steps: list[GridStep], *, max_score: float, min_history: int) -> float:
     """Robust anomaly score of the current jump, or 1 if out of range (spec q4; enters D).
 
-    An out-of-range value (outside [0, K]) scores 1. Otherwise the jump from the previous step is
-    compared to the median and MAD of jumps at the same time-of-day on previous days; the robust
-    score is divided by ``max_score`` and capped at 1. With fewer than ``min_history`` such jumps
-    the robust part is 0 (the unknown is not treated as an anomaly). Both ``max_score`` and
-    ``min_history`` are PROVISIONAL (protocol 2026-12-20, D-020).
+    An out-of-range current value (outside [0, K], ``GridStep.out_of_range``) scores 1. Otherwise
+    the jump is taken ONLY from the contiguous previous grid step (exactly one ``GRID_STEP``
+    before), which must have data and be in range; if there is none, q4 = 0 (D-031 4: an outage is
+    measured by q1, and the recovery after an F<0 artefact does not score twice). The jump is
+    compared to the median and 1.4826 * MAD of contiguous in-range jumps at the same time of day
+    on previous days (out-of-range steps are holes there, D-031 3); the robust score is divided by
+    ``max_score`` and capped at 1. With fewer than ``min_history`` such jumps q4 = 0 (the unknown
+    is not treated as an anomaly). ``max_score`` and ``min_history`` are PROVISIONAL (protocol
+    2026-12-20, D-020).
     """
     if not steps:
         return 0.0
-    current = steps[-1]
-    if current.is_empty:
-        return 0.0
-    if current.out_of_range:
-        return 1.0
-    prev = _last_valid(steps[:-1])
-    if prev is None or prev.y is None or current.y is None:
-        return 0.0
-    current_jump = current.y - prev.y
-    history = _same_time_jumps(steps, current)
-    if len(history) < min_history:
-        return 0.0
-    median, scale = _robust_location_scale(history)
-    deviation = abs(current_jump - median)
-    if scale < 1e-9:
-        return 1.0 if deviation > 1e-9 else 0.0
-    return min((deviation / scale) / max_score, 1.0)
+    return _q4_value(steps[-1], q4_robust_score(steps, min_history=min_history), max_score)
+
+
+def q4_anomaly_series(
+    steps: list[GridStep], *, max_score: float, min_history: int
+) -> list[float]:
+    """``q4_anomaly`` at every step of ``steps``, each on its own causal prefix, in one pass."""
+    scores = q4_robust_scores(steps, min_history=min_history)
+    return [_q4_value(s, sc, max_score) for s, sc in zip(steps, scores, strict=True)]
 
 
 # --------------------------------------------------------------------------------------
