@@ -1,10 +1,13 @@
-"""m-2: every protocol function that computes jumps, scores or losses skips out_of_range steps.
+"""m-2: every protocol function that computes jumps, scores or losses handles out_of_range steps.
 
 D-027 b excludes steps with ``F < 0`` or ``F > K`` from the main analysis. ``maximo_q4`` already
 did so (M-2); these tests pin the same rule for the sibling functions found by the m-2 sweep:
 
-* ``niveles_benchmark._q4_series`` (q4 benchmark levels, robust jump score);
 * ``horario_actividad._hourly_mean_profile`` (|dF|/K jumps behind the q2 activity window).
+
+The q4 benchmark levels no longer have their own jump code: since D-031 (5) they are the real
+detector output (``q4_anomaly_series``), pinned by
+``test_niveles_q4_levels_are_the_detector_output``.
 
 Each of those tests injects a single artefactual ``F < 0`` step into an otherwise clean series and
 checks the result is identical to the clean series with that step turned into a hole: the artefact
@@ -24,6 +27,11 @@ from datetime import UTC, datetime, timedelta
 
 from carpark.data.grid import GridStep
 from carpark.protocol import horario_actividad, n_min, niveles_benchmark
+from carpark.quality.detectors import (
+    Q4_MAX_SCORE_PROVISIONAL,
+    Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+    q4_anomaly_series,
+)
 
 _BASE = datetime(2026, 12, 8, 9, 0, tzinfo=UTC)  # 10:00 Madrid: inside every activity window
 _K = 100
@@ -74,11 +82,18 @@ def _artefact_as_hole() -> list[GridStep]:
     return steps
 
 
-def test_q4_series_ignores_out_of_range_step() -> None:
-    got = niveles_benchmark._q4_series(_with_artefact())
-    expected = niveles_benchmark._q4_series(_artefact_as_hole())
-    assert expected  # sanity: the clean reference produces scores
-    assert got == expected
+def test_niveles_q4_levels_are_the_detector_output() -> None:
+    """D-031 (5): q4 levels come from q4_anomaly_series (no protocol-side reimplementation),
+    including q4 = 1 on the out-of-range step."""
+    steps = _with_artefact()
+    series = q4_anomaly_series(
+        steps, max_score=Q4_MAX_SCORE_PROVISIONAL, min_history=Q4_MIN_HISTORY_DAYS_PROVISIONAL
+    )
+    assert series[_BAD_IDX] == 1.0
+    payload = niveles_benchmark.compute_group({"g": steps})
+    assert payload["components"]["q4"]["n_values"] == len(steps)
+    assert payload["value"]["q4"] == niveles_benchmark._levels(series)
+    assert not hasattr(niveles_benchmark, "_q4_series")
 
 
 def _expected_persistence_losses(frees: list[int], horizon_steps: int) -> list[float]:
@@ -143,7 +158,6 @@ def test_out_of_range_above_capacity_is_also_ignored() -> None:
     steps[_BAD_IDX] = _step(_BAD_IDX, _K + 40)
     assert steps[_BAD_IDX].out_of_range
     ref = _artefact_as_hole()
-    assert niveles_benchmark._q4_series(steps) == niveles_benchmark._q4_series(ref)
     frees = list(_CLEAN)
     frees[_BAD_IDX] = _K + 40
     assert n_min.mean_losses_of_persistence(steps, horizon_steps=1) == (

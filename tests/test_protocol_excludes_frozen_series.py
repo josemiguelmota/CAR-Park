@@ -3,7 +3,8 @@
 Covers every pooled / cross-series aggregator of the protocol:
 
 * ``validez_series.main_analysis_guids`` returns the correct set (M-3, by GUID).
-* ``maximo_q4.pooled_jumps`` excludes frozen-whitelisted series AND out_of_range steps (B-1, M-2).
+* ``maximo_q4.pooled_scores`` (detector's raw q4 score, D-031) excludes frozen-whitelisted series
+  AND out_of_range steps (B-1, M-2).
 * ``niveles_benchmark.compute_group`` filters its pooled q1-q4 by ``include_guids`` (B-1).
 * ``criterio_plaza_atascada.compute_group`` filters its pool AND truncates streaks at the 08-22
   activity-window boundary (B-1, B-2).
@@ -30,6 +31,7 @@ from carpark.protocol.validez_series import (
     PLAZA_ESTACION_GUID,
     main_analysis_guids_from_bundle,
 )
+from carpark.quality.detectors import q4_robust_scores
 
 _GOOD = "11111111-aaaa-bbbb-cccc-000000000001"
 _OTHER = "22222222-aaaa-bbbb-cccc-000000000002"
@@ -102,30 +104,38 @@ def test_main_analysis_guids_matches_by_guid_not_name() -> None:
 
 def test_maximo_q4_pool_ignores_whitelisted_guid() -> None:
     base = datetime(2026, 12, 6, tzinfo=UTC)
-    good = _wiggle_series(base, 200)
-    frozen = _flat_series(base, 200, free=155, total=155)
+    n = 4 * 288  # >= 3 previous days so the detector's same-time-of-day history scores
+    good = _wiggle_series(base, n)
+    frozen = _flat_series(base, n, free=155, total=155)
     bundle = {_GOOD: good, LOS_CISNES_GUID: frozen}
-    # The frozen series contributes zero-valued jumps (degenerate for MAD); we rely on the pool
-    # filter, not on its emptiness.
+    # The frozen series contributes zero scores (zero jumps against a zero-spread history); we
+    # rely on the pool filter, not on its emptiness.
     all_payload = maximo_q4.compute_group(bundle, include_guids=None)
     filtered_payload = maximo_q4.compute_group(
         bundle, include_guids=main_analysis_guids_from_bundle(bundle)
     )
-    assert all_payload["components"]["n_jumps"] > filtered_payload["components"]["n_jumps"]
+    assert filtered_payload["components"]["n_scores"] > 0
+    assert all_payload["components"]["n_scores"] > filtered_payload["components"]["n_scores"]
 
 
-def test_maximo_q4_pooled_jumps_skips_out_of_range_steps() -> None:
+def test_maximo_q4_pooled_scores_skip_out_of_range_steps() -> None:
+    """An out_of_range step (F<0, D-027 b) gives no raw score, nor does the step right after it."""
     base = datetime(2026, 12, 6, tzinfo=UTC)
-    good = _wiggle_series(base, 10)
-    # Inject one out_of_range step (F<0, D-027 b) in a second series.
-    bad_series = [
-        _step(base + timedelta(minutes=5 * i), 50 + (i % 3)) for i in range(5)
-    ]
-    bad_series[2] = _step(base + timedelta(minutes=10), -5, out_of_range=True)
-    bundle = {_GOOD: good, _OTHER: bad_series}
-    jumps = maximo_q4.pooled_jumps(bundle)
-    # No jump crosses the out_of_range step (neither into nor out of it).
-    assert all(abs(j) < 1.0 for j in jumps)
+    n = 4 * 288
+    clean = _wiggle_series(base, n)
+    bad = list(clean)
+    i = 3 * 288 + 100
+    bad[i] = _step(base + timedelta(minutes=5 * i), -5, out_of_range=True)
+    scores_clean = q4_robust_scores(clean, min_history=3)
+    scores_bad = q4_robust_scores(bad, min_history=3)
+    assert scores_clean[i] is not None and scores_clean[i + 1] is not None
+    expected = list(scores_clean)
+    expected[i] = expected[i + 1] = None  # the artefact and the jump out of it: no score
+    assert scores_bad == expected
+    fin_b, inf_b, und_b = maximo_q4.pooled_scores({_OTHER: bad})
+    fin_c, inf_c, und_c = maximo_q4.pooled_scores({_OTHER: clean})
+    assert len(fin_b) + inf_b + und_b == len(fin_c) + inf_c + und_c == n
+    assert und_b == und_c + 2
 
 
 # ---------------------------------------------------------------------------

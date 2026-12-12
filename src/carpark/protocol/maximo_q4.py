@@ -1,64 +1,53 @@
-"""Protocol value: the maximum of the q4 robust score (spec q4, D-020).
+"""Protocol value: the maximum of the q4 robust score (spec q4, D-020, D-031).
 
-Method. For every section, compute per-step ``y = F/K`` jumps and pool them globally. The robust
-score of a jump is ``|jump - median| / (1.4826 * MAD)``. The protocol value is the p99 of those
-scores, used in the detector as the cap. One number for the whole system (q4 normalisation is
-cross-series by design, spec §q4).
+Method. The raw (unnormalised) robust score of every step is computed by the real detector,
+:func:`carpark.quality.detectors.q4_robust_scores` -- the same code ``q4_anomaly`` divides by the
+maximum, so there is a single q4 implementation (D-031 5) and no circularity (the maximum is
+estimated on the raw score, not on the capped one). That score compares each contiguous in-range
+jump with the median and 1.4826 * MAD of the same-time-of-day jumps on previous days; steps with no
+defined score (holes, out-of-range steps, no contiguous predecessor, short history) contribute
+nothing. The protocol value is the p99 of the finite scores pooled over the main-analysis sections
+(D-026); one number for the whole system.
 """
 
 from __future__ import annotations
 
-import statistics
+import math
 from typing import Any
 
 from carpark.data.grid import GridStep
+from carpark.quality.detectors import Q4_MIN_HISTORY_DAYS_PROVISIONAL, q4_robust_scores
 
-__all__ = ["compute_group", "pooled_jumps", "robust_scores"]
+__all__ = ["compute_group", "pooled_scores"]
 
 
-def pooled_jumps(
+def pooled_scores(
     steps_by_guid: dict[str, list[GridStep]],
     *,
+    min_history: int = Q4_MIN_HISTORY_DAYS_PROVISIONAL,
     include_guids: set[str] | None = None,
-) -> list[float]:
-    """Pool per-step jumps of ``y`` across every series (no same-time-of-day grouping here).
+) -> tuple[list[float], int, int]:
+    """Pool the detector's raw q4 robust scores; return (finite scores, n_infinite, n_undefined).
 
-    B-1: when ``include_guids`` is provided, only those GUIDs contribute. Series excluded from the
-    main analysis (``verified_source_failure=True``, D-026) must be absent from the set, so their
-    saturated jumps do not drive the pooled p99.
-
-    M-2: steps with ``out_of_range=True`` (F<0 or F>K, D-027 b) are skipped in both ``step`` and
-    ``prev`` roles -- an artefactual negative free would otherwise create two spurious jumps.
+    B-1: when ``include_guids`` is provided, only those GUIDs contribute; series excluded from the
+    main analysis (``verified_source_failure=True``, D-026) must be absent from the set. Scores are
+    ``math.inf`` when a history has zero spread and the jump deviates from it; they are counted
+    apart and left out of the p99 (as the zero-MAD case was before D-031).
     """
-    jumps: list[float] = []
-    for guid, steps in steps_by_guid.items():
+    finite: list[float] = []
+    n_inf = 0
+    n_undefined = 0
+    for guid in sorted(steps_by_guid):
         if include_guids is not None and guid not in include_guids:
             continue
-        prev: GridStep | None = None
-        for step in steps:
-            if step.is_empty or step.y is None or step.out_of_range:
-                prev = None
-                continue
-            if (
-                prev is not None
-                and prev.y is not None
-                and not prev.out_of_range
-            ):
-                jumps.append(step.y - prev.y)
-            prev = step
-    return jumps
-
-
-def robust_scores(jumps: list[float]) -> list[float]:
-    """Return ``|jump - median| / (1.4826 * MAD)`` for each jump; empty if MAD is zero."""
-    if not jumps:
-        return []
-    median = statistics.median(jumps)
-    mad = statistics.median([abs(j - median) for j in jumps])
-    scale = 1.4826 * mad
-    if scale < 1e-12:
-        return []
-    return [abs(j - median) / scale for j in jumps]
+        for score in q4_robust_scores(steps_by_guid[guid], min_history=min_history):
+            if score is None:
+                n_undefined += 1
+            elif math.isinf(score):
+                n_inf += 1
+            else:
+                finite.append(score)
+    return finite, n_inf, n_undefined
 
 
 def _p99(values: list[float]) -> float | None:
@@ -77,21 +66,27 @@ def compute_group(
     *,
     provisional: bool = True,
     include_guids: set[str] | None = None,
+    min_history: int = Q4_MIN_HISTORY_DAYS_PROVISIONAL,
 ) -> dict[str, Any]:
-    jumps = pooled_jumps(steps_by_guid, include_guids=include_guids)
-    scores = robust_scores(jumps)
+    scores, n_inf, n_undefined = pooled_scores(
+        steps_by_guid, min_history=min_history, include_guids=include_guids
+    )
     value = _p99(scores)
     return {
         "value": value,
         "justification": (
-            "q4 maximum robust score = p99 of |jump - median| / (1.4826 * MAD) over all pooled "
-            "per-step jumps on y = F/K, excluding out_of_range steps (D-027 b) and the sections "
-            "marked verified_source_failure=True (D-026). Pooled across sections; the "
-            "same-time-of-day robust comparison still happens inside the detector."
+            "q4 maximum = p99 of the detector's raw robust score |jump - median| / (1.4826 * MAD) "
+            "(carpark.quality.detectors.q4_robust_scores, the same code q4_anomaly normalises; "
+            "D-031). Jumps are contiguous and in range; the history is the same-time-of-day "
+            f"jumps on previous days (min_history = {min_history}, PROVISIONAL, D-020). Pooled "
+            "over the sections not marked verified_source_failure=True (D-026); infinite scores "
+            "(zero-spread history) are counted and left out."
         ),
         "components": {
-            "n_jumps": len(jumps),
             "n_scores": len(scores),
+            "n_infinite_scores": n_inf,
+            "n_undefined_steps": n_undefined,
+            "min_history": min_history,
         },
         "data_range": None,
         "manifest_ref": "manifest.json",

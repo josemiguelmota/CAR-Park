@@ -8,15 +8,23 @@ enter D).
 Right now q1-q4 are computed from the grid alone (q3 is derived from the per-step publication
 age); without a proper, calendar-aware activity window q2 would spuriously fire at night. We
 therefore apply 8-22 local Madrid as a coarse activity window here and tag the output provisional.
+
+q4 is not re-implemented here: its levels come from the real detector output,
+:func:`carpark.quality.detectors.q4_anomaly_series`, at every step (single q4 implementation,
+D-031 5).
 """
 
 from __future__ import annotations
 
-import statistics
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from carpark.data.grid import GridStep
+from carpark.quality.detectors import (
+    Q4_MAX_SCORE_PROVISIONAL,
+    Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+    q4_anomaly_series,
+)
 
 __all__ = ["compute_group"]
 
@@ -73,32 +81,6 @@ def _q3_series(steps: list[GridStep]) -> list[float]:
     return out
 
 
-def _q4_series(steps: list[GridStep]) -> list[float]:
-    """Robust q4 jump scores of one series, capped at 1 (spec q4, provisional cap 10).
-
-    m-2 (D-027 b): ``out_of_range`` steps (F<0 or F>K) break the chain like a hole, so an
-    artefactual value contributes no jump in either role (same rule as ``maximo_q4.pooled_jumps``).
-    """
-    jumps: list[float] = []
-    prev: GridStep | None = None
-    for step in steps:
-        if step.is_empty or step.y is None or step.out_of_range:
-            prev = None
-            continue
-        if prev is not None and prev.y is not None:
-            jumps.append(step.y - prev.y)
-        prev = step
-    if len(jumps) < 3:
-        return []
-    median = statistics.median(jumps)
-    mad = statistics.median([abs(j - median) for j in jumps])
-    scale = 1.4826 * mad
-    if scale < 1e-12:
-        return []
-    cap = 10.0  # provisional
-    return [min(abs(j - median) / scale / cap, 1.0) for j in jumps]
-
-
 def _levels(values: list[float]) -> dict[str, float | None]:
     if not values:
         return {"mild": None, "median": None, "high": None, "extreme": None}
@@ -126,15 +108,23 @@ def compute_group(
         pooled["q1"].extend(_q1_series(steps))
         pooled["q2"].extend(_q2_series(steps))
         pooled["q3"].extend(_q3_series(steps))
-        pooled["q4"].extend(_q4_series(steps))
+        # q4: the real detector output at every step (incl. q4 = 1 on out-of-range steps), D-031.
+        pooled["q4"].extend(
+            q4_anomaly_series(
+                steps, max_score=Q4_MAX_SCORE_PROVISIONAL,
+                min_history=Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+            )
+        )
     value = {q: _levels(v) for q, v in pooled.items()}
     return {
         "value": value,
         "justification": (
             "Benchmark levels s per q = p25/p50/p75/p95 of the detector output on development data "
-            "(q1 window 60 min, q2 activity 08-22 local, q3 60-min cap, q4 robust score / 10). "
-            "Series with verified_source_failure=True are excluded from the pool (D-026); q4 "
-            "jumps skip out_of_range steps (D-027 b). "
+            "(q1 window 60 min, q2 activity 08-22 local, q3 60-min cap). q4 is the real "
+            "detector output at every step (carpark.quality.detectors.q4_anomaly_series: "
+            "contiguous in-range jumps, q4 = 1 on out-of-range steps; max_score and min_history "
+            "PROVISIONAL; D-031). Series with verified_source_failure=True are excluded from the "
+            "pool (D-026). "
             "Levels will be re-estimated with two weeks on 2026-12-19."
         ),
         "components": {
