@@ -74,10 +74,15 @@ def _q3_series(steps: list[GridStep]) -> list[float]:
 
 
 def _q4_series(steps: list[GridStep]) -> list[float]:
+    """Robust q4 jump scores of one series, capped at 1 (spec q4, provisional cap 10).
+
+    m-2 (D-027 b): ``out_of_range`` steps (F<0 or F>K) break the chain like a hole, so an
+    artefactual value contributes no jump in either role (same rule as ``maximo_q4.pooled_jumps``).
+    """
     jumps: list[float] = []
     prev: GridStep | None = None
     for step in steps:
-        if step.is_empty or step.y is None:
+        if step.is_empty or step.y is None or step.out_of_range:
             prev = None
             continue
         if prev is not None and prev.y is not None:
@@ -128,7 +133,8 @@ def compute_group(
         "justification": (
             "Benchmark levels s per q = p25/p50/p75/p95 of the detector output on development data "
             "(q1 window 60 min, q2 activity 08-22 local, q3 60-min cap, q4 robust score / 10). "
-            "Series with verified_source_failure=True are excluded from the pool (D-026). "
+            "Series with verified_source_failure=True are excluded from the pool (D-026); q4 "
+            "jumps skip out_of_range steps (D-027 b). "
             "Levels will be re-estimated with two weeks on 2026-12-19."
         ),
         "components": {

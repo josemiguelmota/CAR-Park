@@ -1,8 +1,9 @@
 """Protocol value: per-series activity window (q2) from the daily |dF|/K profile.
 
 Method. For every grid step with an admissible observation, the normalised jump is
-``|F_t - F_{t-1}| / K_t``. Grouped by local Madrid hour, we take the mean across days. The activity
-window ``[open_local, close_local)`` is the smallest half-open hour interval that covers every hour
+``|F_t - F_{t-1}| / K_t`` (out_of_range steps, F<0 or F>K, are not admissible: D-027 b).
+Grouped by local Madrid hour, we take the mean across days. The activity window
+``[open_local, close_local)`` is the smallest half-open hour interval that covers every hour
 whose mean exceeds ``threshold`` (default 0.002 = 0.2% of capacity per 5 minutes). When no hour
 crosses the threshold the result is ``null`` and a note is emitted (series without detectable
 activity, e.g. a frozen counter).
@@ -42,12 +43,21 @@ def _hourly_mean_profile(steps: list[GridStep]) -> dict[int, float]:
     by exactly ``GRID_STEP``: a hole in the grid (no observation) does NOT contribute a spurious
     jump equal to the F-change across the gap (e.g. an overnight gap would otherwise look like a
     morning jump).
+
+    m-2 (D-027 b): an ``out_of_range`` step (F<0 or F>K) is not admissible either; it breaks the
+    chain so the artefact contributes no jump in either role.
     """
     totals: dict[int, float] = {}
     counts: dict[int, int] = {}
     prev: GridStep | None = None
     for step in steps:
-        if step.is_empty or step.free is None or step.total is None or step.total <= 0:
+        if (
+            step.is_empty
+            or step.free is None
+            or step.total is None
+            or step.total <= 0
+            or step.out_of_range
+        ):
             prev = None  # M-1: break the chain on any non-admissible step, including empties.
             continue
         if (
@@ -105,7 +115,8 @@ def compute_group(
         "value": per_series,
         "justification": (
             "Per-series activity window = smallest hour-aligned interval covering the local-Madrid "
-            f"hours whose mean |dF|/K across days exceeds {threshold}. Flat or empty series yield "
+            f"hours whose mean |dF|/K across days exceeds {threshold} (out_of_range steps skipped, "
+            "D-027 b). Flat or empty series yield "
             "null + a note; they must be examined before fixing q2."
         ),
         "data_range": {

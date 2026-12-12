@@ -19,12 +19,19 @@ DEFAULT_N_MIN = 36
 
 
 def mean_losses_of_persistence(steps: list[GridStep], *, horizon_steps: int) -> list[float]:
-    """Per-step |y_{t+h} - y_t| / 1 for the persistence predictor (normalised like a MAE)."""
+    """Per-step |y_{t+h} - y_t| / 1 for the persistence predictor (normalised like a MAE).
+
+    m-2 (D-027 b): a pair is skipped when either end is ``out_of_range`` (F<0 or F>K), so an
+    artefactual value neither acts as the target nor as the persistence source (same rule as
+    ``maximo_q4.pooled_jumps``).
+    """
     out: list[float] = []
     for i in range(len(steps) - horizon_steps):
         a = steps[i]
         b = steps[i + horizon_steps]
         if a.is_empty or b.is_empty or a.y is None or b.y is None:
+            continue
+        if a.out_of_range or b.out_of_range:
             continue
         out.append(abs(b.y - a.y))
     return out
@@ -65,7 +72,8 @@ def compute_group(
         "value": value,
         "justification": (
             f"n_min kept at proposal {DEFAULT_N_MIN} (~3 h at 5-min cadence). Monotonic sanity "
-            f"check over n in {list(grid)}: {'passed' if monotone else 'inconclusive'}."
+            f"check over n in {list(grid)}: {'passed' if monotone else 'inconclusive'}. "
+            "Persistence pairs with an out_of_range end are skipped (D-027 b)."
         ),
         "components": {
             "grid": list(grid),
