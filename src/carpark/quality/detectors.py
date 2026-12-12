@@ -262,7 +262,13 @@ def _q3_from_lm(now: datetime, last_modified: datetime) -> float:
 # q4: anomalous values
 # --------------------------------------------------------------------------------------
 def _same_time_jumps(steps: list[GridStep], current: GridStep) -> list[float]:
-    """Normalised jumps at the current time-of-day (Madrid) on previous days (spec q4)."""
+    """Normalised jumps at the current time-of-day (Madrid) on previous days (spec q4).
+
+    D-031 (3): an ``out_of_range`` step (``GridStep.out_of_range``: F<0, F>K or K<=0) is treated
+    as a hole, so it contributes no jump either as the jump's target or as its origin -- the same
+    rule as ``niveles_benchmark._q4_series`` and ``maximo_q4.pooled_jumps`` (D-027 b). This only
+    shapes the robust location/scale; an out-of-range CURRENT value still scores 1 in q4.
+    """
     cur_local = _local(current.grid_utc)
     jumps: list[float] = []
     for prev, step in pairwise(steps):
@@ -270,10 +276,19 @@ def _same_time_jumps(steps: list[GridStep], current: GridStep) -> list[float]:
             break
         if prev.is_empty or step.is_empty or prev.y is None or step.y is None:
             continue
+        if prev.out_of_range or step.out_of_range:
+            continue  # artefactual value: a hole in the jump history (D-031)
         local = _local(step.grid_utc)
         if (local.hour, local.minute) == (cur_local.hour, cur_local.minute):
             jumps.append(step.y - prev.y)
     return jumps
+
+
+def _robust_location_scale(history: list[float]) -> tuple[float, float]:
+    """Return (median, 1.4826 * MAD) of a non-empty jump history (spec q4 robust score)."""
+    median = statistics.median(history)
+    mad = statistics.median([abs(j - median) for j in history])
+    return median, 1.4826 * mad
 
 
 def q4_anomaly(steps: list[GridStep], *, max_score: float, min_history: int) -> float:
@@ -299,9 +314,7 @@ def q4_anomaly(steps: list[GridStep], *, max_score: float, min_history: int) -> 
     history = _same_time_jumps(steps, current)
     if len(history) < min_history:
         return 0.0
-    median = statistics.median(history)
-    mad = statistics.median([abs(j - median) for j in history])
-    scale = 1.4826 * mad
+    median, scale = _robust_location_scale(history)
     deviation = abs(current_jump - median)
     if scale < 1e-9:
         return 1.0 if deviation > 1e-9 else 0.0

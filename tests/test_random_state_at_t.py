@@ -502,6 +502,12 @@ def _q3_ref(scenario: Scenario, t: datetime) -> float:
     return min(max(age_min, 0.0) / 60.0, 1.0)
 
 
+def _out_of_range_ref(step: _StepRef) -> bool:
+    """Oracle of GridStep.out_of_range: F outside [0, K], or K <= 0, or no data."""
+    k, f = step.total, step.free
+    return k is None or f is None or k <= 0 or f < 0 or f > k
+
+
 def _q4_ref(grid: list[_StepRef], max_score: float, min_history: int) -> float:
     if not grid:
         return 0.0
@@ -537,6 +543,10 @@ def _q4_ref(grid: list[_StepRef], max_score: float, min_history: int) -> float:
         if a.free is None or b.free is None:
             continue
         if not a.total or not b.total:
+            continue
+        # D-031 (3): an out-of-range step (F<0, F>K or K<=0) is a hole in the jump history, in
+        # either role (origin a or target b).
+        if _out_of_range_ref(a) or _out_of_range_ref(b):
             continue
         local = b.grid_utc.astimezone(_MADRID)
         if (local.hour, local.minute) == (cur_local.hour, cur_local.minute):
