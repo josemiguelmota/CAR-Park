@@ -1,20 +1,27 @@
 {
-  "built_utc": "2026-12-12T08:08:57.492274+00:00",
+  "built_utc": "2026-12-12T12:43:50.637531+00:00",
+  "emission_policy": "step_start_plus_offset",
+  "generator_script": "scripts/replay_smoke.py",
   "horizon_min": 60,
-  "mae_normalized": 11.973893805309734,
-  "mae_sensitivity_option_a": 11.973893805309734,
-  "mse_normalized": 143.40387168141592,
-  "mse_sensitivity_option_a": 143.40387168141592,
+  "mae_normalized": 11.973181818181818,
+  "mae_sensitivity_option_a": 11.973181818181818,
+  "mse_normalized": 143.38761363636362,
+  "mse_sensitivity_option_a": 143.38761363636362,
   "n_out_of_range_excluded": 0,
-  "n_scored": 565,
-  "n_steps": 577,
+  "n_predictions_dangling": 26,
+  "n_predictions_made": 576,
+  "n_predictions_revealed": 550,
+  "n_scored": 550,
+  "prediction_emission_offset_s": 90,
   "predictor": "constant_free",
   "predictor_kwargs": {
     "value": 50.0
   },
   "provisional": true,
+  "revelation_policy": "fetched_utc_of_step",
   "run_id": "smoke_const50_sec0_h60",
   "series_id": "000520d4-dbf9-4580-a82c-989ad12a47fd",
   "t_end_utc": "2026-12-10T00:00:00+00:00",
-  "t_start_utc": "2026-12-08T00:00:00+00:00"
+  "t_start_utc": "2026-12-08T00:00:00+00:00",
+  "y_true_source": "grid_step_at_t_plus_h"
 }
