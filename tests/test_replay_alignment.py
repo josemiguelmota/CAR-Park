@@ -1,4 +1,7 @@
-"""M-4 alignment tests: y_true = grid step at t_pred+h, revealed at fetched_utc (D-022).
+"""M-4 alignment tests: y_true = grid step at s+h, revealed at fetched_utc (D-022).
+
+The prediction of grid step ``s`` is emitted at ``t_pred = s + offset`` (D-030, offset from
+``carpark.data.periods``) and targets the step ``s + h``.
 
 Covers:
 
@@ -18,6 +21,7 @@ from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
 from pathlib import Path
 
+from carpark.data.periods import emission_instant, emission_offset
 from carpark.data.reader import CausalReader
 from carpark.eval.replay import constant_free_predictor, persistence_predictor, run_replay
 
@@ -76,14 +80,21 @@ def _dense_series(path: Path, base: datetime, free_series: list[int]) -> None:
 
 
 def test_persistence_h0_zero_loss(tmp_path: Path) -> None:
-    """Persistence at h=0 on a dense series: every revealed loss is zero."""
+    """Persistence at h=0 on a dense series: every revealed loss is zero.
+
+    Note (m-6): the zero loss relies on the synthetic download being no later than the emission
+    instant (here ``fetched_utc == last_modified == s <= s + offset``), so the prediction of step
+    ``s`` already sees that step's own publication. With a download after ``s + offset`` the
+    persistence input would be the previous step and the loss would no longer be zero.
+    ``t_end`` includes the emission offset (D-030) so the last step's prediction is emitted.
+    """
     db = tmp_path / "jerez.sqlite"
     base = datetime(2026, 12, 6, 0, 0, 0, tzinfo=UTC)
     free_series = [10, 20, 30, 40, 50]
     _dense_series(db, base, free_series)
 
     t_start = base
-    t_end = base + timedelta(minutes=5 * (len(free_series) - 1))
+    t_end = base + timedelta(minutes=5 * (len(free_series) - 1)) + emission_offset()
 
     with CausalReader(db) as reader:
         result = run_replay(reader, persistence_predictor(), _SECTION, t_start, t_end,
@@ -105,7 +116,7 @@ def test_publication_at_x06_becomes_truth_of_x0_step(tmp_path: Path) -> None:
     Timeline (M-4 + author correction):
     * 09:00:00 publication, fetched 09:00:00 (prior-step publication).
     * 10:00:00 publication, fetched 10:01:00 (the fresh "10:00 step" obs).
-    * t_pred = 09:00, horizon = 60 min, target_t = 10:00.
+    * step 09:00 (emitted at 09:00 + offset, D-030), horizon = 60 min, target_t = 10:00.
 
     The author's correction: the revelation is driven by ``fetched_utc`` of the collector's
     download (10:01:00), NOT by the source's ``last_modified`` (10:00:00) nor by any intermediate
@@ -141,8 +152,9 @@ def test_publication_at_x06_becomes_truth_of_x0_step(tmp_path: Path) -> None:
             reader, constant_free_predictor(50.0), _SECTION,
             t_start=nine, t_end=ten + timedelta(minutes=10), horizon_min=60,
         )
-    # Find the revealed row whose t_pred == 09:00.
-    row = late.losses[late.losses["t_pred"] == nine].iloc[0]
+    # Find the revealed row of the 09:00 step; it was emitted at 09:00 + offset (D-030).
+    row = late.losses[late.losses["step_utc"] == nine].iloc[0]
+    assert row["t_pred"].to_pydatetime() == emission_instant(nine)
     # y_true equals the free of the 10:00 publication (fresh snapshot), NOT the prior 09:00 one.
     assert row["y_true"] == 20.0
     # t_reveal equals the collector's fetched_utc: 10:01:00, not 10:00:00 nor 10:00:30.
@@ -154,7 +166,7 @@ def test_publication_at_x06_becomes_truth_of_x0_step(tmp_path: Path) -> None:
 
 
 def test_horizon_not_revealed_yet_is_dangling(tmp_path: Path) -> None:
-    """t_pred=09:00, h=60, t_end=09:30: target_t=10:00 > t_end, so the prediction is dangling."""
+    """Step 09:00, h=60, t_end=09:30: target_t=10:00 > t_end, so the prediction is dangling."""
     db = tmp_path / "jerez.sqlite"
     base_day = datetime(2026, 12, 6, 0, 0, 0, tzinfo=UTC)
     nine = base_day + timedelta(hours=9)

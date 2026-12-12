@@ -1,7 +1,7 @@
 """Protocol A replay: analytic constant predictor, causal reads, and late-fetch respects D-022.
 
-Covers the M-4 semantics: predictions made at ``t_pred`` are revealed at ``fetched_utc`` of the
-grid step at ``t_pred + h``; no loss row is emitted before that reveal.
+Covers the M-4 semantics: the prediction of grid step ``s`` (emitted at ``s + offset``, D-030) is
+revealed at ``fetched_utc`` of the grid step ``s + h``; no loss row is emitted before that reveal.
 """
 
 from __future__ import annotations
@@ -14,8 +14,9 @@ from pathlib import Path
 
 import pandas as pd
 
+from carpark.data.periods import emission_instant, emission_offset
 from carpark.data.reader import CausalReader
-from carpark.eval.replay import constant_free_predictor, run_replay, write_replay
+from carpark.eval.replay import LOSS_COLUMNS, constant_free_predictor, run_replay, write_replay
 
 _SECTION = "sec-A"
 
@@ -75,8 +76,9 @@ def _build_db(path: Path, free_series: list[int], base: datetime, *, total: int 
 def test_constant_predictor_yields_analytic_loss(tmp_path: Path) -> None:
     """Predict 0 free, horizon = one grid step; check the revealed loss for each target (M-4).
 
-    With fetched == last_modified at every step, the prediction at t_i for target t_{i+1} is
-    revealed at tick t_{i+1}. One loss row per (i -> i+1) transition.
+    With fetched == last_modified at every step, the prediction of step t_i for target t_{i+1}
+    is revealed at the next emission tick. One loss row per (i -> i+1) transition. ``t_end``
+    includes the emission offset (D-030) so the last step's prediction is emitted too.
     """
     db = tmp_path / "jerez.sqlite"
     base = datetime(2026, 12, 6, 0, 0, 0, tzinfo=UTC)
@@ -85,7 +87,7 @@ def test_constant_predictor_yields_analytic_loss(tmp_path: Path) -> None:
 
     predictor = constant_free_predictor(0.0)  # always predict 0 free
     t_start = base
-    t_end = base + timedelta(minutes=5 * (len(free_series) - 1))
+    t_end = base + timedelta(minutes=5 * (len(free_series) - 1)) + emission_offset()
 
     with CausalReader(db) as reader:
         result = run_replay(reader, predictor, _SECTION, t_start, t_end, horizon_min=5)
@@ -123,7 +125,7 @@ def test_late_fetch_hides_publication_at_t(tmp_path: Path) -> None:
     captured_at_start: dict[str, float | None] = {}
 
     def recorder(published, t):  # type: ignore[no-untyped-def]
-        if t == base:
+        if t == emission_instant(base):  # prediction of the base step (D-030)
             captured_at_start["free"] = float(published.free) if published else None
         return 0.0
 
@@ -150,8 +152,9 @@ def test_write_replay_emits_manifest(tmp_path: Path) -> None:
     assert (run_dir / "_index.json").is_file()
     assert (run_dir / "manifest.json").is_file()
     df = pd.read_parquet(run_dir / "losses.parquet")
-    assert list(df.columns) == [
-        "t_pred", "t_reveal", "target_t", "y_hat", "y_true", "k", "loss", "out_of_range",
+    assert list(df.columns) == list(LOSS_COLUMNS) == [
+        "step_utc", "t_pred", "t_reveal", "target_t", "y_hat", "y_true", "k", "loss",
+        "out_of_range",
     ]
     import json as _json
     summary = _json.loads((run_dir / "_index.json").read_text())

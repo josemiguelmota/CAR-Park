@@ -1,23 +1,30 @@
 """Protocol A: chronological replay for a single (section, predictor) pair (spec §6, D-022, D-025).
 
-Semantics (M-4, updated after the methodological review of prompt 2.1):
+Semantics (M-4 after the methodological review of prompt 2.1; emission instant per D-030):
 
-* The predictor's causal view at ``t_pred`` is ``reader.latest(sec, t_pred)``: the last publication
-  with ``fetched_utc <= t_pred`` (and ``last_modified <= t_pred``). ``fetched_utc`` is what fixes
+* One prediction per 5-minute grid step ``s``, EMITTED at ``t_pred = s + offset`` where ``offset``
+  comes from ``carpark.data.periods.emission_offset`` (periods.yaml, D-030; never a local
+  constant). The emission is never delayed nor skipped: if the step's publication has not been
+  fetched by ``t_pred`` (late download or collector gap) the predictor sees the last datum
+  available at ``t_pred``; q1/q3 measure that delay.
+* The predictor's causal view is ``reader.latest(sec, t_pred)``: the last publication with
+  ``fetched_utc <= t_pred`` (and ``last_modified <= t_pred``). ``fetched_utc`` is what fixes
   "what the system knows at t"; ``last_modified`` places the observation on the 5-minute grid
   (``floor_to_step(last_modified)``) and defines q3, and is the field the embargo gates (D-012).
-* The ground truth of a prediction made at ``t_pred`` for horizon ``h`` is the value of the grid
-  step at ``t_pred + h``: the last observation whose ``last_modified`` falls in
-  ``[t_pred + h, t_pred + h + GRID_STEP)`` (the step's bin).
+* Horizons count from the step: the target of the prediction of step ``s`` with horizon ``h``
+  is the grid step ``s + h``, whose ground truth is the last observation with ``last_modified``
+  in ``[s + h, s + h + GRID_STEP)`` (``y_true_source = "grid_step_at_t_plus_h"``). ``h`` must be
+  a non-negative multiple of the grid (m-4), so distinct steps never share a target.
 * The loss is REVEALED only once that observation is available to the system:
-  ``t_reveal = fetched_utc`` of that observation (``revelation_policy = "fetched_utc_of_step"``).
+  ``t_reveal = fetched_utc`` of that observation (``revelation_policy = "fetched_utc_of_step"``),
+  floored at ``t_pred`` (a loss cannot precede its prediction; only reachable with ``h = 0``).
   Before ``t_reveal`` the prediction is ``dangling`` and no loss row is emitted.
 
 Output per replay run:
 
 * A tidy DataFrame of REVEALED losses, one row each:
-  ``(t_pred, t_reveal, target_t, y_hat, y_true, k, loss, out_of_range)``. Rows are sorted by
-  ``t_reveal``. Rows are not emitted for unrevealed predictions.
+  ``(step_utc, t_pred, t_reveal, target_t, y_hat, y_true, k, loss, out_of_range)``. Rows are
+  sorted by ``t_reveal``. Rows are not emitted for unrevealed predictions.
 * Summary scalars: counts of predictions made, revealed, dangling and out-of-range; pooled
   mae/mse normalised by ``K(t_reveal)`` with D-027 handled per step.
 
@@ -30,6 +37,7 @@ This module does not open the database directly (D-015).
 from __future__ import annotations
 
 import json
+import numbers
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -39,11 +47,16 @@ import numpy as np
 import pandas as pd
 
 from carpark.data.grid import GRID_STEP, floor_to_step
+from carpark.data.periods import EMISSION_OFFSET_KEY, emission_offset, emission_schedule
 from carpark.data.reader import CausalReader, Observation
 from carpark.eval.losses import out_of_range_mask, per_step_absolute_error
 from carpark.eval.manifest import write_manifest
 
 __all__ = [
+    "EMISSION_POLICY",
+    "LOSS_COLUMNS",
+    "REVELATION_POLICY",
+    "Y_TRUE_SOURCE",
     "Predictor",
     "ReplayResult",
     "constant_free_predictor",
@@ -51,6 +64,24 @@ __all__ = [
     "run_replay",
     "write_replay",
 ]
+
+
+# Contract labels recorded in _index.json and the manifest (M-4, D-030).
+Y_TRUE_SOURCE = "grid_step_at_t_plus_h"
+REVELATION_POLICY = "fetched_utc_of_step"
+EMISSION_POLICY = "step_start_plus_offset"
+LOSS_COLUMNS = (
+    "step_utc",
+    "t_pred",
+    "t_reveal",
+    "target_t",
+    "y_hat",
+    "y_true",
+    "k",
+    "loss",
+    "out_of_range",
+)
+_TIME_COLUMNS = ("step_utc", "t_pred", "t_reveal", "target_t")
 
 
 class Predictor(Protocol):
@@ -70,8 +101,8 @@ class ReplayResult:
 
     Fields:
 
-    * ``losses``: DataFrame of REVEALED losses, columns
-      ``(t_pred, t_reveal, target_t, y_hat, y_true, k, loss, out_of_range)``.
+    * ``losses``: DataFrame of REVEALED losses with columns :data:`LOSS_COLUMNS`; ``step_utc`` is
+      the emission step ``s`` and ``t_pred = s + offset`` the emission instant (D-030).
     * ``n_predictions_made``: predictions emitted by the predictor over the grid.
     * ``n_predictions_revealed``: predictions for which the target-step observation became
       available by ``t_end``.
@@ -82,9 +113,11 @@ class ReplayResult:
     * ``n_excluded``: revealed predictions excluded from the main loss by D-027 b.
     * ``mae`` / ``mse``: principal loss (D-027 b) pooled across scored rows.
     * ``mae_sensitivity`` / ``mse_sensitivity``: option a (keep out-of-range) for comparison.
+    * ``emission_offset_s``: emission offset used, in seconds (D-030).
     """
 
     __slots__ = (
+        "emission_offset_s",
         "losses",
         "mae",
         "mae_sensitivity",
@@ -109,6 +142,7 @@ class ReplayResult:
         mae_sensitivity: float = float("nan"),
         mse_sensitivity: float = float("nan"),
         n_excluded: int = 0,
+        emission_offset_s: int | None = None,
     ):
         self.losses = losses
         self.mae = mae
@@ -120,6 +154,7 @@ class ReplayResult:
         self.mae_sensitivity = mae_sensitivity
         self.mse_sensitivity = mse_sensitivity
         self.n_excluded = n_excluded
+        self.emission_offset_s = emission_offset_s
 
 
 def constant_free_predictor(value: float) -> Predictor:
@@ -142,20 +177,7 @@ def persistence_predictor() -> Predictor:
     return _predict
 
 
-def _iter_steps(t_start: datetime, t_end: datetime, step: timedelta) -> list[datetime]:
-    start = floor_to_step(t_start, step)
-    end = floor_to_step(t_end, step)
-    out: list[datetime] = []
-    cur = start
-    while cur <= end:
-        out.append(cur)
-        cur = cur + step
-    return out
-
-
-def _bin_observations_by_step(
-    obs_list: list[Observation], step: timedelta
-) -> dict[datetime, Observation]:
+def _bin_observations_by_step(obs_list: list[Observation]) -> dict[datetime, Observation]:
     """Group observations by their step's ``floor(last_modified)``; last obs per bin wins.
 
     Observations arrive from ``CausalReader.observations`` ordered by ``fetched_utc``, so iterating
@@ -163,9 +185,26 @@ def _bin_observations_by_step(
     """
     out: dict[datetime, Observation] = {}
     for o in obs_list:
-        bin_t = floor_to_step(o.last_modified, step)
+        bin_t = floor_to_step(o.last_modified, GRID_STEP)
         out[bin_t] = o
     return out
+
+
+def _validate_horizon(horizon_min: object) -> timedelta:
+    """m-4: ``horizon_min`` must be a non-negative integer multiple of the grid step (h=0 allowed).
+
+    Otherwise ``s + h`` is not a grid step and several emission steps would map onto the same
+    target, silently overwriting each other's predictions.
+    """
+    step_min = int(GRID_STEP.total_seconds() // 60)
+    if isinstance(horizon_min, bool) or not isinstance(horizon_min, numbers.Integral):
+        raise ValueError(f"horizon_min must be an integer number of minutes, got {horizon_min!r}")
+    if horizon_min < 0 or horizon_min % step_min != 0:
+        raise ValueError(
+            f"horizon_min must be a non-negative multiple of the {step_min}-minute grid, got "
+            f"{horizon_min}; otherwise several predictions would target the same step"
+        )
+    return timedelta(minutes=int(horizon_min))
 
 
 def run_replay(
@@ -176,67 +215,56 @@ def run_replay(
     t_end: datetime,
     *,
     horizon_min: int = 60,
-    step: timedelta = GRID_STEP,
 ) -> ReplayResult:
-    """Replay a predictor over one section (Protocol A, D-022, D-025, M-4 semantics).
+    """Replay a predictor over one section (Protocol A, D-022, D-025, M-4, D-030 semantics).
 
-    At each grid instant ``t_pred`` the predictor sees only ``reader.latest(sec, t_pred)``: the last
-    observation with ``fetched_utc <= t_pred`` and ``last_modified <= t_pred``. Its forecast targets
-    ``t_pred + horizon``; the loss is emitted at ``t_reveal`` -- the ``fetched_utc`` of the
-    observation that populates the grid step at ``target_t = t_pred + horizon`` -- not before.
-
-    Predictions whose target step is not revealed by ``t_end`` are counted as dangling and do not
-    appear in the losses DataFrame.
+    For every grid step ``s`` whose emission instant ``t_pred = s + offset`` lies in
+    ``[t_start, t_end]`` (``carpark.data.periods.emission_schedule``), the predictor sees only
+    ``reader.latest(sec, t_pred)`` and its forecast targets the grid step ``s + horizon``. The loss
+    is emitted at ``t_reveal`` -- the ``fetched_utc`` of the observation that populates the target
+    step -- not before. Predictions whose target step is not revealed by ``t_end`` are counted as
+    dangling and do not appear in the losses DataFrame. Raises ``ValueError`` if ``horizon_min``
+    is not a non-negative multiple of the 5-minute grid (m-4).
     """
-    if horizon_min < 0:
-        raise ValueError("horizon_min must be non-negative")
-    horizon = timedelta(minutes=horizon_min)
-    grid = _iter_steps(t_start, t_end, step)
+    horizon = _validate_horizon(horizon_min)
+    offset = emission_offset()
+    schedule = emission_schedule(t_start, t_end)
 
-    pending: dict[datetime, tuple[datetime, float]] = {}  # target_t -> (t_pred, y_hat)
-    revealed_targets: set[datetime] = set()
+    # target_t -> (step_utc, t_pred, y_hat). Distinct steps have distinct targets (m-4).
+    pending: dict[datetime, tuple[datetime, datetime, float]] = {}
     rows: list[dict[str, object]] = []
     n_predictions_made = 0
 
-    for t in grid:
-        published = reader.latest(series_id, t)
-        y_hat = predictor(published, t)
-        if y_hat is not None:
-            target_t = floor_to_step(t + horizon, step)
-            n_predictions_made += 1
-            # A later prediction for the same target replaces the earlier one (deterministic).
-            pending[target_t] = (t, float(y_hat))
-
-        # Try to reveal every pending target whose step observation is now causally visible.
-        # We query the full causal observation list once per tick; cheap for small replays and
-        # the only safe option under strict causality (no cached DB state outside the reader).
-        obs = reader.observations(series_id, t)
-        bins = _bin_observations_by_step(obs, step)
-
+    def reveal(tick: datetime) -> None:
+        """Reveal every pending target whose step observation is causally visible at ``tick``."""
+        if not pending:
+            return
+        # Full causal observation list at ``tick``: the only safe option under strict causality
+        # (no cached DB state outside the reader).
+        bins = _bin_observations_by_step(reader.observations(series_id, tick))
         for target_t in sorted(pending):
-            if target_t > t:
+            if target_t > tick:
                 break
-            if target_t in revealed_targets:
-                continue
             step_obs = bins.get(target_t)
             if step_obs is None:
                 continue  # not revealed yet
-            t_pred, y_hat_val = pending[target_t]
+            step_utc, t_pred, y_hat_val = pending.pop(target_t)
             y_true = float(step_obs.free) if step_obs.free is not None else float("nan")
             k = float(step_obs.total) if step_obs.total is not None else float("nan")
-            oor_mask = out_of_range_mask(np.array([y_true]), np.array([k]))
-            oor = bool(oor_mask[0])
+            oor = bool(out_of_range_mask(np.array([y_true]), np.array([k]))[0])
             if oor:
                 loss = float("nan")  # D-027 b: out-of-range excluded from main loss.
             else:
-                loss_arr = per_step_absolute_error(
-                    np.array([y_true]), np.array([y_hat_val]), np.array([k])
+                loss = float(
+                    per_step_absolute_error(
+                        np.array([y_true]), np.array([y_hat_val]), np.array([k])
+                    )[0]
                 )
-                loss = float(loss_arr[0])
             rows.append(
                 {
+                    "step_utc": step_utc,
                     "t_pred": t_pred,
-                    "t_reveal": step_obs.fetched_utc,
+                    "t_reveal": max(step_obs.fetched_utc, t_pred),
                     "target_t": target_t,
                     "y_hat": y_hat_val,
                     "y_true": y_true,
@@ -245,26 +273,24 @@ def run_replay(
                     "out_of_range": oor,
                 }
             )
-            revealed_targets.add(target_t)
+
+    for step_utc, t_pred in schedule:
+        published = reader.latest(series_id, t_pred)
+        y_hat = predictor(published, t_pred)
+        if y_hat is not None:
+            target_t = step_utc + horizon
+            if target_t in pending:  # pragma: no cover - impossible once m-4 holds
+                raise RuntimeError(f"two predictions target the same step {target_t}")
+            pending[target_t] = (step_utc, t_pred, float(y_hat))
+            n_predictions_made += 1
+        reveal(t_pred)
+    reveal(t_end)  # anything fetched between the last emission and t_end is revealed too
 
     # Build DataFrame.
-    df = pd.DataFrame.from_records(
-        rows,
-        columns=[
-            "t_pred",
-            "t_reveal",
-            "target_t",
-            "y_hat",
-            "y_true",
-            "k",
-            "loss",
-            "out_of_range",
-        ],
-    )
+    df = pd.DataFrame.from_records(rows, columns=list(LOSS_COLUMNS))
     if not df.empty:
-        df["t_pred"] = pd.to_datetime(df["t_pred"], utc=True)
-        df["t_reveal"] = pd.to_datetime(df["t_reveal"], utc=True)
-        df["target_t"] = pd.to_datetime(df["target_t"], utc=True)
+        for col in _TIME_COLUMNS:
+            df[col] = pd.to_datetime(df[col], utc=True)
         for col in ("y_hat", "y_true", "k", "loss"):
             df[col] = df[col].astype("float64")
         df["out_of_range"] = df["out_of_range"].astype(bool)
@@ -322,6 +348,7 @@ def run_replay(
         mae_sensitivity=mae_sens,
         mse_sensitivity=mse_sens,
         n_excluded=n_excluded,
+        emission_offset_s=int(offset.total_seconds()),
     )
 
 
@@ -342,13 +369,21 @@ def write_replay(
 ) -> Path:
     """Write the per-prediction losses parquet, the summary ``_index.json`` and the D-023 manifest.
 
-    ``_index.json`` carries ``y_true_source = "grid_step_at_t_plus_h"`` and
-    ``revelation_policy = "fetched_utc_of_step"`` so consumers can check the M-4 contract.
+    ``_index.json`` and the manifest carry ``y_true_source = "grid_step_at_t_plus_h"``,
+    ``revelation_policy = "fetched_utc_of_step"`` (M-4) and the emission offset actually used,
+    ``prediction_emission_offset_s`` with ``emission_policy = "step_start_plus_offset"`` (D-030),
+    so consumers can check the contract.
     """
+    contract: dict[str, object] = {
+        "y_true_source": Y_TRUE_SOURCE,
+        "revelation_policy": REVELATION_POLICY,
+        "emission_policy": EMISSION_POLICY,
+        EMISSION_OFFSET_KEY: result.emission_offset_s,
+    }
     run_dir = Path(out_dir) / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     result.losses.to_parquet(run_dir / "losses.parquet", engine="pyarrow", index=False)
-    summary = {
+    summary: dict[str, object] = {
         "built_utc": datetime.now(UTC).isoformat(),
         "run_id": run_id,
         "series_id": series_id,
@@ -365,8 +400,7 @@ def write_replay(
         "mse_normalized": result.mse,
         "mae_sensitivity_option_a": result.mae_sensitivity,
         "mse_sensitivity_option_a": result.mse_sensitivity,
-        "y_true_source": "grid_step_at_t_plus_h",
-        "revelation_policy": "fetched_utc_of_step",
+        **contract,
         "provisional": provisional,
     }
     if extra:
@@ -380,7 +414,7 @@ def write_replay(
         until_utc=t_end.isoformat(),
         until_source="replay",
         seeds=seeds,
-        provisional_params=["protocol_values"] if provisional else None,
+        provisional_params=["protocol_values", EMISSION_OFFSET_KEY] if provisional else None,
         accept_provisional=provisional,
         extra={
             "generator": "carpark.eval.replay",
@@ -388,8 +422,7 @@ def write_replay(
             "predictor": predictor_name,
             "horizon_min": horizon_min,
             "t_start_utc": t_start.isoformat(),
-            "y_true_source": "grid_step_at_t_plus_h",
-            "revelation_policy": "fetched_utc_of_step",
+            **contract,
         },
     )
     return run_dir
