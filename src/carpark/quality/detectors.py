@@ -84,7 +84,9 @@ _MADRID = ZoneInfo("Europe/Madrid")
 Q1_WINDOW_MIN_PROVISIONAL = 60  # "last hour" window for q1, in minutes.
 Q2_ACTIVITY_HOURS_PROVISIONAL = (8, 22)  # [start, end) local Madrid hours, same for every series.
 Q4_MAX_SCORE_PROVISIONAL = 10.0  # robust-score divisor for q4.
-Q4_MIN_HISTORY_DAYS_PROVISIONAL = 3  # minimum same-time-of-day jumps before q4 scores (D-020).
+# Minimum number of DISTINCT previous local days with at least one admissible jump at that local
+# hour before q4 scores (D-020 "3 days"; D-032 11). Days, not jumps.
+Q4_MIN_HISTORY_DAYS_PROVISIONAL = 3
 Q6_STUCK_MIN_PROVISIONAL = 180.0  # minutes a slot must be unchanged to count as "stuck".
 
 # Fixed by the specification (not protocol parameters).
@@ -530,8 +532,9 @@ def q4_anomaly(steps: list[GridStep], *, max_score: float, min_history: int) -> 
     measured by q1, and the recovery after an F<0 artefact does not score twice). The jump is
     compared to the median of the contiguous in-range jumps at the same local hour on previous days
     (out-of-range steps are holes there, D-031 3), with scale ``max(1.4826 * MAD, 1/K)`` (D-032 2);
-    the robust score is divided by ``max_score`` and capped at 1. With fewer than ``min_history``
-    previous days of history at that hour q4 = 0 (the unknown is not treated as an anomaly).
+    the robust score is divided by ``max_score`` and capped at 1. ``min_history`` counts DISTINCT
+    previous local days with at least one admissible jump at that local hour (not jumps; D-020,
+    D-032 11): with fewer such days q4 = 0 (the unknown is not treated as an anomaly).
     ``max_score`` and ``min_history`` (days) are PROVISIONAL (protocol 2026-12-20, D-020).
     """
     if not steps:

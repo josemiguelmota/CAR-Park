@@ -297,13 +297,13 @@ def _rows_from_payload(
 def _replay_estimates(rows: list[Row]) -> dict[str, dict[str, float | None]]:
     """Estimate total replay time per (family, variant), in minutes.
 
-    Development window = 2026-12-06 -> 2026-12-19 inclusive (14 days).
+    Development window = 2026-12-06 -> 2026-12-18 inclusive (13 days, D-033: 6->18 Dec).
     Protocol A window  = 2026-12-06 -> 2027-02-15 inclusive (72 days).
     Steps per day per series = 288. 23 series. One inference per step.
     """
     STEPS_PER_DAY = 288
     N_SERIES = 23
-    DEV_DAYS = 14
+    DEV_DAYS = 13  # 6->18 Dec (D-033)
     PROTO_DAYS = 72
     by_key: dict[tuple[str, str], list[float]] = {}
     for r in rows:
