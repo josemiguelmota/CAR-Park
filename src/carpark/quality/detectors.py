@@ -63,8 +63,11 @@ __all__ = [
     "holiday_days",
     "q1_absence",
     "q1_absence_series",
+    "q1_hole_runs",
     "q2_frozen",
+    "q2_frozen_runs",
     "q2_frozen_series",
+    "q3_age_minutes_series",
     "q3_delay",
     "q3_delay_series",
     "q4_anomaly",
@@ -249,6 +252,25 @@ def q1_absence_series(steps: list[GridStep], *, window_min: int) -> list[float]:
     return out
 
 
+def q1_hole_runs(steps: list[GridStep]) -> list[int]:
+    """Length, in steps, of every maximal run of consecutive empty grid steps (q1 episodes).
+
+    The episodes of q1 behind the benchmark levels (D-032 9); q1 itself is the fraction of empty
+    steps in the window.
+    """
+    runs: list[int] = []
+    current = 0
+    for step in steps:
+        if step.is_empty:
+            current += 1
+        elif current:
+            runs.append(current)
+            current = 0
+    if current:
+        runs.append(current)
+    return runs
+
+
 # --------------------------------------------------------------------------------------
 # q2: frozen counter
 # --------------------------------------------------------------------------------------
@@ -292,13 +314,28 @@ def q2_frozen_series(
     includes the current step, is ended only by a change or a hole, and accumulates only its
     active steps; q2 is 0 at an inactive or empty current step.
     """
-    out: list[float] = []
+    return [
+        min(minutes / (_Q2_MAX_HOURS * 60.0), 1.0) if scored else 0.0
+        for minutes, scored, _ in _q2_scan(steps, activity_hours, holidays)
+    ]
+
+
+def _q2_scan(
+    steps: list[GridStep], activity_hours: tuple[int, int], holidays: frozenset[date]
+) -> list[tuple[float, bool, bool]]:
+    """One pass of the q2 rule: per step ``(active minutes of the run so far, scored, run ends)``.
+
+    A run is a maximal sequence of consecutive filled steps with the same ``free``; it accumulates
+    only its active steps (activity hours, not a holiday). ``scored`` is False at an empty or
+    inactive step (q2 = 0 there); ``run ends`` marks the last step of a run.
+    """
+    out: list[tuple[float, bool, bool]] = []
     step_min = GRID_STEP.total_seconds() / 60.0
     minutes = 0.0
     prev: GridStep | None = None
-    for step in steps:
+    for i, step in enumerate(steps):
         if step.is_empty or step.free is None:
-            out.append(0.0)
+            out.append((0.0, False, False))
             minutes = 0.0
             prev = step
             continue
@@ -308,9 +345,25 @@ def q2_frozen_series(
             minutes = 0.0
         if active:
             minutes += step_min
-        out.append(min(minutes / (_Q2_MAX_HOURS * 60.0), 1.0) if active else 0.0)
+        nxt = steps[i + 1] if i + 1 < len(steps) else None
+        ends = nxt is None or nxt.is_empty or nxt.free is None or nxt.free != step.free
+        out.append((minutes, active, ends))
         prev = step
     return out
+
+
+def q2_frozen_runs(
+    steps: list[GridStep],
+    *,
+    activity_hours: tuple[int, int],
+    holidays: frozenset[date] = frozenset(),
+) -> list[float]:
+    """Active minutes of every maximal unchanged run, uncapped (q2 episodes, D-032 9).
+
+    Same rule as :func:`q2_frozen_series` (a run ends at a change or a hole and accumulates only its
+    active steps); a run entirely outside the activity hours has 0 active minutes.
+    """
+    return [m for m, _, ends in _q2_scan(steps, activity_hours, holidays) if ends]
 
 
 # --------------------------------------------------------------------------------------
@@ -349,15 +402,34 @@ def q3_delay_series(
     ``last_modified`` exactly as :func:`compute_quality` does with ``published``; 1 if there is
     none. Used by the protocol to evaluate q3 at the emission instants (D-030).
     """
+    return [
+        1.0 if age is None else min(max(age, 0.0) / _Q3_MAX_MIN, 1.0)
+        for age in q3_age_minutes_series(observations, instants)
+    ]
+
+
+def q3_age_minutes_series(
+    observations: Sequence[Observation], instants: Sequence[datetime]
+) -> list[float | None]:
+    """Uncapped age ``t - last_modified`` (minutes) of the publication in force at each instant.
+
+    The quantity q3 normalises (q3 = min(max(age, 0) / 60, 1)); ``None`` if no publication is in
+    force. Same publication-in-force rule as :func:`q3_delay_series` (D-022); used for the q3
+    episodes of the benchmark levels (D-032 9).
+    """
     fetched = [o.fetched_utc for o in observations]
     if any(b < a for a, b in pairwise(fetched)):
         raise ValueError("observations must be in publication order (increasing fetched_utc)")
-    out: list[float] = []
+    out: list[float | None] = []
     for t in instants:
         j = bisect_right(fetched, t) - 1
         while j >= 0 and observations[j].last_modified > t:
             j -= 1
-        out.append(1.0 if j < 0 else _q3_from_lm(t, observations[j].last_modified))
+        if j < 0:
+            out.append(None)
+        else:
+            lm = observations[j].last_modified
+            out.append((t.astimezone(lm.tzinfo) - lm).total_seconds() / 60.0)
     return out
 
 
