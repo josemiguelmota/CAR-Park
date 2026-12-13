@@ -73,6 +73,22 @@ def test_activity_window_returns_none_when_flat() -> None:
     assert window.note is not None
 
 
+def test_activity_window_of_24_hours_is_flagged() -> None:
+    """D-035 2a: a 0-24 window is not valid; the output flags it (``window_24h``)."""
+    base = datetime(2027, 1, 15, 0, 0, tzinfo=UTC)
+    all_day = [_step(base + timedelta(minutes=5 * i), 50 + 5 * (i % 2)) for i in range(288)]
+    morning = _synthetic_series(base, n_steps=288)
+    payload = horario_actividad.compute_group({"a": all_day, "m": morning})
+    rows = {r["section_guid"]: r for r in payload["value"]}
+    assert (rows["a"]["open_local"], rows["a"]["close_local"]) == (0, 24)
+    assert rows["a"]["window_24h"] is True
+    assert rows["m"]["window_24h"] is False
+    assert payload["series_with_window_24h"] == ["a"]
+    flat = horario_actividad.compute_group({"f": [_step(base, 50)]})
+    assert flat["value"][0]["window_24h"] is False
+    assert flat["series_with_window_24h"] == []
+
+
 def test_criterio_plaza_atascada_p99_is_exact_for_known_distribution() -> None:
     assert criterio_plaza_atascada.p99([10.0]) == 10.0
     # Values 0..100 -> p99 = 99 by linear interp.

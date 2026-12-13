@@ -8,6 +8,10 @@ whose mean exceeds ``threshold`` (default 0.002 = 0.2% of capacity per 5 minutes
 crosses the threshold the result is ``null`` and a note is emitted (series without detectable
 activity, e.g. a frozen counter).
 
+A window of 24 h (``[0, 24)``) is not a valid activity window (D-035 2a): the output flags it per
+series (``window_24h``) and lists such series in ``series_with_window_24h`` so the protocol run
+warns; the method itself is pending the author's decision and is not changed here.
+
 Deliberately simple: with 1-2 days the protocol will rerun on 2026-12-19 and lock values with two
 weeks of data; today's run is tagged ``provisional``.
 """
@@ -107,17 +111,21 @@ def compute_group(
             "name": (metadata_names or {}).get(guid),
             "open_local": window.open_local,
             "close_local": window.close_local,
+            # D-035 2a: a 0-24 window is not valid; flagged, not corrected.
+            "window_24h": window.open_local == 0 and window.close_local == 24,
             "note": window.note,
             "n_valid_observations": n_valid,
             "span_hours": span,
         })
     return {
         "value": per_series,
+        "series_with_window_24h": [r["section_guid"] for r in per_series if r["window_24h"]],
         "justification": (
             "Per-series activity window = smallest hour-aligned interval covering the local-Madrid "
             f"hours whose mean |dF|/K across days exceeds {threshold} (out_of_range steps skipped, "
             "D-027 b). Flat or empty series yield "
-            "null + a note; they must be examined before fixing q2."
+            "null + a note; they must be examined before fixing q2. A 0-24 window is not valid "
+            "(D-035 2a) and is flagged window_24h."
         ),
         "data_range": {
             "from": data_range[0].isoformat() if data_range else None,

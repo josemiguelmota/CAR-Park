@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -233,12 +234,20 @@ def main(argv: list[str] | None = None) -> None:
         **data_cut,
         "provisional": args.provisional,
         "groups": sorted(groups_outputs),
+        # D-035 2a: a 0-24 activity window is not valid; the run must not hide it.
+        "warnings": {"window_24h": horario["series_with_window_24h"]},
     }
     (out_dir / "_index.json").write_text(
         json.dumps(index, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     tag = " [PROVISIONAL]" if args.provisional else ""
     print(f"Wrote {len(groups_outputs)} protocol groups to {out_dir}{tag}")
+    if horario["series_with_window_24h"]:
+        print(
+            f"WARNING: {len(horario['series_with_window_24h'])} series have a 0-24 activity "
+            "window, which is not valid (D-035 2a): see horario_actividad.json",
+            file=sys.stderr,
+        )
 
 
 if __name__ == "__main__":
