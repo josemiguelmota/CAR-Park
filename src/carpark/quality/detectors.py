@@ -43,6 +43,7 @@ __all__ = [
     "QualityConfig",
     "QualityVector",
     "compute_quality",
+    "holiday_days",
     "q1_absence",
     "q1_absence_series",
     "q2_frozen",
@@ -145,7 +146,7 @@ def _is_active(dt: datetime, activity_hours: tuple[int, int], holidays: frozense
     return start <= local.hour < end
 
 
-def _holiday_days(calendar: list[CalendarEntry] | None) -> tuple[frozenset[date], frozenset[date]]:
+def holiday_days(calendar: list[CalendarEntry] | None) -> tuple[frozenset[date], frozenset[date]]:
     """Return (all holiday days, unverified holiday days) from the calendar (D-018)."""
     if not calendar:
         return frozenset(), frozenset()
@@ -674,7 +675,7 @@ def compute_quality(
     if config.provisional_params:
         _warn_provisional_once(config.provisional_params)
 
-    holidays, unverified = _holiday_days(calendar)
+    holidays, unverified = holiday_days(calendar)
     # q3/q5/q6 describe the publication in force at ``now`` (D-022). When the caller passes it, use
     # it verbatim; otherwise fall back to the grid's last filled step so legacy callers still work.
     if published is not None:

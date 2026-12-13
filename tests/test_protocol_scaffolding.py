@@ -19,6 +19,7 @@ from carpark.protocol import (
     n_min as n_min_mod,
 )
 from carpark.protocol._loader import classify_series
+from conftest import level_inputs
 
 
 def _step(t: datetime, free: int | None, total: int = 100, *, is_empty: bool = False) -> GridStep:
@@ -144,7 +145,8 @@ def test_free_negative_report_tables_counts() -> None:
 def test_niveles_benchmark_returns_percentile_dict() -> None:
     base = datetime(2026, 12, 6, 0, 0, tzinfo=UTC)
     steps = _synthetic_series(base, n_steps=288)
-    payload = niveles_benchmark.compute_group({"g": steps})
+    observations, inputs = level_inputs({"g": steps})
+    payload = niveles_benchmark.compute_group({"g": steps}, observations, inputs)
     for q in ("q1", "q2", "q3", "q4"):
         assert q in payload["value"]
         assert set(payload["value"][q]) == {"mild", "median", "high", "extreme"}

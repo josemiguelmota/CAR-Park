@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from carpark.data.grid import GridStep, build_series_steps
-from carpark.data.reader import CausalReader, SectionMetadata
+from carpark.data.reader import CausalReader, Observation, SectionMetadata
 
 __all__ = ["SeriesBundle", "classify_series", "load_series_bundle", "write_group_output"]
 
@@ -28,6 +28,7 @@ class SeriesBundle:
     steps_by_guid: dict[str, list[GridStep]]
     metadata_by_guid: dict[str, SectionMetadata]
     database_path: Path
+    observations_by_guid: dict[str, list[Observation]]
 
 
 def load_series_bundle(
@@ -35,18 +36,21 @@ def load_series_bundle(
 ) -> SeriesBundle:
     """Build every section's 5-minute grid up to ``until`` through the causal reader (D-015)."""
     steps_by_guid: dict[str, list[GridStep]] = {}
+    observations_by_guid: dict[str, list[Observation]] = {}
     metadata_by_guid: dict[str, SectionMetadata] = {}
     with CausalReader(db_path) as reader:
         metadata_by_guid = dict(reader.section_metadata(until))
         for guid in reader.section_guids():
-            steps = build_series_steps(reader.observations(guid, until), until=until)
-            steps_by_guid[guid] = steps
+            observations = reader.observations(guid, until)
+            observations_by_guid[guid] = observations
+            steps_by_guid[guid] = build_series_steps(observations, until=until)
     return SeriesBundle(
         until=until,
         until_source=until_source,
         steps_by_guid=steps_by_guid,
         metadata_by_guid=metadata_by_guid,
         database_path=db_path,
+        observations_by_guid=observations_by_guid,
     )
 
 

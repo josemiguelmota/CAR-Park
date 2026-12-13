@@ -5,9 +5,10 @@ did so (M-2); these tests pin the same rule for the sibling functions found by t
 
 * ``horario_actividad._hourly_mean_profile`` (|dF|/K jumps behind the q2 activity window).
 
-The q4 benchmark levels no longer have their own jump code: since D-031 (5) they are the real
-detector output (``q4_anomaly_series``), pinned by
-``test_niveles_q4_levels_are_the_detector_output``.
+The q4 benchmark levels no longer have their own jump code: since D-031 (5) and D-032 (H-3) they
+are the detector's |dF|/K magnitudes on the steps with q4 > 0 (``tests/test_niveles_benchmark.py``);
+the out-of-range step is counted apart
+(``test_niveles_q4_out_of_range_step_is_counted_apart_not_as_a_magnitude``).
 
 Each of those tests injects a single artefactual ``F < 0`` step into an otherwise clean series and
 checks the result is identical to the clean series with that step turned into a hole: the artefact
@@ -32,6 +33,7 @@ from carpark.quality.detectors import (
     Q4_MIN_HISTORY_DAYS_PROVISIONAL,
     q4_anomaly_series,
 )
+from conftest import level_inputs
 
 _BASE = datetime(2026, 12, 8, 9, 0, tzinfo=UTC)  # 10:00 Madrid: inside every activity window
 _K = 100
@@ -82,17 +84,18 @@ def _artefact_as_hole() -> list[GridStep]:
     return steps
 
 
-def test_niveles_q4_levels_are_the_detector_output() -> None:
-    """D-031 (5): q4 levels come from q4_anomaly_series (no protocol-side reimplementation),
-    including q4 = 1 on the out-of-range step."""
+def test_niveles_q4_out_of_range_step_is_counted_apart_not_as_a_magnitude() -> None:
+    """D-032 H-3: the out-of-range step scores q4 = 1 (spec) but has no injectable |dF|/K; it is
+    counted apart, and neither it nor its recovery contributes a magnitude to the q4 levels."""
     steps = _with_artefact()
     series = q4_anomaly_series(
         steps, max_score=Q4_MAX_SCORE_PROVISIONAL, min_history=Q4_MIN_HISTORY_DAYS_PROVISIONAL
     )
     assert series[_BAD_IDX] == 1.0
-    payload = niveles_benchmark.compute_group({"g": steps})
-    assert payload["components"]["q4"]["n_values"] == len(steps)
-    assert payload["value"]["q4"] == niveles_benchmark._levels(series)
+    observations, inputs = level_inputs({"g": steps})
+    payload = niveles_benchmark.compute_group({"g": steps}, observations, inputs)
+    assert payload["components"]["q4_n_steps_out_of_range"] == 1
+    assert payload["components"]["q4"]["n_values"] == 0  # one day: no history, no magnitude
     assert not hasattr(niveles_benchmark, "_q4_series")
 
 

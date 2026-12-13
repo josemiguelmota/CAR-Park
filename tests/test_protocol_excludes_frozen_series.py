@@ -32,6 +32,7 @@ from carpark.protocol.validez_series import (
     main_analysis_guids_from_bundle,
 )
 from carpark.quality.detectors import q4_robust_scores
+from conftest import level_inputs
 
 _GOOD = "11111111-aaaa-bbbb-cccc-000000000001"
 _OTHER = "22222222-aaaa-bbbb-cccc-000000000002"
@@ -148,13 +149,16 @@ def test_niveles_benchmark_excludes_frozen_series_from_pool() -> None:
     good = _wiggle_series(base, 288)
     frozen = _flat_series(base, 288, free=155, total=155)
     bundle = {_GOOD: good, LOS_CISNES_GUID: frozen}
-    payload_all = niveles_benchmark.compute_group(bundle, include_guids=None)
+    observations, inputs = level_inputs(bundle)
+    payload_all = niveles_benchmark.compute_group(
+        bundle, observations, inputs, include_guids=None
+    )
     payload_filtered = niveles_benchmark.compute_group(
-        bundle, include_guids=main_analysis_guids_from_bundle(bundle)
+        bundle, observations, inputs, include_guids=main_analysis_guids_from_bundle(bundle)
     )
     # The frozen series doubles the pool of q1-q3; excluding it shrinks their counts strictly.
-    # q4 may be empty for degenerate (MAD=0) series on both sides; we require a strict drop on
-    # at least q1 and q3 (which always emit one value per step).
+    # q4 has no magnitude on one day (no history); we require a strict drop on q1 and q3
+    # (which always emit one value per step).
     for q in ("q1", "q3"):
         assert (
             payload_filtered["components"][q]["n_values"]

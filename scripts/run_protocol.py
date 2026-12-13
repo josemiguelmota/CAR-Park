@@ -15,9 +15,11 @@ import argparse
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
+from carpark.data.calendar import load_calendar
 from carpark.data.grid import GRID_STEP
-from carpark.data.periods import resolve_until, validate_horizon_config
+from carpark.data.periods import emission_offset, resolve_until, validate_horizon_config
 from carpark.protocol import (
     criterio_plaza_atascada,
     free_negative,
@@ -31,12 +33,28 @@ from carpark.protocol import (
     n_min as n_min_mod,
 )
 from carpark.protocol._loader import load_series_bundle, write_group_output
+from carpark.quality.detectors import (
+    Q1_WINDOW_MIN_PROVISIONAL,
+    Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+    holiday_days,
+)
 
 
 def _names(bundle_metadata: dict[str, object]) -> dict[str, str | None]:
     out: dict[str, str | None] = {}
     for guid, meta in bundle_metadata.items():
         out[guid] = getattr(meta, "name", None)  # type: ignore[arg-type]
+    return out
+
+
+def activity_windows(horario: dict[str, Any]) -> dict[str, tuple[int, int] | None]:
+    """Per-series q2 activity window ``(open, close)`` from the horario_actividad payload."""
+    out: dict[str, tuple[int, int] | None] = {}
+    for row in horario["value"]:
+        open_local, close_local = row["open_local"], row["close_local"]
+        out[row["section_guid"]] = (
+            None if open_local is None or close_local is None else (open_local, close_local)
+        )
     return out
 
 
@@ -80,12 +98,13 @@ def main(argv: list[str] | None = None) -> None:
 
     groups_outputs: dict[str, Path] = {}
 
+    # horario_actividad and maximo_q4 run first: niveles_benchmark uses their values from THIS run
+    # (q2 activity windows; q4 maximum, D-032 H-4).
+    horario = horario_actividad.compute_group(
+        bundle.steps_by_guid, _names(bundle.metadata_by_guid), provisional=args.provisional,
+    )
     groups_outputs["horario_actividad"] = write_group_output(
-        out_dir, "horario_actividad",
-        horario_actividad.compute_group(
-            bundle.steps_by_guid, _names(bundle.metadata_by_guid),
-            provisional=args.provisional,
-        ),
+        out_dir, "horario_actividad", horario,
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
         provisional=args.provisional,
     )
@@ -98,20 +117,32 @@ def main(argv: list[str] | None = None) -> None:
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
         provisional=args.provisional,
     )
+    maximo = maximo_q4.compute_group(
+        bundle.steps_by_guid, provisional=args.provisional, include_guids=include_guids,
+        min_history=Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+    )
     groups_outputs["maximo_q4"] = write_group_output(
-        out_dir, "maximo_q4",
-        maximo_q4.compute_group(
-            bundle.steps_by_guid, provisional=args.provisional,
-            include_guids=include_guids,
-        ),
+        out_dir, "maximo_q4", maximo,
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
         provisional=args.provisional,
+    )
+    if maximo["value"] is None:
+        raise SystemExit("maximo_q4 produced no value: cannot compute the q4 benchmark levels")
+    holidays, unverified = holiday_days(load_calendar())
+    level_inputs = niveles_benchmark.LevelInputs(
+        q1_window_min=Q1_WINDOW_MIN_PROVISIONAL,
+        q4_max_score=float(maximo["value"]),
+        q4_min_history=Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+        emission_offset=emission_offset(),
+        activity_by_guid=activity_windows(horario),
+        holidays=holidays,
+        unverified_holidays=unverified,
     )
     groups_outputs["niveles_benchmark"] = write_group_output(
         out_dir, "niveles_benchmark",
         niveles_benchmark.compute_group(
-            bundle.steps_by_guid, provisional=args.provisional,
-            include_guids=include_guids,
+            bundle.steps_by_guid, bundle.observations_by_guid, level_inputs,
+            provisional=args.provisional, include_guids=include_guids,
         ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
         provisional=args.provisional,
