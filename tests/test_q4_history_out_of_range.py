@@ -25,13 +25,15 @@ _K = 100
 _MAX_SCORE = 10.0
 _MIN_HISTORY = 3
 
-# Winter: 11:00 UTC == 12:00 Madrid. Each day has steps at 11:50, 11:55, 12:00, 12:05 Madrid.
+# Winter: 11:00 UTC == 12:00 Madrid. Each day has steps at 11:50, 11:55 and 12:00 Madrid, so the
+# 12:00 jump is the only one in the 12:xx hourly bucket (D-032 2) and the history of the current
+# 12:00 step is exactly the five 12:00 jumps below.
 _DAY_FREES: dict[int, list[int]] = {
-    1: [40, 42, 45, 44],  # 12:00 jump +0.03
-    2: [50, 51, 50, 49],  # -0.01
-    3: [30, 33, 37, 36],  # +0.04
-    4: [60, 60, 62, 61],  # +0.02
-    5: [20, 22, 22, 25],  # 0.00
+    1: [40, 42, 45],  # 12:00 jump +0.03
+    2: [50, 51, 50],  # -0.01
+    3: [30, 33, 37],  # +0.04
+    4: [60, 60, 62],  # +0.02
+    5: [20, 22, 22],  # 0.00
 }
 _CURRENT_FREES = [50, 50, 55]  # 11:50, 11:55, 12:00 on 2026-12-06 (current jump +0.05)
 
@@ -122,7 +124,7 @@ def test_scale_same_with_and_without_negative_step_as_jump_origin() -> None:
 def test_scale_same_with_and_without_a_day_whose_noon_step_is_negative() -> None:
     """Adding a whole extra history day whose 12:00 step is F<0 leaves median and scale intact."""
     clean = _series(_DAY_FREES)
-    extended = _series({0: [40, 40, -30, 41], **_DAY_FREES})
+    extended = _series({0: [40, 40, -30], **_DAY_FREES})
     assert extended[2].out_of_range
 
     h_ext, med_ext, scale_ext = _location_scale(extended)

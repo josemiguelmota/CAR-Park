@@ -4,10 +4,11 @@ Method. The raw (unnormalised) robust score of every step is computed by the rea
 :func:`carpark.quality.detectors.q4_robust_scores` -- the same code ``q4_anomaly`` divides by the
 maximum, so there is a single q4 implementation (D-031 5) and no circularity (the maximum is
 estimated on the raw score, not on the capped one). That score compares each contiguous in-range
-jump with the median and 1.4826 * MAD of the same-time-of-day jumps on previous days; steps with no
-defined score (holes, out-of-range steps, no contiguous predecessor, short history) contribute
-nothing. The protocol value is the p99 of the finite scores pooled over the main-analysis sections
-(D-026); one number for the whole system.
+jump with the median of the jumps at the same local hour on previous days, over the scale
+max(1.4826 * MAD, 1/K) (D-032 2); steps with no defined score (holes, out-of-range steps, no
+contiguous predecessor, fewer than ``min_history`` previous days) contribute nothing. The
+protocol value is the p99 of the scores pooled over the main-analysis sections (D-026); one number
+for the whole system.
 """
 
 from __future__ import annotations
@@ -30,9 +31,9 @@ def pooled_scores(
     """Pool the detector's raw q4 robust scores; return (finite scores, n_infinite, n_undefined).
 
     B-1: when ``include_guids`` is provided, only those GUIDs contribute; series excluded from the
-    main analysis (``verified_source_failure=True``, D-026) must be absent from the set. Scores are
-    ``math.inf`` when a history has zero spread and the jump deviates from it; they are counted
-    apart and left out of the p99 (as the zero-MAD case was before D-031).
+    main analysis (``verified_source_failure=True``, D-026) must be absent from the set. Since the
+    1/K scale floor (D-032 2) the detector never returns ``math.inf``; ``n_infinite`` is kept as a
+    guard and must be 0.
     """
     finite: list[float] = []
     n_inf = 0
@@ -75,12 +76,14 @@ def compute_group(
     return {
         "value": value,
         "justification": (
-            "q4 maximum = p99 of the detector's raw robust score |jump - median| / (1.4826 * MAD) "
+            "q4 maximum = p99 of the detector's raw robust score "
+            "|jump - median| / max(1.4826 * MAD, 1/K) "
             "(carpark.quality.detectors.q4_robust_scores, the same code q4_anomaly normalises; "
-            "D-031). Jumps are contiguous and in range; the history is the same-time-of-day "
-            f"jumps on previous days (min_history = {min_history}, PROVISIONAL, D-020). Pooled "
-            "over the sections not marked verified_source_failure=True (D-026); infinite scores "
-            "(zero-spread history) are counted and left out."
+            "D-031, D-032 2). Jumps are contiguous and in range; the history is the jumps at the "
+            "same local Madrid hour on previous days (min_history = "
+            f"{min_history} previous days, PROVISIONAL, D-020). Pooled over the sections not "
+            "marked verified_source_failure=True (D-026). The 1/K floor makes every score finite "
+            "(n_infinite_scores must be 0)."
         ),
         "components": {
             "n_scores": len(scores),
