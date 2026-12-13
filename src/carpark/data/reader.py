@@ -3,8 +3,10 @@
 This module reconstructs per-section observations from the ``publications`` table following
 "Cómo reconstruir una serie" in docs/infraestructura.md: the instant of each observation is
 its ``Last-Modified`` header parsed to UTC (D-003), several CONSECUTIVE downloads of the same
-snapshot collapse to a single observation while a return to an earlier snapshot (A->B->A) is a
-new observation, and ``inferred`` rows (D-005) are exposed so the method can exclude them or
+file (same snapshot AND same ``Last-Modified``) collapse to a single observation while a
+republication of the same content with a new ``Last-Modified`` (D-034) and a return to an earlier
+snapshot (A->B->A) are new observations, and ``inferred`` rows (D-005) are exposed so the method
+can exclude them or
 treat them as uncertainty.
 
 Two invariants are enforced here rather than left to free DataFrame slicing:
@@ -325,10 +327,12 @@ class CausalReader:
         t`` (the system cannot use a download it had not yet made). The result follows the
         publications timeline ordered by ``fetched_utc`` ("what was published at t" is fixed by the
         last publication seen by then, D-022), so the last element is the value published at ``t``.
-        Consecutive re-serves of the same snapshot collapse to one observation; an A->B->A revert is
-        kept (the second A is a new observation). With ``include_inferred=False`` the rows
-        reconstructed for A->B->A repetitions (D-005) are dropped (but still count for the embargo
-        gate). The embargo (rule 3, D-012) is enforced on ``last_modified`` before any data returns.
+        Consecutive downloads of the same file (same ``snapshot_id`` and same ``last_modified``)
+        collapse to one observation; a republication of the same content with a new
+        ``last_modified`` is a new observation (D-034), and so is an A->B->A revert. With
+        ``include_inferred=False`` the rows reconstructed for A->B->A repetitions (D-005) are
+        dropped (but still count for the embargo gate). The embargo (rule 3, D-012) is enforced on
+        ``last_modified`` before any data returns.
         """
         t_utc = _as_utc(t)
         self._check_live_future(t_utc)
@@ -372,18 +376,21 @@ class CausalReader:
         # Last-Modified order (which need not be monotonic across an A->B->A revert). Last-Modified
         # breaks fetched ties deterministically.
         causal.sort(key=lambda item: (item[1], item[0]))
-        # Collapse consecutive re-serves of the same snapshot into a single observation (several
-        # downloads of the same content = one observation). A return to an earlier snapshot after a
-        # different one was published (A->B->A) is a new observation, so reverts survive.
+        # Collapse consecutive downloads of the same FILE -- same snapshot_id AND same Last-Modified
+        # (the 60 s poll re-reading it) -- into a single observation (D-034). A republication of the
+        # same content with a new Last-Modified is a new observation (D-003: Last-Modified is the
+        # observation instant): it fills its own grid step, feeds q2 and not q1, and q3 uses its own
+        # Last-Modified. A return to an earlier snapshot (A->B->A) is also a new observation.
         out: list[Observation] = []
-        prev_snapshot: int | None = None
+        prev_key: tuple[int, datetime] | None = None
         for lm, fetched, r in causal:
             if not include_inferred and int(r["inferred"]):
                 continue
             snapshot_id = int(r["snapshot_id"])
-            if snapshot_id == prev_snapshot:
+            key = (snapshot_id, lm)
+            if key == prev_key:
                 continue
-            prev_snapshot = snapshot_id
+            prev_key = key
             out.append(
                 Observation(
                     section_guid=section_guid,

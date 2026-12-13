@@ -4,9 +4,11 @@ This test is a cross-check of the causal gate: at any instant ``t``, the state s
 :class:`carpark.data.CausalReader`, :func:`carpark.data.build_series_steps` and the q1-q6
 detectors must match an independent Python oracle that is built straight from the sampled
 events -- no SQL, no reader. For 32 seeds (0..31) we build a tiny in-memory SQLite database
-from a randomised stream of events (new publications, pure re-serves of the same snapshot,
-A->B->A reverts with the inferred flag of D-005, failed fetches, late fetches whose
-``fetched_utc > t`` hides them at ``t``, holes, and variable capacity K) and, for 3 query
+from a randomised stream of events (new publications, pure re-serves of the same file,
+republications of the same content with a new ``Last-Modified`` (D-034), publications whose
+``Last-Modified`` is later than their download, A->B->A reverts with the inferred flag of D-005,
+failed fetches, late fetches whose ``fetched_utc > t`` hides them at ``t``, holes, and variable
+capacity K) and, for 3 query
 instants per seed, assert that the reader/grid/detectors agree with the oracle (spec §
 "Pruebas", rule 2, D-003, D-005, D-022, spec § "Vector de calidad q").
 
@@ -40,6 +42,7 @@ from carpark.data.grid import GRID_STEP
 from carpark.quality.detectors import (
     QualityConfig,
     compute_quality,
+    q3_delay_series,
     q6_stuck,
 )
 
@@ -60,6 +63,8 @@ assert not _CONFIG.provisional_params  # fixed config: no provisional gate inter
 
 # Base date: well before the embargo window, inside the development range (spec rule 3).
 _BASE = datetime(2026, 12, 7, 0, 0, 6, tzinfo=UTC)
+# Every publication of a scenario is downloaded by then (late fetches arrive 25 min after the bin).
+_SCENARIO_END = _BASE + _N_BINS * GRID_STEP + timedelta(hours=1)
 
 
 # --------------------------------------------------------------------------------------
@@ -180,6 +185,8 @@ def _generate_scenario(seed: int) -> Scenario:
         "publish_new",
         "publish_new",
         "repeat",
+        "republish_same",
+        "future_lm",
         "revert",
         "fetch_failure",
         "late_fetch",
@@ -215,6 +222,33 @@ def _generate_scenario(seed: int) -> Scenario:
                 Publication(bin_start + timedelta(seconds=6), last_pub.last_modified,
                             last_pub.snapshot_id, inferred=False)
             )
+        elif action == "republish_same":
+            # D-034: the source republishes the SAME content (same snapshot_id) with a NEW
+            # Last-Modified, as it does at night. It is a new observation (no new item_events: the
+            # sensor state does not change).
+            last_pub = scenario.publications[-1]
+            scenario.publications.append(
+                Publication(bin_start + timedelta(seconds=6), bin_start,
+                            last_pub.snapshot_id, inferred=False)
+            )
+        elif action == "future_lm":
+            # A new snapshot whose Last-Modified (bin_start + 7 min) is later than its download
+            # (bin_start + 6 s): invisible until t >= Last-Modified (reviewer case m-3 when it is
+            # followed by a revert or a same-content republication).
+            snap, status = _make_snapshot(
+                rng, next_snapshot_id, bin_start + timedelta(minutes=7), status,
+                aggregate_offset=aggregate_offset, k_extra=k_extra,
+            )
+            next_snapshot_id += 1
+            scenario.snapshots.append(snap)
+            scenario.publications.append(
+                Publication(bin_start + timedelta(seconds=6), snap.last_modified,
+                            snap.snapshot_id, inferred=False)
+            )
+            prev = dict(scenario.snapshots[-2].sensor_status)
+            for guid, st in snap.sensor_status:
+                if prev.get(guid) != st:
+                    scenario.item_events.append((snap.snapshot_id, guid, st, snap.last_modified))
         elif action == "revert":
             # A->B->A: pick a prior snapshot_id (not the latest) and point a new publication at it.
             # The HTTP source stamps a fresh ``Last-Modified`` on every response, so the revert's
@@ -360,14 +394,19 @@ def _causal_publications(scenario: Scenario, t: datetime) -> list[Publication]:
 
 
 def _observations_ref(scenario: Scenario, t: datetime) -> list[Observation]:
-    """Oracle observations at t (consecutive snapshot_id collapse, D-005/D-022)."""
+    """Oracle observations at t (D-005/D-022/D-034).
+
+    Consecutive publications collapse only when they are the same FILE: same ``snapshot_id`` AND
+    same ``last_modified``. The same content with a new ``last_modified`` is a new observation.
+    """
     by_id = _snapshot_by_id(scenario)
     result: list[Observation] = []
-    prev_snapshot: int | None = None
+    prev_key: tuple[int, datetime] | None = None
     for pub in _causal_publications(scenario, t):
-        if pub.snapshot_id == prev_snapshot:
+        key = (pub.snapshot_id, pub.last_modified)
+        if key == prev_key:
             continue
-        prev_snapshot = pub.snapshot_id
+        prev_key = key
         snap = by_id[pub.snapshot_id]
         result.append(
             Observation(
@@ -672,6 +711,8 @@ def test_random_state_at_t(
     4. reconstructed sensor state at t matches the oracle (q6 contract, H-1)
     5. reader.item_events(t) matches the oracle set
     6. q1..q6 from compute_quality match q*_ref(t); q6_stuck direct call matches its oracle too
+    7. q3_delay_series over the observations at the end of the scenario gives, at t, the q3 of
+       reader.latest(sec, t) (reviewer case m-3; D-034)
     """
     scenario = _scenarios[seed]
     db = _dbs[seed]
@@ -754,6 +795,10 @@ def test_random_state_at_t(
             stuck_min=_CONFIG.q6_stuck_min,
         )
         _assert_close("q6_stuck_direct", got_q6b, want_q6b, seed, label)
+
+        # (7) q3 from the observations at a later cut (what the protocol uses) == q3 at t.
+        at_end = reader.observations(_SECTION, _SCENARIO_END)
+        _assert_close("q3_series", q3_delay_series(at_end, [t])[0], want_q3, seed, label)
 
 
 def _assert_close(name: str, got: float, want: float, seed: int, label: str) -> None:
