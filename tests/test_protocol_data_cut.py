@@ -1,0 +1,234 @@
+"""D-032 H-1: the protocol cuts at the last available datum, never past development_end.
+
+``run_protocol`` (and every protocol computation through ``load_series_bundle``) uses as its cutoff
+the ``fetched_utc`` of the last ``fetch_log`` attempt available at the requested cutoff (D-022:
+availability), capped by ``development_end`` (D-033). Steps after the last capture attempt are not
+absences (q1) or stale data (q3): the data does not exist yet, so they are never materialised.
+The effective cutoff, its source and the last datum used are recorded in the manifest and in
+``_index.json``.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import random
+import sqlite3
+import sys
+from datetime import UTC, datetime, timedelta
+from email.utils import format_datetime
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+from carpark.data import CausalReader
+from carpark.data.periods import load_periods
+from carpark.protocol._loader import load_series_bundle, resolve_data_cut
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+_SECTION = "11111111-aaaa-bbbb-cccc-000000000001"
+_START = datetime(2026, 12, 6, 0, 0, 6, tzinfo=UTC)
+_N_DAYS = 5
+_DEV_END = load_periods().development_end  # 2026-12-18T23:00Z (D-033)
+
+
+def _rfc(dt: datetime) -> str:
+    return format_datetime(dt.astimezone(UTC), usegmt=True)
+
+
+def _build_db(path: Path, *, n_days: int = _N_DAYS, failed_tail: int = 0, seed: int = 3) -> None:
+    """One street section publishing every 5 min for ``n_days``; ``failed_tail`` failed captures
+    after the last publication (they are capture attempts too: q1 measures them)."""
+    rng = random.Random(seed)
+    con = sqlite3.connect(path)
+    con.executescript(
+        """
+        CREATE TABLE snapshots (id INTEGER PRIMARY KEY, fetched_utc TEXT, last_modified TEXT,
+            sha256 TEXT UNIQUE, source_file TEXT);
+        CREATE TABLE publications (fetched_utc TEXT PRIMARY KEY, last_modified TEXT,
+            snapshot_id INTEGER, sha256 TEXT, is_new INTEGER, inferred INTEGER);
+        CREATE TABLE section_obs (snapshot_id INTEGER, section_guid TEXT, total INTEGER,
+            free INTEGER, state INTEGER, n_items INTEGER, n_items_free INTEGER, n_items_occ INTEGER,
+            n_items_other INTEGER, PRIMARY KEY (snapshot_id, section_guid));
+        CREATE TABLE fetch_log (fetched_utc TEXT, ok INTEGER, changed INTEGER, message TEXT,
+            http_status INTEGER, latency_ms REAL, etag TEXT, last_modified TEXT, bytes INTEGER,
+            listing_status INTEGER, listing_latency_ms REAL);
+        CREATE TABLE sections (guid TEXT PRIMARY KEY, name TEXT, type TEXT, placement_type TEXT,
+            monitoring_type TEXT);
+        """
+    )
+    con.execute(
+        "INSERT INTO sections VALUES (?, 'Street A', 'street', 'onstreet', 'parkingsetas')",
+        (_SECTION,),
+    )
+    free = 40
+    n = n_days * 288
+    for i in range(n):
+        lm = _START + timedelta(minutes=5 * i)
+        fetched = lm + timedelta(seconds=2)
+        if rng.random() < 0.7:
+            free = max(0, min(80, free + rng.randint(-3, 3)))
+        sid = i + 1
+        con.execute(
+            "INSERT INTO snapshots (id, last_modified, sha256) VALUES (?, ?, ?)",
+            (sid, _rfc(lm), f"sha{sid}"),
+        )
+        con.execute(
+            "INSERT INTO section_obs VALUES (?, ?, 80, ?, 0, 0, 0, 0, 0)", (sid, _SECTION, free)
+        )
+        con.execute(
+            "INSERT INTO publications VALUES (?, ?, ?, ?, 1, 0)",
+            (fetched.isoformat(), _rfc(lm), sid, f"sha{sid}"),
+        )
+        con.execute(
+            "INSERT INTO fetch_log (fetched_utc, ok, http_status, last_modified) "
+            "VALUES (?, 1, 200, ?)",
+            (fetched.isoformat(), _rfc(lm)),
+        )
+    for j in range(failed_tail):
+        fetched = _START + timedelta(minutes=5 * (n + j), seconds=2)
+        con.execute(
+            "INSERT INTO fetch_log (fetched_utc, ok, http_status) VALUES (?, 0, 503)",
+            (fetched.isoformat(),),
+        )
+    con.commit()
+    con.close()
+
+
+def _last_pub(n_days: int = _N_DAYS) -> datetime:
+    return _START + timedelta(minutes=5 * (n_days * 288 - 1), seconds=2)
+
+
+# --------------------------------------------------------------------------------------
+# resolve_data_cut / load_series_bundle
+# --------------------------------------------------------------------------------------
+def test_cut_is_the_last_fetch_log_attempt(tmp_path: Path) -> None:
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    with CausalReader(db) as reader:
+        cut = resolve_data_cut(
+            reader, _DEV_END, "periods.yaml:development_end", ceiling=_DEV_END
+        )
+    assert cut.until == _last_pub()
+    assert cut.last_fetch_utc == _last_pub()
+    assert cut.last_ok_fetch_utc == _last_pub()
+    assert cut.requested_utc == _DEV_END
+    assert cut.until_source.startswith("fetch_log")
+
+
+def test_failed_attempts_count_as_data_availability(tmp_path: Path) -> None:
+    """Failed captures are capture-log entries: the cut follows them (q1 measures the hole)."""
+    db = tmp_path / "db.sqlite"
+    _build_db(db, failed_tail=6)
+    with CausalReader(db) as reader:
+        cut = resolve_data_cut(reader, _DEV_END, "cli", ceiling=_DEV_END)
+    assert cut.until == _last_pub() + timedelta(minutes=30)
+    assert cut.last_ok_fetch_utc == _last_pub()
+
+
+def test_requested_cut_before_the_last_fetch_is_kept(tmp_path: Path) -> None:
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    requested = _START + timedelta(days=2, minutes=1)
+    with CausalReader(db) as reader:
+        cut = resolve_data_cut(reader, requested, "cli", ceiling=_DEV_END)
+    assert cut.last_fetch_utc is not None and cut.last_fetch_utc <= requested
+    assert cut.until == cut.last_fetch_utc  # the last attempt available at the requested cut
+
+
+def test_cut_never_passes_development_end(tmp_path: Path) -> None:
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    with CausalReader(db) as reader, pytest.raises(ValueError, match="development_end"):
+        resolve_data_cut(reader, _DEV_END + timedelta(minutes=5), "cli", ceiling=_DEV_END)
+
+
+def test_no_capture_log_fails_loudly(tmp_path: Path) -> None:
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    with CausalReader(db) as reader, pytest.raises(ValueError, match="fetch_log"):
+        resolve_data_cut(reader, _START - timedelta(days=1), "cli", ceiling=_DEV_END)
+
+
+def test_bundle_has_no_step_after_the_last_datum(tmp_path: Path) -> None:
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    bundle = load_series_bundle(
+        db, requested=_DEV_END, requested_source="periods.yaml:development_end",
+        ceiling=_DEV_END,
+    )
+    steps = bundle.steps_by_guid[_SECTION]
+    assert steps[-1].grid_utc <= bundle.until
+    assert len(steps) == _N_DAYS * 288
+    assert not any(s.is_empty for s in steps)  # ~11 days of future empty steps are gone
+
+
+# --------------------------------------------------------------------------------------
+# run_protocol end to end
+# --------------------------------------------------------------------------------------
+def _load_run_protocol() -> ModuleType:
+    path = _REPO_ROOT / "scripts" / "run_protocol.py"
+    spec = importlib.util.spec_from_file_location("_script_run_protocol_cut", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _run(db: Path, out: Path, until: datetime | None) -> dict[str, object]:
+    mod = _load_run_protocol()
+    argv = ["--db", str(db), "--out", str(out), "--provisional"]
+    if until is not None:
+        argv += ["--until", until.isoformat()]
+    mod.main(argv)
+    return {
+        p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(out.glob("*.json"))
+    }
+
+
+def test_run_protocol_aggregates_ignore_the_empty_future(tmp_path: Path) -> None:
+    """Same aggregates whether the requested cut is the last datum or development_end."""
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    at_end = _run(db, tmp_path / "end", None)  # periods.yaml:development_end
+    at_data = _run(db, tmp_path / "data", _last_pub())
+    for group in ("maximo_q4", "niveles_benchmark", "horario_actividad", "n_min"):
+        assert at_end[group] == at_data[group], group  # type: ignore[index]
+
+    niveles = at_end["niveles_benchmark"]
+    assert niveles["components"]["q1"]["n_values"] == _N_DAYS * 288  # type: ignore[index]
+    # No step after the last datum: q1 and q3 do not saturate at the end of the data.
+    assert niveles["value"]["q1"]["extreme"] == 0.0  # type: ignore[index]
+    assert niveles["value"]["q3"]["extreme"] < 1.0  # type: ignore[index]
+
+    index = at_end["_index"]
+    assert index["until_utc"] == _last_pub().isoformat()  # type: ignore[index]
+    assert index["until_source"].startswith("fetch_log")  # type: ignore[index]
+    assert index["requested_until_utc"] == _DEV_END.isoformat()  # type: ignore[index]
+    assert index["last_fetch_utc"] == _last_pub().isoformat()  # type: ignore[index]
+    assert index["last_observation_last_modified_utc"] == (  # type: ignore[index]
+        _last_pub() - timedelta(seconds=2)
+    ).isoformat()
+    manifest = at_end["manifest"]
+    assert manifest["until_utc"] == _last_pub().isoformat()  # type: ignore[index]
+    assert manifest["data_cut"]["last_fetch_utc"] == _last_pub().isoformat()  # type: ignore[index]
+
+
+def test_run_protocol_uses_the_q4_maximum_of_the_same_run(tmp_path: Path) -> None:
+    """D-032 H-4: niveles_benchmark records the maximum maximo_q4 produced in this run."""
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    out = _run(db, tmp_path / "out", None)
+    maximo = out["maximo_q4"]["value"]  # type: ignore[index]
+    assert maximo is not None
+    assert out["niveles_benchmark"]["components"]["q4_max_score"] == maximo  # type: ignore[index]
+
+
+def test_run_protocol_rejects_a_cut_after_development_end(tmp_path: Path) -> None:
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    with pytest.raises(SystemExit) as exc:
+        _run(db, tmp_path / "out", _DEV_END + timedelta(days=1))
+    assert exc.value.code == 2

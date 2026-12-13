@@ -19,7 +19,12 @@ from typing import Any
 
 from carpark.data.calendar import load_calendar
 from carpark.data.grid import GRID_STEP
-from carpark.data.periods import emission_offset, resolve_until, validate_horizon_config
+from carpark.data.periods import (
+    emission_offset,
+    load_periods,
+    resolve_until,
+    validate_horizon_config,
+)
 from carpark.protocol import (
     criterio_plaza_atascada,
     free_negative,
@@ -88,8 +93,24 @@ def main(argv: list[str] | None = None) -> None:
         parser.error(str(exc))
     n_min_horizon_steps = n_min_horizon_min * 60 // int(GRID_STEP.total_seconds())
 
-    until, until_source = resolve_until(args.until, field=args.period)
-    bundle = load_series_bundle(args.db, until=until, until_source=until_source)
+    requested, requested_source = resolve_until(args.until, field=args.period)
+    development_end = load_periods().development_end
+    if requested > development_end:
+        parser.error(
+            f"--until/--period {requested.isoformat()} is after development_end "
+            f"{development_end.isoformat()} (D-033): the protocol uses development data only"
+        )
+    # D-032 H-1: cut at the last capture attempt available (never past development_end), so no
+    # future empty steps are materialised.
+    bundle = load_series_bundle(
+        args.db, requested=requested, requested_source=requested_source, ceiling=development_end
+    )
+    until, until_source = bundle.until, bundle.until_source
+    last_lm = bundle.last_observation_last_modified()
+    data_cut = {
+        **bundle.cut.as_manifest(),
+        "last_observation_last_modified_utc": last_lm.isoformat() if last_lm else None,
+    }
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -106,7 +127,7 @@ def main(argv: list[str] | None = None) -> None:
     groups_outputs["horario_actividad"] = write_group_output(
         out_dir, "horario_actividad", horario,
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional,
+        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     groups_outputs["criterio_plaza_atascada"] = write_group_output(
         out_dir, "criterio_plaza_atascada",
@@ -115,7 +136,7 @@ def main(argv: list[str] | None = None) -> None:
             include_guids=include_guids,
         ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional,
+        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     maximo = maximo_q4.compute_group(
         bundle.steps_by_guid, provisional=args.provisional, include_guids=include_guids,
@@ -124,7 +145,7 @@ def main(argv: list[str] | None = None) -> None:
     groups_outputs["maximo_q4"] = write_group_output(
         out_dir, "maximo_q4", maximo,
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional,
+        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     if maximo["value"] is None:
         raise SystemExit("maximo_q4 produced no value: cannot compute the q4 benchmark levels")
@@ -145,7 +166,7 @@ def main(argv: list[str] | None = None) -> None:
             provisional=args.provisional, include_guids=include_guids,
         ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional,
+        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     groups_outputs["n_min"] = write_group_output(
         out_dir, "n_min",
@@ -154,7 +175,7 @@ def main(argv: list[str] | None = None) -> None:
             include_guids=include_guids, horizon_steps=n_min_horizon_steps,
         ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional,
+        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     groups_outputs["reserva_r"] = write_group_output(
         out_dir, "reserva_r",
@@ -162,7 +183,7 @@ def main(argv: list[str] | None = None) -> None:
             bundle.steps_by_guid, bundle.metadata_by_guid, provisional=args.provisional,
         ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional,
+        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     groups_outputs["validez_series"] = write_group_output(
         out_dir, "validez_series",
@@ -170,7 +191,7 @@ def main(argv: list[str] | None = None) -> None:
             bundle.steps_by_guid, bundle.metadata_by_guid, provisional=args.provisional,
         ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional,
+        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     groups_outputs["free_negative"] = write_group_output(
         out_dir, "free_negative",
@@ -178,13 +199,12 @@ def main(argv: list[str] | None = None) -> None:
             bundle.steps_by_guid, bundle.metadata_by_guid, provisional=args.provisional,
         ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional,
+        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
 
     index = {
         "built_utc": datetime.now(UTC).isoformat(),
-        "until_utc": until.isoformat(),
-        "until_source": until_source,
+        **data_cut,
         "provisional": args.provisional,
         "groups": sorted(groups_outputs),
     }
