@@ -54,7 +54,8 @@ def compute_group(
     """Return the ``n_min`` value and the small grid used to check its monotonic property.
 
     ``include_guids`` (B-1): if provided, only these GUIDs feed the pooled monotone-check curve.
-    Series marked ``verified_source_failure=True`` (D-026) must be absent from the set.
+    Series excluded from the main analysis (``validez_series.exclusion_reasons``: D-026,
+    D-032 10) must be absent from the set.
     """
     losses_by_section: dict[str, list[float]] = {
         g: mean_losses_of_persistence(s, horizon_steps=horizon_steps)

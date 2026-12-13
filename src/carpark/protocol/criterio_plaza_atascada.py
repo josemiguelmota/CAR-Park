@@ -103,9 +103,9 @@ def compute_group(
     """Return ``stuck_min`` aggregated across sections (minutes, p99 + margin).
 
     ``include_guids`` (B-1): if provided, only these GUIDs contribute to the pooled p99. Any series
-    excluded from main analysis (``verified_source_failure=True``, D-026) must be absent from the
-    set. Series not in the set are still reported in ``components.per_series`` (``in_pool=False``)
-    but do NOT affect ``overall_p99_streak_min`` nor ``value``.
+    excluded from main analysis (``validez_series.exclusion_reasons``, D-032 10) must be absent
+    from the set. Series not in the set are still reported in ``components.per_series``
+    (``in_pool=False``) but do NOT affect ``overall_p99_streak_min`` nor ``value``.
     """
     all_streaks: list[float] = []
     per_series: list[dict[str, Any]] = []
@@ -129,7 +129,7 @@ def compute_group(
         "justification": (
             "q6 stuck_min = p99 of unchanged-aggregate streaks across all series within the 08-22 "
             f"local-Madrid activity window (B-2), plus {margin_min:g} min safety margin. Series "
-            "with verified_source_failure=True are excluded from the pool (D-026). PROXY from "
+            "excluded from the main analysis (D-026, D-032 10) are out of the pool. PROXY from "
             "aggregate (per-sensor item_events will replace it in the 19-dic run)."
         ),
         "components": {

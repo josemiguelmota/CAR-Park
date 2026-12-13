@@ -1,34 +1,43 @@
-"""Protocol value: series validity (D-024) -- coverage, K changes, and long q2>6h streaks.
+"""Protocol value: series validity (D-024, D-026, D-032 10) and the main-analysis set.
 
 Reports per-series:
 
 * coverage = fraction of non-empty 5-minute steps in the observed span;
 * ``k_changes`` = number of transitions of the capacity K;
 * ``n_long_frozen_runs`` = number of runs of >= 6 h with a constant ``free`` during 08-22 local
-  (a weak proxy for q2 > 1 on the full day).
+  (a validity criterion of D-024, not q2: fixed hours and a run reset at inactive hours);
+* the exclusion reasons from the main analysis (:func:`exclusion_reasons`), two independent ones:
 
-Marks ``verified_source_failure = true`` for the two sections the author confirmed by phone call
-(D-024 + D-026). The whitelist is indexed by ``section_guid`` so it is stable across source-side
-renames: the author's phone verification was of the physical car park, not of the public name
-string. The two GUIDs are hardcoded (``LOS_CISNES_GUID``, ``PLAZA_ESTACION_GUID``) with the
-public name as comment and were obtained from the 2026-12-12 sync.
+  - ``verified_source_failure``: the two sections the author confirmed by phone call (D-024 +
+    D-026), indexed by ``section_guid`` so the list is stable across source-side renames (the
+    verification was of the physical car park, not of the public name string);
+  - ``no_change_in_development`` (D-032 10, a rule, not a list): the series' ``free`` takes a
+    single value (or none) over every filled step of the cut development period. For such a
+    series q2 is identically 0 and marked "not identifiable" (no default activity window).
+
+Every pooled / cross-series aggregator of the protocol filters by
+:func:`main_analysis_guids_from_bundle` first.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
+from collections.abc import Mapping
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from carpark.data.grid import GridStep
-from carpark.data.reader import CausalReader, SectionMetadata
+from carpark.data.reader import SectionMetadata
 
 __all__ = [
     "LOS_CISNES_GUID",
+    "NO_CHANGE_REASON",
     "PLAZA_ESTACION_GUID",
+    "Q2_NOT_IDENTIFIABLE",
     "VERIFIED_SOURCE_FAILURE_GUIDS",
+    "VERIFIED_SOURCE_FAILURE_REASON",
     "compute_group",
-    "main_analysis_guids",
+    "exclusion_reasons",
+    "has_no_change",
     "main_analysis_guids_from_bundle",
 ]
 
@@ -43,26 +52,45 @@ VERIFIED_SOURCE_FAILURE_GUIDS: frozenset[str] = frozenset({
     PLAZA_ESTACION_GUID,
 })
 
+VERIFIED_SOURCE_FAILURE_REASON = "verified_source_failure"  # D-024 + D-026 (by guid)
+NO_CHANGE_REASON = "no_change_in_development"  # D-032 10 (by rule)
+# q2 of a no-change series (D-032 10): identically 0, never a default activity window.
+Q2_NOT_IDENTIFIABLE = "0 (not identifiable: F never changes; no default activity window)"
+
 # Minimum of long-frozen runs (>=6h, 08-22 local) and K-changes to flag a candidate for verification
 # when the series is NOT in the whitelist (author decides later; see D-026).
 _CANDIDATE_MIN_LONG_RUNS = 1
 
 
-def main_analysis_guids(reader: CausalReader, until: datetime) -> set[str]:
-    """Return the set of section GUIDs admissible for the main analysis at ``until`` (D-026).
+def has_no_change(steps: list[GridStep]) -> bool:
+    """Whether ``free`` takes at most one value over the filled steps (D-032 10).
 
-    The main analysis excludes the sections the author confirmed by phone call as
-    ``verified_source_failure=True`` (currently ``LOS_CISNES_GUID`` and ``PLAZA_ESTACION_GUID``).
-    Every pooled / cross-series aggregator in the protocol MUST filter by this set first, so the
-    frozen-counter saturation of those series does not drive p99 estimates (D-026).
+    Holes are not changes; a change across a hole is a change. A series without any filled step
+    has no change either.
     """
-    all_guids = set(reader.section_guids())
-    return all_guids - VERIFIED_SOURCE_FAILURE_GUIDS
+    return len({s.free for s in steps if not s.is_empty and s.free is not None}) <= 1
 
 
-def main_analysis_guids_from_bundle(steps_by_guid: dict[str, list[GridStep]]) -> set[str]:
-    """Same as :func:`main_analysis_guids` but from an in-memory bundle (no reader round-trip)."""
-    return set(steps_by_guid.keys()) - VERIFIED_SOURCE_FAILURE_GUIDS
+def exclusion_reasons(guid: str, steps: list[GridStep]) -> list[str]:
+    """Reasons that keep a series out of the main analysis; empty if it enters (D-026, D-032 10).
+
+    ``steps`` must be the series' grid over the cut development period (``load_series_bundle``).
+    """
+    reasons: list[str] = []
+    if guid in VERIFIED_SOURCE_FAILURE_GUIDS:
+        reasons.append(VERIFIED_SOURCE_FAILURE_REASON)
+    if has_no_change(steps):
+        reasons.append(NO_CHANGE_REASON)
+    return reasons
+
+
+def main_analysis_guids_from_bundle(steps_by_guid: Mapping[str, list[GridStep]]) -> set[str]:
+    """Section GUIDs admissible for the main analysis: no :func:`exclusion_reasons` (D-032 10).
+
+    Every pooled / cross-series aggregator in the protocol MUST filter by this set first, so the
+    frozen-counter saturation of excluded series does not drive pooled estimates (D-026).
+    """
+    return {g for g, steps in steps_by_guid.items() if not exclusion_reasons(g, steps)}
 
 
 def _long_frozen_runs(steps: list[GridStep], *, min_minutes: float = 360.0) -> int:
@@ -114,7 +142,9 @@ def compute_group(
     *,
     provisional: bool = True,
 ) -> dict[str, Any]:
+    """Build the protocol JSON for series validity and the main-analysis set (D-032 10)."""
     rows: list[dict[str, Any]] = []
+    excluded: dict[str, list[str]] = {}
     for guid in sorted(steps_by_guid):
         steps = steps_by_guid[guid]
         meta = metadata_by_guid.get(guid)
@@ -123,8 +153,12 @@ def compute_group(
         coverage = (filled / len(steps)) if steps else 0.0
         long_runs = _long_frozen_runs(steps)
         is_verified = guid in VERIFIED_SOURCE_FAILURE_GUIDS
-        # Candidate when it looks frozen (>= _CANDIDATE_MIN_LONG_RUNS) but is not whitelisted.
-        is_candidate = (not is_verified) and long_runs >= _CANDIDATE_MIN_LONG_RUNS
+        no_change = has_no_change(steps)
+        reasons = exclusion_reasons(guid, steps)
+        if reasons:
+            excluded[guid] = reasons
+        # Candidate when it looks frozen (>= _CANDIDATE_MIN_LONG_RUNS) but is not excluded.
+        is_candidate = (not reasons) and long_runs >= _CANDIDATE_MIN_LONG_RUNS
         rows.append({
             "section_guid": guid,
             "name": name,
@@ -133,18 +167,34 @@ def compute_group(
             "coverage": round(coverage, 4),
             "k_changes": _k_changes(steps),
             "n_long_frozen_runs": long_runs,
+            "n_distinct_free": len(
+                {s.free for s in steps if not s.is_empty and s.free is not None}
+            ),
             "verified_source_failure": is_verified,
-            "excluded_from_main": is_verified,
+            "no_change_in_development": no_change,
+            "exclusion_reasons": reasons,
+            "excluded_from_main": bool(reasons),
+            "q2_identifiable": not no_change,
+            "q2": Q2_NOT_IDENTIFIABLE if no_change else "detector (activity window)",
             "candidate_for_verification": is_candidate,
         })
     return {
         "value": rows,
+        "main_analysis_guids": sorted(set(steps_by_guid) - set(excluded)),
+        "excluded": excluded,
+        "q2_not_identifiable": sorted(
+            g for g in steps_by_guid if has_no_change(steps_by_guid[g])
+        ),
         "justification": (
-            "Validity table per series (D-024 + D-026). Coverage, K-change count and the number "
-            "of >=6h frozen-free runs within 08-22 local. verified_source_failure is TRUE for the "
-            "two sections the author verified by phone call (Los Cisnes, Plaza Estación), matched "
-            "by section_guid (M-3); those are excluded_from_main=True. Others that look frozen "
-            "are flagged as candidate_for_verification=True for the author to decide later."
+            "Validity table per series (D-024, D-026, D-032 10). Coverage, K-change count and the "
+            "number of >=6h frozen-free runs within 08-22 local (a validity criterion, not q2). "
+            "Two independent exclusion reasons from the main analysis: verified_source_failure "
+            "for the two sections the author verified by phone call (Los Cisnes, Plaza Estación), "
+            "matched by section_guid (M-3); and no_change_in_development, a general rule: the "
+            "series' F takes a single value over every filled step of the cut development period "
+            "(holes are not changes). For a no-change series q2 is identically 0 and marked not "
+            "identifiable (no default activity window). Other series that look frozen are "
+            "flagged candidate_for_verification=True for the author to decide."
         ),
         "data_range": None,
         "manifest_ref": "manifest.json",

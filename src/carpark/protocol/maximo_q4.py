@@ -31,7 +31,7 @@ def pooled_scores(
     """Pool the detector's raw q4 robust scores; return (finite scores, n_infinite, n_undefined).
 
     B-1: when ``include_guids`` is provided, only those GUIDs contribute; series excluded from the
-    main analysis (``verified_source_failure=True``, D-026) must be absent from the set. Since the
+    main analysis (``validez_series.exclusion_reasons``, D-026, D-032 10) must be absent. Since the
     1/K scale floor (D-032 2) the detector never returns ``math.inf``; ``n_infinite`` is kept as a
     guard and must be 0.
     """
@@ -81,8 +81,9 @@ def compute_group(
             "(carpark.quality.detectors.q4_robust_scores, the same code q4_anomaly normalises; "
             "D-031, D-032 2). Jumps are contiguous and in range; the history is the jumps at the "
             "same local Madrid hour on previous days (min_history = "
-            f"{min_history} previous days, PROVISIONAL, D-020). Pooled over the sections not "
-            "marked verified_source_failure=True (D-026). The 1/K floor makes every score finite "
+            f"{min_history} previous days, PROVISIONAL, D-020). Pooled over the main-analysis "
+            "series (validez_series: no verified_source_failure, D-026, and no "
+            "no_change_in_development, D-032 10). The 1/K floor makes every score finite "
             "(n_infinite_scores must be 0)."
         ),
         "components": {

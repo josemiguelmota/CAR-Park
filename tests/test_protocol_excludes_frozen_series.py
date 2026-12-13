@@ -82,18 +82,21 @@ def _wiggle_series(start: datetime, n: int) -> list[GridStep]:
 
 
 def test_main_analysis_guids_excludes_both_whitelisted_guids() -> None:
+    # Moving series, so only the verified-failure list (not the no-change rule) can exclude them.
+    base = datetime(2026, 12, 6, tzinfo=UTC)
     steps = {
-        _GOOD: [],
-        LOS_CISNES_GUID: [],
-        PLAZA_ESTACION_GUID: [],
+        _GOOD: _wiggle_series(base, 10),
+        LOS_CISNES_GUID: _wiggle_series(base, 10),
+        PLAZA_ESTACION_GUID: _wiggle_series(base, 10),
     }
     assert main_analysis_guids_from_bundle(steps) == {_GOOD}
 
 
 def test_main_analysis_guids_matches_by_guid_not_name() -> None:
-    # A series WHOSE NAME IS "LOS CISNES" but with a different GUID is NOT excluded (M-3).
+    # A series WHOSE NAME IS "LOS CISNES" but with a different GUID is NOT excluded (M-3); it moves,
+    # so the no-change rule of D-032 10 does not apply either.
     base = datetime(2026, 12, 6, tzinfo=UTC)
-    md_same_name_other_guid = _flat_series(base, 10)
+    md_same_name_other_guid = _wiggle_series(base, 10)
     steps = {_OTHER: md_same_name_other_guid}
     assert main_analysis_guids_from_bundle(steps) == {_OTHER}
 
