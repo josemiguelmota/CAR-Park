@@ -33,6 +33,7 @@ from carpark.protocol import (
     horario_actividad,
     maximo_q4,
     niveles_benchmark,
+    pasos_tardios,
     reserva_r,
     validez_series,
 )
@@ -212,6 +213,16 @@ def main(argv: list[str] | None = None) -> None:
         out_dir, "free_negative",
         free_negative.compute_group(
             bundle.steps_by_guid, bundle.metadata_by_guid, provisional=args.provisional,
+        ),
+        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
+        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
+    )
+
+    groups_outputs["pasos_tardios"] = write_group_output(
+        out_dir, "pasos_tardios",
+        pasos_tardios.compute_group(
+            bundle.steps_by_guid, offset=emission_offset(), provisional=args.provisional,
+            include_guids=include_guids,
         ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
         provisional=args.provisional, extra_manifest={"data_cut": data_cut},

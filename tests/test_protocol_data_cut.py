@@ -232,6 +232,9 @@ def test_run_protocol_uses_the_q4_maximum_of_the_same_run(tmp_path: Path) -> Non
     # D-032 7: the orchestrator passes the car-park type (the street section lands in "street").
     q4 = out["niveles_benchmark"]["value"]["q4"]  # type: ignore[index]
     assert q4["street"]["n_series"] == 1 and q4["underground"]["n_series"] == 0
+    # D-032 11 (7e): late steps are counted by script (publications here arrive 2 s after start).
+    late = out["pasos_tardios"]["value"]["late_steps"]  # type: ignore[index]
+    assert late["n"] == 0 and late["n_filled_steps"] == _N_DAYS * 288 - 1
 
 
 def test_run_protocol_rejects_development_end_after_a_silent_collector(tmp_path: Path) -> None:
