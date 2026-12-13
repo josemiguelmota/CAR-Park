@@ -1,24 +1,60 @@
 {
   "accept_provisional": true,
-  "built_utc": "2026-12-07T09:17:23.305596+00:00",
+  "built_utc": "2026-12-13T22:46:01.804645+00:00",
   "calendar_yaml_sha256": "bdcc5a106ecc815d1606cce7f3ce7b1e57c510b7cf5fc3e094fa9c9a20fce4f9",
-  "carpark_commit": "957ffabd82fce9a58904a1ed577ddda51e57a086",
+  "carpark_commit": "1221a18f9f3d4aeb738fe60430cc786c499152f7",
   "config_sha256": null,
-  "database_sha256": "d424b88256828345b7f4f050e0f622ab0a3bb4bce5bb7edc350ba3955b0ba503",
-  "generator": "bench_foundation",
+  "database_sha256": null,
+  "generator": "bench_foundation --reestimate",
   "library_versions": {
     "numpy": "1.26.4",
     "pandas": "2.3.3",
-    "pyarrow": "26.0.1",
+    "pyarrow": "19.0.1",
     "pyyaml": "6.0.4"
   },
-  "lockfile_sha256": "2f7c368505b4b8333585726e2d6ce0e69b6fb6a8da9fe3cc12420a56c78fc23e",
-  "periods_yaml_sha256": "eada932003928c25b368b4341b951f58cc592c7c04bd8eebf1291f4f1d57d1e7",
+  "lockfile_sha256": "4515cadef986eb2f66673bb3f862d88a9156563992e1f7aa88fe3c5b77e3aa4c",
+  "measurement_manifest": {
+    "accept_provisional": true,
+    "built_utc": "2026-12-07T09:17:23.305596+00:00",
+    "calendar_yaml_sha256": "bdcc5a106ecc815d1606cce7f3ce7b1e57c510b7cf5fc3e094fa9c9a20fce4f9",
+    "carpark_commit": "957ffabd82fce9a58904a1ed577ddda51e57a086",
+    "config_sha256": null,
+    "database_sha256": "d424b88256828345b7f4f050e0f622ab0a3bb4bce5bb7edc350ba3955b0ba503",
+    "generator": "bench_foundation",
+    "library_versions": {
+      "numpy": "1.26.4",
+      "pandas": "2.3.3",
+      "pyarrow": "26.0.1",
+      "pyyaml": "6.0.4"
+    },
+    "lockfile_sha256": "2f7c368505b4b8333585726e2d6ce0e69b6fb6a8da9fe3cc12420a56c78fc23e",
+    "periods_yaml_sha256": "eada932003928c25b368b4341b951f58cc592c7c04bd8eebf1291f4f1d57d1e7",
+    "provisional": true,
+    "provisional_params": [
+      "foundation_bench"
+    ],
+    "python_version": "3.13.3",
+    "seeds": {
+      "bench": 20261207
+    },
+    "until_source": "today_midnight_utc",
+    "until_utc": "2026-12-07T00:00:00+00:00"
+  },
+  "periods_yaml_sha256": "00ce272b41a4c1dcead176bfab6fab6c3b84e3efcbe19b2aa2245b1e24851818",
   "provisional": true,
   "provisional_params": [
     "foundation_bench"
   ],
   "python_version": "3.13.3",
+  "replay_assumptions": {
+    "dev_days": 13,
+    "inferences_per_step": 1,
+    "n_series": 23,
+    "note": "n_series = 23 (all published series; upper bound for the main-analysis subset); replay_dev_minutes_per_series scales to any other number of series",
+    "proto_a_days": 72,
+    "statistic": "median over series of the per-series median latency",
+    "steps_per_day": 288
+  },
   "seeds": {
     "bench": 20261207
   },

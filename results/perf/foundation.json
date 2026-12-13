@@ -28,21 +28,34 @@
   "dry_run": false,
   "horizon_steps": 12,
   "n_series": 23,
+  "reestimated_from_sha256": "4272d28a6ce105c1e4d24aeef09c1a89eda7d049be2fcd936ea681f19733a54d",
   "repeats": 3,
+  "replay_assumptions": {
+    "dev_days": 13,
+    "inferences_per_step": 1,
+    "n_series": 23,
+    "note": "n_series = 23 (all published series; upper bound for the main-analysis subset); replay_dev_minutes_per_series scales to any other number of series",
+    "proto_a_days": 72,
+    "statistic": "median over series of the per-series median latency",
+    "steps_per_day": 288
+  },
   "replay_estimates": {
     "chronos2:amazon/chronos-bolt-small": {
       "ms_median_series": 12.773417,
-      "replay_dev_minutes": 19.7425933152,
+      "replay_dev_minutes": 18.3324080784,
+      "replay_dev_minutes_per_series": 0.7970612208,
       "replay_proto_a_minutes": 101.53333704960001
     },
     "chronos2:amazon/chronos-bolt-tiny": {
       "ms_median_series": 3.647542,
-      "replay_dev_minutes": 5.6376409151999995,
+      "replay_dev_minutes": 5.2349522784,
+      "replay_dev_minutes_per_series": 0.2276066208,
       "replay_proto_a_minutes": 28.9935818496
     },
     "timesfm:google/timesfm-3.0-pytorch": {
       "ms_median_series": 116.465958,
-      "replay_dev_minutes": 180.0097846848,
+      "replay_dev_minutes": 167.1519429216,
+      "replay_dev_minutes_per_series": 7.2674757792,
       "replay_proto_a_minutes": 925.7646069504001
     }
   },
