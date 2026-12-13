@@ -4,14 +4,16 @@
 # Rules:
 #   * Dates are natural Madrid calendar days (Europe/Madrid).
 #   * Upper bounds are EXCLUSIVE (half-open), matching the embargo's half-open semantics:
-#     the development period ends at 2026-12-20T00:00 Madrid, i.e. it does NOT include 20 Dec.
+#     the development period ends at 2026-12-19T00:00 Madrid, i.e. it does NOT include 19 Dec
+#     (D-033: 13 full natural days, 6-18 Dec; the protocol is run on 19 Dec and registered on
+#     20 Dec).
 #   * Each boundary is given in Madrid local time AND its UTC equivalent, to remove ambiguity.
 #     UTC is authoritative for the code; `madrid` is informational and cross-checked on load.
 timezone: Europe/Madrid
 periods:
-  development_end:            # exclusive end of the development period (6-19 Dec 2026)
-    madrid: "2026-12-20T00:00:00"
-    utc: "2026-12-19T23:00:00Z"
+  development_end:            # exclusive end of the development period (6-18 Dec 2026, D-033)
+    madrid: "2026-12-19T00:00:00"
+    utc: "2026-12-18T23:00:00Z"
   protocol_b_start:           # start of protocol B episodes
     madrid: "2027-01-07T00:00:00"
     utc: "2027-01-06T23:00:00Z"

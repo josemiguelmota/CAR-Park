@@ -14,8 +14,8 @@ _VALID = """\
 timezone: Europe/Madrid
 periods:
   development_end:
-    madrid: "2026-12-20T00:00:00"
-    utc: "2026-12-19T23:00:00Z"
+    madrid: "2026-12-19T00:00:00"
+    utc: "2026-12-18T23:00:00Z"
   protocol_b_start:
     madrid: "2027-01-07T00:00:00"
     utc: "2027-01-06T23:00:00Z"
@@ -38,9 +38,12 @@ def _write(tmp_path: Path, text: str) -> Path:
 
 
 def test_load_default_periods_file() -> None:
-    """The committed periods.yaml loads and has the documented UTC boundaries."""
+    """The committed periods.yaml loads and has the documented UTC boundaries.
+
+    development_end = 2026-12-19T00:00 Madrid (D-033; was 2026-12-20T00:00 under D-016).
+    """
     periods = load_periods()
-    assert periods.development_end == datetime(2026, 12, 19, 23, 0, tzinfo=UTC)
+    assert periods.development_end == datetime(2026, 12, 18, 23, 0, tzinfo=UTC)
     assert periods.protocol_b_start == datetime(2027, 1, 6, 23, 0, tzinfo=UTC)
     assert periods.live_start == datetime(2027, 1, 30, 23, 0, tzinfo=UTC)
     assert periods.embargo_start == datetime(2027, 2, 15, 23, 0, tzinfo=UTC)
@@ -56,12 +59,12 @@ def test_periods_embargo_matches_reader_constants() -> None:
 
 def test_load_valid_from_tmp(tmp_path: Path) -> None:
     periods = load_periods(_write(tmp_path, _VALID))
-    assert periods.get("development_end") == datetime(2026, 12, 19, 23, 0, tzinfo=UTC)
+    assert periods.get("development_end") == datetime(2026, 12, 18, 23, 0, tzinfo=UTC)
 
 
 def test_missing_field_fails(tmp_path: Path) -> None:
     text = _VALID.replace(
-        '  development_end:\n    madrid: "2026-12-20T00:00:00"\n    utc: "2026-12-19T23:00:00Z"\n',
+        '  development_end:\n    madrid: "2026-12-19T00:00:00"\n    utc: "2026-12-18T23:00:00Z"\n',
         "",
     )
     with pytest.raises(ValueError, match="development_end"):
@@ -69,7 +72,7 @@ def test_missing_field_fails(tmp_path: Path) -> None:
 
 
 def test_madrid_utc_mismatch_fails(tmp_path: Path) -> None:
-    text = _VALID.replace('utc: "2026-12-19T23:00:00Z"', 'utc: "2026-12-19T22:00:00Z"')
+    text = _VALID.replace('utc: "2026-12-18T23:00:00Z"', 'utc: "2026-12-18T22:00:00Z"')
     with pytest.raises(ValueError, match="mismatch"):
         load_periods(_write(tmp_path, text))
 
@@ -92,5 +95,5 @@ def test_resolve_until_cli_overrides() -> None:
 
 def test_resolve_until_defaults_to_period() -> None:
     dt, source = resolve_until(None, field="development_end")
-    assert dt == datetime(2026, 12, 19, 23, 0, tzinfo=UTC)
+    assert dt == datetime(2026, 12, 18, 23, 0, tzinfo=UTC)
     assert source == "periods.yaml:development_end"
