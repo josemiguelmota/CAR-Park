@@ -6,19 +6,28 @@ development period (D-032 1, 8):
 
 * q1: every maximal run of consecutive empty grid steps; magnitude = its length in steps, capped
   at the q1 window (12 steps for 60 min);
-* q2: every maximal unchanged run, inside the series' activity window and outside holidays, whose
-  active duration exceeds the p99 of the active runs of the healthy (main-analysis) series;
-  magnitude = active duration in hours;
+* q2 (D-035 2, per car-park type): every maximal unchanged run, inside the series' activity
+  window and outside holidays, whose active duration exceeds the p99 of the active runs of the
+  healthy (main-analysis) series OF THE SAME TYPE; magnitude = active duration in hours, capped
+  at 6 h (the q2 saturation). PMR series are out of the empirical q2 levels and always take the
+  design levels (``design_reason: pmr_not_identifiable``). Empirical levels must be strictly
+  increasing after the cap; otherwise the type takes the design levels
+  (``design_reason: levels_not_strictly_increasing``);
 * q3: every maximal run of steps whose publication in force at the emission instant ``s + offset``
-  (D-030) is more than 10 min old; magnitude = maximum age of the episode in minutes;
+  (D-030) is more than 10 min old; magnitude = maximum age of the episode in minutes, capped at
+  60 min (the q3 scale, D-035 3). A hole of two steps or more also gives such an age, so a q3
+  episode can be an absence (q1): the overlap is declared, not removed;
 * q4 (D-032 7, per car-park type: underground, street, PMR): every in-range step with q4 = 1 (raw
   score >= the q4 maximum of the same run, D-032 H-4), a contiguous jump and dF != 0; magnitude =
   ``|dF| / K`` of the step. Out-of-range steps (F outside [0, K]) are counted apart.
 
-With at least :data:`MIN_EPISODES` episodes the levels are p25/p50/p75/p95 of the magnitudes
-(``source: empirical``); with fewer, the design levels fixed in D-032 (``source: design``): q1 1,
-3, 6, 12 steps; q2 1, 2, 4, 6 h; q3 10, 20, 30, 60 min; q4 1, 2, ceil(K/2) and K slots per series,
-with K the modal capacity of the series over the period. Every quantity comes from the real
+With at least :data:`MIN_EPISODES` episodes (per type for q2 and q4) the levels are
+p25/p50/p75/p95 of the magnitudes (``source: empirical``); with fewer, the design levels fixed in
+D-032 (``source: design``): q1 1, 3, 6, 12 steps; q2 1, 2, 4, 6 h; q3 10, 20, 30, 60 min; q4 1, 2,
+ceil(K/2) and K slots per series, with K the modal capacity of the series over the period. A
+series with K <= 4 gets no in-range q4 injection at all: only out-of-range values at 1, 2, 3 and 4
+slots above K or below 0 (D-035 1 and 6), whatever the source of its type. Every quantity comes
+from the real
 detectors of :mod:`carpark.quality.detectors` (single implementation, D-031 5, D-032 H-5). The
 former percentiles of the per-step detector outputs are kept only as a description in
 ``components``.
@@ -52,7 +61,12 @@ from carpark.quality.detectors import (
 __all__ = [
     "DESIGN_LEVELS",
     "MIN_EPISODES",
+    "PMR_NOT_IDENTIFIABLE",
+    "Q2_CAP_HOURS",
+    "Q3_CAP_MINUTES",
     "Q3_EPISODE_MIN_AGE_MIN",
+    "Q4_OUT_OF_RANGE_MAX_K",
+    "Q4_OUT_OF_RANGE_SLOTS",
     "Q4_TYPES",
     "LevelInputs",
     "compute_group",
@@ -61,6 +75,14 @@ __all__ = [
     "percentile_levels",
     "q4_design_levels",
 ]
+
+Q2_CAP_HOURS = 6.0  # D-035 2d: q2 saturates at 6 h
+Q3_CAP_MINUTES = 60.0  # D-035 3: q3 saturates at 60 min
+Q4_OUT_OF_RANGE_MAX_K = 4  # D-035 6: with K <= 4 only out-of-range values are injected
+Q4_OUT_OF_RANGE_SLOTS = (1, 2, 3, 4)  # slots above K or below 0 (D-035 1)
+PMR_NOT_IDENTIFIABLE = "pmr_not_identifiable"
+FEWER_THAN_MIN_EPISODES = "fewer_than_min_episodes"
+NOT_STRICTLY_INCREASING = "levels_not_strictly_increasing"
 
 _MADRID = ZoneInfo("Europe/Madrid")
 _LEVELS = (("mild", 0.25), ("median", 0.50), ("high", 0.75), ("extreme", 0.95))
@@ -117,6 +139,10 @@ def percentile_levels(values: list[float]) -> dict[str, float | None]:
     return {name: _percentile(s, p) for name, p in _LEVELS}
 
 
+def _design(design: tuple[float, float, float, float]) -> dict[str, float]:
+    return {name: value for (name, _), value in zip(_LEVELS, design, strict=True)}
+
+
 def episode_levels(
     magnitudes: list[float], design: tuple[float, float, float, float], unit: str
 ) -> dict[str, Any]:
@@ -128,7 +154,64 @@ def episode_levels(
         }
     return {
         "source": "design", "n_episodes": len(magnitudes), "unit": unit,
-        "levels": {name: value for (name, _), value in zip(_LEVELS, design, strict=True)},
+        "levels": _design(design),
+    }
+
+
+def _strictly_increasing(levels: Mapping[str, float | None]) -> bool:
+    values = [levels[name] for name, _ in _LEVELS]
+    return all(a is not None and b is not None and a < b for a, b in pairwise(values))
+
+
+def q2_type_levels(
+    kind: str, runs_by_guid: Mapping[str, list[float]], *, n_series: int
+) -> dict[str, Any]:
+    """q2 levels of one car-park type (D-035 2b-2d; D-032 9).
+
+    ``runs_by_guid`` holds the active minutes of every maximal unchanged run of the type's
+    main-analysis series. The episode threshold is the p99 of the type's active runs; episodes are
+    the runs above it; the magnitude (hours) is capped at :data:`Q2_CAP_HOURS`. PMR: always design.
+    With >= MIN_EPISODES episodes the capped p25/p50/p75/p95 are used only if strictly increasing.
+    """
+    n_active = sum(1 for runs in runs_by_guid.values() for m in runs if m > 0.0)
+    entry: dict[str, Any] = {
+        "unit": "hours", "cap_hours": Q2_CAP_HOURS, "n_series": n_series,
+        "n_active_runs": n_active,
+    }
+    if kind == "pmr":
+        return entry | {
+            "source": "design", "design_reason": PMR_NOT_IDENTIFIABLE, "levels": _design(
+                DESIGN_LEVELS["q2"]
+            ),
+            "episode_threshold_hours": None, "n_episodes": None, "n_episodes_capped": None,
+            "empirical_levels_capped": None,
+        }
+    threshold_min = _q2_episode_threshold(runs_by_guid)
+    hours = (
+        []
+        if threshold_min is None
+        else [m / 60.0 for runs in runs_by_guid.values() for m in runs if m > threshold_min]
+    )
+    capped = [min(h, Q2_CAP_HOURS) for h in hours]
+    entry |= {
+        "episode_threshold_hours": None if threshold_min is None else threshold_min / 60.0,
+        "n_episodes": len(hours),
+        "n_episodes_capped": sum(1 for h in hours if h > Q2_CAP_HOURS),
+    }
+    if len(capped) < MIN_EPISODES:
+        return entry | {
+            "source": "design", "design_reason": FEWER_THAN_MIN_EPISODES,
+            "levels": _design(DESIGN_LEVELS["q2"]), "empirical_levels_capped": None,
+        }
+    empirical = percentile_levels(capped)
+    if not _strictly_increasing(empirical):
+        return entry | {
+            "source": "design", "design_reason": NOT_STRICTLY_INCREASING,
+            "levels": _design(DESIGN_LEVELS["q2"]), "empirical_levels_capped": empirical,
+        }
+    return entry | {
+        "source": "empirical", "design_reason": None, "levels": empirical,
+        "empirical_levels_capped": empirical,
     }
 
 
@@ -143,16 +226,29 @@ def modal_capacity(steps: list[GridStep]) -> int | None:
 
 
 def q4_design_levels(k: int) -> dict[str, Any]:
-    """q4 design levels in slots for one series: 1, 2, ceil(K/2), K (D-032 7), with checks.
+    """q4 benchmark injection for one series with modal capacity ``k`` (D-032 7, D-035 1 and 6).
 
-    The four values are those of D-032 7 as written; for K <= 3 they are not increasing and for
-    K = 1 the level 2 exceeds K. Both facts are reported, not corrected here.
+    K >= 5: in-range design levels 1, 2, ceil(K/2), K slots (strictly increasing, within K).
+    K <= 4: no in-range injection; only out-of-range values at 1, 2, 3 and 4 slots above K or
+    below 0 (``q4_injection: out_of_range_only``, reason ``K<=4``). No duplicates are dropped.
     """
+    if k <= Q4_OUT_OF_RANGE_MAX_K:
+        return {
+            "K_modal": k,
+            "q4_injection": "out_of_range_only",
+            "reason": f"K<={Q4_OUT_OF_RANGE_MAX_K}",
+            "levels": None,
+            "out_of_range_slots": _design(Q4_OUT_OF_RANGE_SLOTS),
+            "out_of_range_rule": (
+                "inject F = K + s or F = -s (s slots outside [0, K]); no in-range jump"
+            ),
+        }
     values = (1, 2, math.ceil(k / 2), k)
     return {
         "K_modal": k,
+        "q4_injection": "in_range",
         "levels": {name: v for (name, _), v in zip(_LEVELS, values, strict=True)},
-        "levels_non_decreasing": all(a <= b for a, b in pairwise(values)),
+        "levels_strictly_increasing": all(a < b for a, b in pairwise(values)),
         "levels_within_K": all(v <= k for v in values),
     }
 
@@ -203,6 +299,7 @@ def compute_group(
 
     q1_episodes: list[float] = []
     q2_runs_by_guid: dict[str, list[float]] = {}
+    q2_series_by_type: dict[str, list[str]] = {}
     q3_episode_ages: list[float] = []
     q3_without_publication = 0
     q4_by_type: dict[str, dict[str, Any]] = {
@@ -219,7 +316,9 @@ def compute_group(
         step_values["q1"].extend(q1_absence_series(steps, window_min=inputs.q1_window_min))
         q1_episodes.extend(float(min(n, q1_cap)) for n in q1_hole_runs(steps))
 
-        # q2: unchanged runs in the activity window, holidays excluded.
+        # q2: unchanged runs in the activity window, holidays excluded; pooled per type (D-035 2c).
+        kind = inputs.type_by_guid.get(guid, "unknown")
+        q2_series_by_type.setdefault(kind, []).append(guid)
         window = inputs.activity_by_guid.get(guid)
         if window is None:
             q2_no_window.append(guid)  # not identifiable: no default activity window
@@ -236,11 +335,10 @@ def compute_group(
         instants = [s.grid_utc + inputs.emission_offset for s in steps]
         step_values["q3"].extend(q3_delay_series(observations, instants))
         episodes, n_without = _q3_episodes(q3_age_minutes_series(observations, instants))
-        q3_episode_ages.extend(episodes)
+        q3_episode_ages.extend(episodes)  # uncapped here; capped at Q3_CAP_MINUTES below
         q3_without_publication += n_without
 
         # q4: q4 = 1 in range, contiguous non-zero jump; per car-park type.
-        kind = inputs.type_by_guid.get(guid, "unknown")
         bucket = q4_by_type.setdefault(kind, {"magnitudes": [], "n_out_of_range": 0, "series": []})
         bucket["series"].append(guid)
         q4 = q4_anomaly_series(
@@ -263,50 +361,57 @@ def compute_group(
                 if q4_value >= 1.0 and mag > 0.0:
                     bucket["magnitudes"].append(mag)
 
-    q2_threshold_min = _q2_episode_threshold(q2_runs_by_guid)
-    q2_episodes = (
-        []
-        if q2_threshold_min is None
-        else [
-            m / 60.0
-            for runs in q2_runs_by_guid.values()
-            for m in runs
-            if m > q2_threshold_min
-        ]
-    )
+    q2_value: dict[str, Any] = {}
+    for kind in sorted(set(Q4_TYPES) | set(q2_series_by_type)):
+        guids = q2_series_by_type.get(kind, [])
+        q2_value[kind] = q2_type_levels(
+            kind, {g: q2_runs_by_guid[g] for g in guids if g in q2_runs_by_guid},
+            n_series=len(guids),
+        )
     value: dict[str, Any] = {
         "q1": episode_levels(q1_episodes, DESIGN_LEVELS["q1"], _UNITS["q1"]),
-        "q2": {
-            **episode_levels(q2_episodes, DESIGN_LEVELS["q2"], _UNITS["q2"]),
-            "episode_threshold_hours": (
-                None if q2_threshold_min is None else q2_threshold_min / 60.0
+        "q2": q2_value,
+        "q3": {
+            **episode_levels(
+                [min(a, Q3_CAP_MINUTES) for a in q3_episode_ages],
+                DESIGN_LEVELS["q3"], _UNITS["q3"],
             ),
-            "n_active_runs": sum(1 for r in q2_runs_by_guid.values() for m in r if m > 0.0),
+            "cap_minutes": Q3_CAP_MINUTES,
+            "n_episodes_capped": sum(1 for a in q3_episode_ages if a > Q3_CAP_MINUTES),
         },
-        "q3": episode_levels(q3_episode_ages, DESIGN_LEVELS["q3"], _UNITS["q3"]),
         "q4": {},
     }
     for kind in sorted(q4_by_type):
         bucket = q4_by_type[kind]
         mags: list[float] = bucket["magnitudes"]
+        k_by_series = {g: modal_capacity(steps_by_guid[g]) for g in bucket["series"]}
+        small_k = sorted(
+            g for g, k in k_by_series.items() if k is not None and k <= Q4_OUT_OF_RANGE_MAX_K
+        )
         entry: dict[str, Any] = {
             "n_episodes": len(mags),
             "n_out_of_range": bucket["n_out_of_range"],
             "n_series": len(bucket["series"]),
+            # D-035 6: every series with K <= 4 gets out-of-range injections only.
+            "series_out_of_range_only": small_k,
+            "k_rule": _K_RULE,
         }
         if len(mags) >= MIN_EPISODES:
             entry |= {
                 "source": "empirical", "unit": "abs_dF_over_K",
-                "levels": percentile_levels(mags), "levels_by_series": None,
+                "levels": percentile_levels(mags),
+                "levels_by_series": (
+                    {g: q4_design_levels(k_by_series[g] or 0) for g in small_k}
+                    if small_k else None
+                ),
             }
         else:
-            by_series: dict[str, Any] = {}
-            for guid in bucket["series"]:
-                k = modal_capacity(steps_by_guid[guid])
-                by_series[guid] = None if k is None else q4_design_levels(k)
             entry |= {
                 "source": "design", "unit": "slots", "levels": None,
-                "levels_by_series": by_series, "k_rule": _K_RULE,
+                "levels_by_series": {
+                    g: None if k is None else q4_design_levels(k)
+                    for g, k in k_by_series.items()
+                },
             }
         value["q4"][kind] = entry
 
@@ -319,16 +424,25 @@ def compute_group(
             "development period, from the real detectors only (D-031 5, D-032 H-5). q1: maximal "
             f"runs of empty grid steps, length in steps capped at {q1_cap} (the q1 window). q2: "
             "maximal unchanged runs in the series' activity window (holidays excluded) longer "
-            "than the p99 of the active runs of the healthy series, in hours. q3: maximal runs "
+            "than the p99 of the active runs of the healthy series of the same car-park type, in "
+            f"hours capped at {Q2_CAP_HOURS:g} h; PMR series always take the design levels (q2 "
+            "not identifiable), and empirical levels must be strictly increasing after the cap "
+            "(else design) (D-035 2). q3: maximal runs "
             "of steps whose publication in force at the emission instant s + "
             f"{int(inputs.emission_offset.total_seconds())} s is older than "
-            f"{Q3_EPISODE_MIN_AGE_MIN:g} min, maximum age in minutes (q3 is never 0 at emission: "
+            f"{Q3_EPISODE_MIN_AGE_MIN:g} min, maximum age in minutes capped at "
+            f"{Q3_CAP_MINUTES:g} min (D-035 3); a hole of two steps or more also gives such an "
+            "age, so a q3 episode may be an absence (q1) (q3 is never 0 at emission: "
             "about 0.023 from the normal latency). q4, per car-park type: in-range steps with "
             "q4 = 1 (raw score >= max_score of maximo_q4 in the same run), contiguous jump and "
             "dF != 0, magnitude |dF|/K; out-of-range steps are counted apart. With at least "
             f"{MIN_EPISODES} episodes the levels are empirical; with fewer, design levels (q1 1, "
             "3, 6, 12 steps; q2 1, 2, 4, 6 h; q3 10, 20, 30, 60 min; q4 1, 2, ceil(K/2), K slots "
-            "per series with K the modal capacity). The map s -> q is obtained in the "
+            "per series with K the modal capacity). Every series with K <= 4 gets only "
+            "out-of-range q4 injections at 1, 2, 3 and 4 slots above K or below 0 (D-035 1, 6). "
+            "The episode thresholds of q2 and of q4 = 1 are p99 of the same population, so about "
+            "1 % of the runs or steps are episodes by construction: reaching 20 episodes is not "
+            "evidence of faults. The map s -> q is obtained in the "
             "degradation benchmark by running the detectors on the perturbed input (spec §5)."
         ),
         "components": {

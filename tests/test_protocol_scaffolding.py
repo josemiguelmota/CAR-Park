@@ -147,8 +147,11 @@ def test_niveles_benchmark_returns_percentile_dict() -> None:
     steps = _synthetic_series(base, n_steps=288)
     observations, inputs = level_inputs({"g": steps})
     payload = niveles_benchmark.compute_group({"g": steps}, observations, inputs)
-    for q in ("q1", "q2", "q3"):
+    for q in ("q1", "q3"):
         assert payload["value"][q]["source"] in {"empirical", "design"}
         assert set(payload["value"][q]["levels"]) == {"mild", "median", "high", "extreme"}
     for kind in ("underground", "street", "pmr"):
         assert payload["value"]["q4"][kind]["source"] in {"empirical", "design"}
+        q2 = payload["value"]["q2"][kind]
+        assert q2["source"] in {"empirical", "design"}
+        assert set(q2["levels"]) == {"mild", "median", "high", "extreme"}
