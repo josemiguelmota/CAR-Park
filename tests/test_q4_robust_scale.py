@@ -176,3 +176,31 @@ def test_series_equals_detector_on_prefixes_with_hourly_bucket() -> None:
         for i in range(len(steps))
     ]
     assert series == each
+
+
+# --------------------------------------------------------------------------------------
+# Injectable magnitude |dF|/K of the benchmark levels (D-032 3)
+# --------------------------------------------------------------------------------------
+def test_jump_magnitudes_follow_the_q4_admissibility() -> None:
+    """|F_t - F_{t-1}| / K_t where q4 has a jump; None at holes, out of range, non-contiguous."""
+    t0 = _DAY0
+    hole = _gs(t0 + 3 * GRID_STEP, 0)
+    hole = GridStep(
+        grid_utc=hole.grid_utc, last_modified=None, fetched_utc=None, total=None, free=None,
+        y=None, inferred=False, out_of_range=False, is_empty=True, n_obs=0,
+    )
+    steps = [
+        _gs(t0, 50),
+        _gs(t0 + GRID_STEP, 47),  # |dF|/K = 3/100
+        _gs(t0 + 2 * GRID_STEP, 48, total=80),  # K changes: |dF| / K_t = 1/80
+        hole,
+        _gs(t0 + 4 * GRID_STEP, 40),  # after a hole: None
+        _gs(t0 + 5 * GRID_STEP, -2),  # out of range: None
+        _gs(t0 + 6 * GRID_STEP, 41),  # recovery after F<0: None
+        _gs(t0 + 8 * GRID_STEP, 45),  # not contiguous (a missing grid step): None
+    ]
+    mags = detectors.q4_jump_magnitudes(steps)
+    assert mags == [None, pytest.approx(0.03), pytest.approx(1 / 80), None, None, None, None, None]
+    # Exactly the steps where q4 has a current jump.
+    contexts = detectors._q4_scan(steps, all_steps=True)
+    assert [m is not None for m in mags] == [c.jump is not None for c in contexts]

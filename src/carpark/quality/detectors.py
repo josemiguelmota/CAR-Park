@@ -23,9 +23,11 @@ from __future__ import annotations
 
 import statistics
 import warnings
+from bisect import bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 from zoneinfo import ZoneInfo
 
 from carpark.data.calendar import CalendarEntry
@@ -42,8 +44,11 @@ __all__ = [
     "QualityVector",
     "compute_quality",
     "q1_absence",
+    "q1_absence_series",
     "q2_frozen",
+    "q2_frozen_series",
     "q3_delay",
+    "q3_delay_series",
     "q4_anomaly",
     "q4_anomaly_series",
     "q4_jump_magnitudes",
@@ -201,10 +206,27 @@ def q1_absence(steps: list[GridStep], *, window_min: int) -> float:
     """
     if not steps:
         return 0.0
-    n = max(1, window_min // int(GRID_STEP.total_seconds() // 60))
+    n = _q1_window_steps(window_min)
     window = steps[-n:]
     empties = sum(1 for s in window if s.is_empty)
     return empties / len(window)
+
+
+def _q1_window_steps(window_min: int) -> int:
+    return max(1, window_min // int(GRID_STEP.total_seconds() // 60))
+
+
+def q1_absence_series(steps: list[GridStep], *, window_min: int) -> list[float]:
+    """``q1_absence`` at every step of ``steps``, each on its own grid prefix, in one pass."""
+    n = _q1_window_steps(window_min)
+    out: list[float] = []
+    empties = 0
+    for i, step in enumerate(steps):
+        empties += step.is_empty
+        if i >= n:
+            empties -= steps[i - n].is_empty
+        out.append(empties / min(i + 1, n))
+    return out
 
 
 # --------------------------------------------------------------------------------------
@@ -238,6 +260,39 @@ def q2_frozen(
     return min(minutes / (_Q2_MAX_HOURS * 60.0), 1.0)
 
 
+def q2_frozen_series(
+    steps: list[GridStep],
+    *,
+    activity_hours: tuple[int, int],
+    holidays: frozenset[date] = frozenset(),
+) -> list[float]:
+    """``q2_frozen`` at every step of ``steps``, each on its own grid prefix, in one pass.
+
+    Same rule as the detector: the run of consecutive filled steps with the current ``free``
+    includes the current step, is ended only by a change or a hole, and accumulates only its
+    active steps; q2 is 0 at an inactive or empty current step.
+    """
+    out: list[float] = []
+    step_min = GRID_STEP.total_seconds() / 60.0
+    minutes = 0.0
+    prev: GridStep | None = None
+    for step in steps:
+        if step.is_empty or step.free is None:
+            out.append(0.0)
+            minutes = 0.0
+            prev = step
+            continue
+        active = _is_active(step.grid_utc, activity_hours, holidays)
+        continues = prev is not None and not prev.is_empty and prev.free == step.free
+        if not continues:
+            minutes = 0.0
+        if active:
+            minutes += step_min
+        out.append(min(minutes / (_Q2_MAX_HOURS * 60.0), 1.0) if active else 0.0)
+        prev = step
+    return out
+
+
 # --------------------------------------------------------------------------------------
 # q3: update delay
 # --------------------------------------------------------------------------------------
@@ -260,6 +315,30 @@ def q3_delay(steps: list[GridStep], now: datetime) -> float:
 def _q3_from_lm(now: datetime, last_modified: datetime) -> float:
     age_min = (now.astimezone(last_modified.tzinfo) - last_modified).total_seconds() / 60.0
     return min(max(age_min, 0.0) / _Q3_MAX_MIN, 1.0)
+
+
+def q3_delay_series(
+    observations: Sequence[Observation], instants: Sequence[datetime]
+) -> list[float]:
+    """q3 of the publication in force at each instant (spec q3; D-022, D-025, D-032 table).
+
+    ``observations`` is one section's :meth:`carpark.data.CausalReader.observations` at a cutoff
+    no earlier than the last instant (publication order: increasing ``fetched_utc``). At each
+    instant ``t`` the publication in force is the last one with ``fetched_utc <= t`` and
+    ``last_modified <= t`` -- what ``reader.latest(sec, t)`` returns -- and q3 is computed from its
+    ``last_modified`` exactly as :func:`compute_quality` does with ``published``; 1 if there is
+    none. Used by the protocol to evaluate q3 at the emission instants (D-030).
+    """
+    fetched = [o.fetched_utc for o in observations]
+    if any(b < a for a, b in pairwise(fetched)):
+        raise ValueError("observations must be in publication order (increasing fetched_utc)")
+    out: list[float] = []
+    for t in instants:
+        j = bisect_right(fetched, t) - 1
+        while j >= 0 and observations[j].last_modified > t:
+            j -= 1
+        out.append(1.0 if j < 0 else _q3_from_lm(t, observations[j].last_modified))
+    return out
 
 
 # --------------------------------------------------------------------------------------
