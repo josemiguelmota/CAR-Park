@@ -10,6 +10,10 @@ Results are written to ``results/perf/foundation.json`` together with a D-023 ``
 The script is tolerant: if a model is not installed, requires a GPU, or OOMs, the row is kept
 with ``ok=False`` and the error message, and the run goes on.
 
+``--reestimate`` (D-035 5) recomputes only the derived ``replay_estimates`` from the rows already
+in ``foundation.json`` (no model call, no database read) and writes a new manifest that keeps the
+measurement's manifest under ``measurement_manifest``.
+
 The bench is read-only on the database (through :class:`carpark.data.CausalReader`), respects the
 embargo (``t <= today``), and never trains or fine-tunes. Context length is capped at the number
 of 5-min steps available in the development window (currently ~1 day of data).
@@ -18,6 +22,7 @@ of 5-min steps available in the development window (currently ~1 day of data).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import multiprocessing as mp
 import os
@@ -39,6 +44,15 @@ HORIZON_STEPS = 12  # 60 minutes at 5-min grid
 MAX_CONTEXT_STEPS = 2048  # cap; takes whatever is available otherwise
 SEED = 20261207
 REPEATS = 3
+
+# Replay extrapolation (D-033, D-035 5). N_SERIES_EXTRAPOLATION = 23, every published series, not
+# the main-analysis subset: the bench measured all 23, the series excluded from the main analysis
+# are still reported apart, and the subset is fixed by rule only on the 19-dic pass. The result is
+# a conservative upper bound; ``replay_dev_minutes_per_series`` scales it to any other count.
+STEPS_PER_DAY = 288
+N_SERIES_EXTRAPOLATION = 23
+DEV_DAYS = 13  # 2026-12-06 -> 2026-12-18 inclusive (D-033)
+PROTO_A_DAYS = 72  # 2026-12-06 -> 2027-02-15 inclusive
 
 # Variant catalogue. Keep the smallest CPU-friendly variant per family first.
 # fmt: off
@@ -294,17 +308,28 @@ def _rows_from_payload(
     return out
 
 
-def _replay_estimates(rows: list[Row]) -> dict[str, dict[str, float | None]]:
-    """Estimate total replay time per (family, variant), in minutes.
+def _replay_assumptions() -> dict[str, Any]:
+    return {
+        "steps_per_day": STEPS_PER_DAY,
+        "n_series": N_SERIES_EXTRAPOLATION,
+        "dev_days": DEV_DAYS,
+        "proto_a_days": PROTO_A_DAYS,
+        "inferences_per_step": 1,
+        "statistic": "median over series of the per-series median latency",
+        "note": (
+            "n_series = 23 (all published series; upper bound for the main-analysis subset); "
+            "replay_dev_minutes_per_series scales to any other number of series"
+        ),
+    }
 
-    Development window = 2026-12-06 -> 2026-12-18 inclusive (13 days, D-033: 6->18 Dec).
+
+def _replay_estimates(rows: list[Row]) -> dict[str, dict[str, float | None]]:
+    """Estimate total replay time per (family, variant), in minutes (:func:`_replay_assumptions`).
+
+    Development window = 2026-12-06 -> 2026-12-18 inclusive (13 days, D-033).
     Protocol A window  = 2026-12-06 -> 2027-02-15 inclusive (72 days).
-    Steps per day per series = 288. 23 series. One inference per step.
+    One inference per step and series; 288 steps per day; 23 series (upper bound).
     """
-    STEPS_PER_DAY = 288
-    N_SERIES = 23
-    DEV_DAYS = 13  # 6->18 Dec (D-033)
-    PROTO_DAYS = 72
     by_key: dict[tuple[str, str], list[float]] = {}
     for r in rows:
         if r.ok and r.ms_median is not None:
@@ -312,15 +337,58 @@ def _replay_estimates(rows: list[Row]) -> dict[str, dict[str, float | None]]:
     out: dict[str, dict[str, float | None]] = {}
     for (fam, var), xs in by_key.items():
         med = statistics.median(xs)
-        total_calls_dev = STEPS_PER_DAY * N_SERIES * DEV_DAYS
-        total_calls_proto = STEPS_PER_DAY * N_SERIES * PROTO_DAYS
+        total_calls_dev = STEPS_PER_DAY * N_SERIES_EXTRAPOLATION * DEV_DAYS
+        total_calls_proto = STEPS_PER_DAY * N_SERIES_EXTRAPOLATION * PROTO_A_DAYS
         key = f"{fam}:{var}"
         out[key] = {
             "ms_median_series": med,
             "replay_dev_minutes": med * total_calls_dev / 1000 / 60,
+            "replay_dev_minutes_per_series": med * STEPS_PER_DAY * DEV_DAYS / 1000 / 60,
             "replay_proto_a_minutes": med * total_calls_proto / 1000 / 60,
         }
     return out
+
+
+def reestimate(out_dir: Path) -> int:
+    """Recompute ``replay_estimates`` from the stored rows; new manifest (D-035 5, D-023).
+
+    No model is called and the database is not read: the rows (latencies) are the measurement,
+    the estimates are a deterministic function of them. The manifest of the measurement is kept
+    under ``measurement_manifest`` (carried forward on repeated re-estimates).
+    """
+    path = out_dir / "foundation.json"
+    if not path.is_file():
+        raise SystemExit(f"--reestimate: no measurement at {path}; run the bench first")
+    raw = path.read_bytes()
+    payload = json.loads(raw)
+    rows = [Row(**r) for r in payload["rows"]]
+    payload["replay_estimates"] = _replay_estimates(rows)
+    payload["replay_assumptions"] = _replay_assumptions()
+    payload["reestimated_from_sha256"] = hashlib.sha256(raw).hexdigest()
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+    manifest_path = out_dir / "manifest.json"
+    previous: dict[str, Any] = (
+        json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {}
+    )
+    measurement = previous.get("measurement_manifest", previous)
+    write_manifest(
+        out_dir,
+        database_path=None,  # not read by the re-estimate; see measurement_manifest
+        until_utc=measurement.get("until_utc", ""),
+        until_source=measurement.get("until_source", "unknown"),
+        seeds=measurement.get("seeds") or {"bench": SEED},
+        provisional_params=["foundation_bench"],
+        accept_provisional=True,
+        extra={
+            "generator": "bench_foundation --reestimate",
+            "provisional": True,
+            "measurement_manifest": measurement,
+            "replay_assumptions": _replay_assumptions(),
+        },
+    )
+    print(f"[bench] re-estimated {path}", flush=True)
+    return 0
 
 
 # ---------------------------------------------------------------------------- CLI
@@ -333,6 +401,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--dry-run", action="store_true", help="validate setup; skip model calls")
     p.add_argument("--timeout-s", type=float, default=900.0)
     p.add_argument("--until", type=str, default=None, help="UTC ISO 8601 cutoff (default: now)")
+    p.add_argument(
+        "--reestimate",
+        action="store_true",
+        help="recompute replay_estimates from the stored rows only (no models, no database)",
+    )
     return p.parse_args(argv)
 
 
@@ -349,6 +422,8 @@ def main(argv: list[str] | None = None) -> int:
         HORIZON_STEPS * int(GRID_STEP.total_seconds()) // 60, source="HORIZON_STEPS"
     )
     args = _parse_args(argv)
+    if args.reestimate:
+        return reestimate(Path(args.out))
     until, until_source = _resolve_until(args.until)
 
     today_utc = datetime.now(UTC)
@@ -391,6 +466,7 @@ def main(argv: list[str] | None = None) -> int:
         "dry_run": args.dry_run,
         "rows": [asdict(r) for r in all_rows],
         "replay_estimates": _replay_estimates(all_rows),
+        "replay_assumptions": _replay_assumptions(),
     }
     (out_dir / "foundation.json").write_text(
         json.dumps(payload_out, indent=2, sort_keys=True) + "\n", encoding="utf-8"
