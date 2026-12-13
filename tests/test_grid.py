@@ -201,6 +201,9 @@ def _write_mini_db(path: Path, section: str) -> None:
         CREATE TABLE sections (guid TEXT PRIMARY KEY, parking_guid TEXT, name TEXT,
             latitude REAL, longitude REAL, monitoring_type TEXT, placement_type TEXT,
             type TEXT, first_seen_utc TEXT, last_seen_utc TEXT);
+        CREATE TABLE fetch_log (fetched_utc TEXT, ok INTEGER, changed INTEGER, message TEXT,
+            http_status INTEGER, latency_ms REAL, etag TEXT, last_modified TEXT, bytes INTEGER,
+            listing_status INTEGER, listing_latency_ms REAL);
         """
     )
     con.execute(
@@ -223,6 +226,12 @@ def _write_mini_db(path: Path, section: str) -> None:
             "inferred) VALUES (?, ?, ?, ?, 1, 0)",
             (lm.isoformat(), format_datetime(lm, usegmt=True), snap, f"sha{snap}"),
         )
+    # Collector polls (every capture attempt is a fetch_log row; the data cut follows them).
+    for minute in range(13):
+        con.execute(
+            "INSERT INTO fetch_log (fetched_utc, ok, http_status) VALUES (?, 1, 200)",
+            ((base + timedelta(minutes=minute)).isoformat(),),
+        )
     con.commit()
     con.close()
 
@@ -232,8 +241,9 @@ def test_build_all_series_end_to_end(tmp_path: Path) -> None:
     db = tmp_path / "jerez_parking.sqlite"
     _write_mini_db(db, _SECTION)
     out = tmp_path / "series"
-    # until at the last observation's instant: the grid ends at its bin (no trailing holes here).
-    until = datetime(2026, 12, 6, 9, 10, 6, tzinfo=UTC)
+    # Last poll 09:12:06, after the last observation's step is due (09:10 + emission offset): the
+    # grid ends at its bin (no trailing holes here, D-032 8).
+    until = datetime(2026, 12, 6, 9, 12, 30, tzinfo=UTC)
     summaries = build_all_series(db, out, until=until)
 
     assert len(summaries) == 1

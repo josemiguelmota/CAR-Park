@@ -50,6 +50,9 @@ def _build(path: Path, instants: list[tuple[int, datetime]]) -> None:
             n_items_other INTEGER, PRIMARY KEY (snapshot_id, section_guid));
         CREATE TABLE sections (guid TEXT PRIMARY KEY, name TEXT, type TEXT, placement_type TEXT,
             monitoring_type TEXT);
+        CREATE TABLE fetch_log (fetched_utc TEXT, ok INTEGER, changed INTEGER, message TEXT,
+            http_status INTEGER, latency_ms REAL, etag TEXT, last_modified TEXT, bytes INTEGER,
+            listing_status INTEGER, listing_latency_ms REAL);
         """
     )
     con.execute("INSERT INTO sections (guid, name) VALUES (?, 'A')", (_SECTION,))
@@ -60,6 +63,10 @@ def _build(path: Path, instants: list[tuple[int, datetime]]) -> None:
             "INSERT INTO publications (fetched_utc, last_modified, snapshot_id, sha256, is_new, "
             "inferred) VALUES (?, ?, ?, ?, 1, 0)",
             ((lm + timedelta(seconds=1)).isoformat(), _rfc(lm), sid, f"sha{sid}"),
+        )
+        con.execute(  # the capture attempt that brought it (the data cut follows them)
+            "INSERT INTO fetch_log (fetched_utc, ok, http_status) VALUES (?, 1, 200)",
+            ((lm + timedelta(seconds=1)).isoformat(),),
         )
         con.execute(
             "INSERT INTO section_obs (snapshot_id, section_guid, total, free, state, n_items, "

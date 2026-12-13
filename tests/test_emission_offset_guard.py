@@ -1,7 +1,9 @@
 """Guard test: replay and live take the emission instant from the D-030 accessor only.
 
 Static analysis (ast, same style as the D-015 guard in ``test_no_direct_db_access.py``) of every
-module under ``src/carpark/eval`` and ``src/carpark/live``. It fails if a module:
+module under ``src/carpark/eval``, ``src/carpark/live`` and ``src/carpark/protocol``, plus
+``carpark/data/cut.py`` and ``scripts/run_protocol.py`` (the cut's last step, D-032 8). It fails
+if a module:
 
 * contains a numeric literal equal to the configured offset expressed in seconds, minutes or
   milliseconds (e.g. ``90``, ``1.5``, ``90000`` for the provisional 90 s), or the provisional
@@ -25,6 +27,12 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 _GUARDED_DIRS = (
     _REPO_ROOT / "src" / "carpark" / "eval",
     _REPO_ROOT / "src" / "carpark" / "live",
+    _REPO_ROOT / "src" / "carpark" / "protocol",  # D-032 8: the cut's last step uses the accessor
+)
+# Single files outside those directories that must also take the offset from the accessor.
+_GUARDED_FILES = (
+    _REPO_ROOT / "src" / "carpark" / "data" / "cut.py",
+    _REPO_ROOT / "scripts" / "run_protocol.py",
 )
 _ACCESSOR_MODULE = "carpark.data.periods"
 _ACCESSOR_NAMES = {"emission_offset", "emission_instant", "emission_schedule"}
@@ -69,7 +77,7 @@ def _violations(source: str, forbidden: set[float]) -> list[str]:
 
 
 def _guarded_modules() -> list[Path]:
-    return sorted(p for d in _GUARDED_DIRS for p in d.rglob("*.py"))
+    return sorted([*(p for d in _GUARDED_DIRS for p in d.rglob("*.py")), *_GUARDED_FILES])
 
 
 def test_no_hardcoded_emission_offset_in_eval_or_live() -> None:

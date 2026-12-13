@@ -23,7 +23,7 @@ from types import ModuleType
 import pytest
 
 from carpark.data import CausalReader
-from carpark.data.periods import load_periods
+from carpark.data.periods import emission_offset, load_periods
 from carpark.protocol._loader import load_series_bundle, resolve_data_cut
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -159,8 +159,10 @@ def test_bundle_has_no_step_after_the_last_datum(tmp_path: Path) -> None:
         ceiling=_DEV_END,
     )
     steps = bundle.steps_by_guid[_SECTION]
-    assert steps[-1].grid_utc <= bundle.until
-    assert len(steps) == _N_DAYS * 288
+    # D-032 8: the last publication is fetched 2 s after its step starts, before the step is due
+    # (step + emission offset), so it is not materialised; no empty step is left at the end.
+    assert steps[-1].grid_utc + emission_offset() <= bundle.until
+    assert len(steps) == _N_DAYS * 288 - 1
     assert not any(s.is_empty for s in steps)  # ~11 days of future empty steps are gone
 
 
@@ -189,16 +191,19 @@ def _run(db: Path, out: Path, until: datetime | None) -> dict[str, object]:
 
 
 def test_run_protocol_aggregates_ignore_the_empty_future(tmp_path: Path) -> None:
-    """Same aggregates whether the requested cut is the last datum or development_end."""
+    """Same aggregates whether the requested cut is the last datum or later (within the 10 min
+    accepted collector silence, D-032 11): steps after the last attempt are never materialised."""
     db = tmp_path / "db.sqlite"
     _build_db(db)
-    at_end = _run(db, tmp_path / "end", None)  # periods.yaml:development_end
+    later = _last_pub() + timedelta(minutes=9)
+    at_end = _run(db, tmp_path / "end", later)
     at_data = _run(db, tmp_path / "data", _last_pub())
     for group in ("maximo_q4", "niveles_benchmark", "horario_actividad", "n_min"):
         assert at_end[group] == at_data[group], group  # type: ignore[index]
 
     niveles = at_end["niveles_benchmark"]
-    assert niveles["components"]["q1"]["n_values"] == _N_DAYS * 288  # type: ignore[index]
+    # The last step is not due at the cut (D-032 8).
+    assert niveles["components"]["q1"]["n_values"] == _N_DAYS * 288 - 1  # type: ignore[index]
     # No step after the last datum: q1 and q3 do not saturate at the end of the data.
     assert niveles["value"]["q1"]["extreme"] == 0.0  # type: ignore[index]
     assert niveles["value"]["q3"]["extreme"] < 1.0  # type: ignore[index]
@@ -206,7 +211,7 @@ def test_run_protocol_aggregates_ignore_the_empty_future(tmp_path: Path) -> None
     index = at_end["_index"]
     assert index["until_utc"] == _last_pub().isoformat()  # type: ignore[index]
     assert index["until_source"].startswith("fetch_log")  # type: ignore[index]
-    assert index["requested_until_utc"] == _DEV_END.isoformat()  # type: ignore[index]
+    assert index["requested_until_utc"] == later.isoformat()  # type: ignore[index]
     assert index["last_fetch_utc"] == _last_pub().isoformat()  # type: ignore[index]
     assert index["last_observation_last_modified_utc"] == (  # type: ignore[index]
         _last_pub() - timedelta(seconds=2)
@@ -220,10 +225,20 @@ def test_run_protocol_uses_the_q4_maximum_of_the_same_run(tmp_path: Path) -> Non
     """D-032 H-4: niveles_benchmark records the maximum maximo_q4 produced in this run."""
     db = tmp_path / "db.sqlite"
     _build_db(db)
-    out = _run(db, tmp_path / "out", None)
+    out = _run(db, tmp_path / "out", _last_pub())
     maximo = out["maximo_q4"]["value"]  # type: ignore[index]
     assert maximo is not None
     assert out["niveles_benchmark"]["components"]["q4_max_score"] == maximo  # type: ignore[index]
+
+
+def test_run_protocol_rejects_development_end_after_a_silent_collector(tmp_path: Path) -> None:
+    """D-032 11: the data end on day 5 but development_end is later: the collector was silent for
+    more than 10 min before the requested cut, so the run fails instead of cutting early."""
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    with pytest.raises(SystemExit) as exc:
+        _run(db, tmp_path / "out", None)  # periods.yaml:development_end
+    assert exc.value.code == 2
 
 
 def test_run_protocol_rejects_a_cut_after_development_end(tmp_path: Path) -> None:

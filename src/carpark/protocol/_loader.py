@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from carpark.data.cut import DataCut, resolve_data_cut
 from carpark.data.grid import GridStep, build_series_steps
 from carpark.data.reader import CausalReader, Observation, SectionMetadata
 
@@ -24,77 +25,6 @@ __all__ = [
     "resolve_data_cut",
     "write_group_output",
 ]
-
-
-@dataclass(frozen=True)
-class DataCut:
-    """The protocol cutoff: the last datum available, never past ``development_end`` (D-032 H-1).
-
-    ``until_utc`` is the ``fetched_utc`` of the last ``fetch_log`` attempt (successful or not)
-    available at ``requested_utc`` (D-022 availability); steps after it are never materialised,
-    because the data does not exist yet (they are neither q1 absences nor q3 staleness).
-    """
-
-    until_utc: datetime
-    until_source: str
-    requested_utc: datetime
-    requested_source: str
-    ceiling_utc: datetime
-    last_fetch_utc: datetime
-    last_ok_fetch_utc: datetime | None
-
-    @property
-    def until(self) -> datetime:
-        """Alias of ``until_utc``."""
-        return self.until_utc
-
-    def as_manifest(self) -> dict[str, str | None]:
-        """JSON-ready record of the cut for the manifest and ``_index.json``."""
-        return {
-            "until_utc": self.until_utc.isoformat(),
-            "until_source": self.until_source,
-            "requested_until_utc": self.requested_utc.isoformat(),
-            "requested_until_source": self.requested_source,
-            "development_end_utc": self.ceiling_utc.isoformat(),
-            "last_fetch_utc": self.last_fetch_utc.isoformat(),
-            "last_ok_fetch_utc": (
-                self.last_ok_fetch_utc.isoformat() if self.last_ok_fetch_utc else None
-            ),
-        }
-
-
-def resolve_data_cut(
-    reader: CausalReader, requested: datetime, requested_source: str, *, ceiling: datetime
-) -> DataCut:
-    """Cut at the last ``fetch_log`` attempt available at ``requested`` (D-032 H-1, D-033).
-
-    Raises ``ValueError`` if ``requested`` is after ``ceiling`` (the development period end: the
-    protocol uses development data only) or if no capture attempt is available at ``requested``.
-    """
-    if requested > ceiling:
-        raise ValueError(
-            f"protocol cutoff {requested.isoformat()} is after development_end "
-            f"{ceiling.isoformat()} (D-033): the protocol uses development data only"
-        )
-    attempts = reader.fetch_log(requested)
-    if not attempts:
-        raise ValueError(f"no fetch_log attempt available at {requested.isoformat()}")
-    last = attempts[-1].fetched_utc
-    ok = [a.fetched_utc for a in attempts if a.ok]
-    until = min(requested, last)
-    source = (
-        f"fetch_log:last_fetched_utc<={requested_source}" if until < requested
-        else requested_source
-    )
-    return DataCut(
-        until_utc=until,
-        until_source=source,
-        requested_utc=requested,
-        requested_source=requested_source,
-        ceiling_utc=ceiling,
-        last_fetch_utc=last,
-        last_ok_fetch_utc=ok[-1] if ok else None,
-    )
 
 
 @dataclass(frozen=True)
@@ -128,8 +58,9 @@ def load_series_bundle(
 ) -> SeriesBundle:
     """Build every section's 5-minute grid up to the data cut through the causal reader (D-015).
 
-    The cut is :func:`resolve_data_cut` (D-032 H-1): the grid ends at the last capture attempt
-    available at ``requested``, never after ``ceiling`` (``development_end``).
+    The cut is :func:`carpark.data.cut.resolve_data_cut` (D-032 H-1): the data end at the last
+    capture attempt available at ``requested``, never after ``ceiling`` (``development_end``), and
+    the grid ends at the last step already due at the cut (``cut.last_step_utc``, D-032 8).
     """
     steps_by_guid: dict[str, list[GridStep]] = {}
     observations_by_guid: dict[str, list[Observation]] = {}
@@ -141,7 +72,7 @@ def load_series_bundle(
         for guid in reader.section_guids():
             observations = reader.observations(guid, until)
             observations_by_guid[guid] = observations
-            steps_by_guid[guid] = build_series_steps(observations, until=until)
+            steps_by_guid[guid] = build_series_steps(observations, last_step=cut.last_step_utc)
     return SeriesBundle(
         cut=cut,
         steps_by_guid=steps_by_guid,

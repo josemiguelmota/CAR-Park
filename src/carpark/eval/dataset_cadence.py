@@ -18,6 +18,8 @@ from datetime import datetime
 from itertools import pairwise
 from pathlib import Path
 
+from carpark.data.cut import resolve_data_cut
+from carpark.data.grid import floor_to_step
 from carpark.data.periods import resolve_until
 from carpark.data.reader import CausalReader, PublicationRecord, SnapshotRecord
 from carpark.eval.manifest import write_manifest
@@ -92,13 +94,26 @@ def compute_cadence(
 def build_cadence(
     db_path: Path, *, until: datetime, final_eval: bool = False, until_source: str = "cli"
 ) -> dict[str, object]:
-    """Read records through the causal reader and compute the cadence figures (D-015)."""
+    """Read records through the causal reader and compute the cadence figures (D-015).
+
+    Uses the same data cut as the protocol and ``make series`` (D-032 11): the last capture attempt
+    available at ``until`` (the requested cut is the ceiling), and only records whose grid step is
+    already due at the cut (``last_modified`` floored to a step ``<= cut.last_step_utc``, D-032 8).
+    """
     with CausalReader(db_path, final_eval=final_eval) as reader:
-        pubs = reader.publication_records(until)
-        snaps = reader.snapshot_records(until)
+        cut = resolve_data_cut(reader, until, until_source, ceiling=until)
+        pubs = [
+            p for p in reader.publication_records(cut.until_utc)
+            if floor_to_step(p.last_modified) <= cut.last_step_utc
+        ]
+        snaps = [
+            s for s in reader.snapshot_records(cut.until_utc)
+            if floor_to_step(s.last_modified) <= cut.last_step_utc
+        ]
     result = compute_cadence(pubs, snaps)
-    result["until_utc"] = until.isoformat()
-    result["until_source"] = until_source
+    result["until_utc"] = cut.until_utc.isoformat()
+    result["until_source"] = cut.until_source
+    result["data_cut"] = cut.as_manifest()
     result["final_eval"] = final_eval
     return result
 
@@ -140,9 +155,10 @@ def main(argv: list[str] | None = None) -> None:
     write_manifest(
         args.out.parent,
         database_path=args.db,
-        until_utc=until.isoformat(),
-        until_source=until_source,
-        extra={"generator": "dataset_cadence", "final_eval": args.final_eval},
+        until_utc=str(result["until_utc"]),
+        until_source=str(result["until_source"]),
+        extra={"generator": "dataset_cadence", "final_eval": args.final_eval,
+               "data_cut": result["data_cut"]},
     )
     print(f"Wrote cadence figures to {args.out}")
 

@@ -20,6 +20,7 @@ from typing import cast
 
 import pandas as pd
 
+from carpark.data.cut import resolve_data_cut
 from carpark.data.grid import GRID_STEP, GridStep, build_series_steps
 from carpark.data.periods import resolve_until
 from carpark.data.reader import CausalReader
@@ -90,13 +91,23 @@ def build_all_series(
     final_eval: bool = False,
     until_source: str = "cli",
 ) -> list[dict[str, object]]:
-    """Build and write every section's 5-minute series; return the per-section summaries."""
+    """Build and write every section's 5-minute series; return the per-section summaries.
+
+    ``until`` is the requested cut; the data cut is :func:`carpark.data.cut.resolve_data_cut` with
+    ``until`` as ceiling, so the default run (``development_end``) uses exactly the protocol's cut
+    and last step (D-032 1, 8, 11).
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     summaries: list[dict[str, object]] = []
     with CausalReader(db_path, final_eval=final_eval) as reader:
-        metadata = reader.section_metadata(until)
+        # Same cut as the protocol (D-032 11): the last capture attempt available at ``until``
+        # and only the steps already due at it (D-032 8). The requested boundary is the ceiling.
+        cut = resolve_data_cut(reader, until, until_source, ceiling=until)
+        metadata = reader.section_metadata(cut.until_utc)
         for guid in reader.section_guids():  # sorted and deterministic
-            steps = build_series_steps(reader.observations(guid, until), until=until)
+            steps = build_series_steps(
+                reader.observations(guid, cut.until_utc), last_step=cut.last_step_utc
+            )
             steps_to_dataframe(steps).to_parquet(
                 out_dir / f"{guid}.parquet", engine="pyarrow", index=False
             )
@@ -110,8 +121,9 @@ def build_all_series(
             summaries.append(summary)
     index = {
         "built_utc": datetime.now(UTC).isoformat(),
-        "until_utc": until.isoformat(),
-        "until_source": until_source,
+        "until_utc": cut.until_utc.isoformat(),
+        "until_source": cut.until_source,
+        "data_cut": cut.as_manifest(),
         "step_seconds": int(GRID_STEP.total_seconds()),
         "final_eval": final_eval,
         "n_sections": len(summaries),
@@ -123,9 +135,10 @@ def build_all_series(
     write_manifest(
         out_dir,
         database_path=db_path,
-        until_utc=until.isoformat(),
-        until_source=until_source,
-        extra={"generator": "build_series", "final_eval": final_eval},
+        until_utc=cut.until_utc.isoformat(),
+        until_source=cut.until_source,
+        extra={"generator": "build_series", "final_eval": final_eval,
+               "data_cut": cut.as_manifest()},
     )
     return summaries
 

@@ -108,30 +108,42 @@ def build_series_steps(
     *,
     step: timedelta = GRID_STEP,
     until: datetime | None = None,
+    last_step: datetime | None = None,
 ) -> list[GridStep]:
     """Resample causal observations onto a continuous 5-minute grid (spec §2).
 
     ``observations`` must already be causally filtered (``last_modified <= t`` and ``fetched_utc <=
     t``, D-022); use :meth:`carpark.data.CausalReader.observations`. The grid spans from the first
     observed step to ``floor_to_step(until)`` inclusive when ``until`` is given, otherwise to the
-    last observed step. Extending to ``until`` (the query instant t) is what turns the span between
+    last observed step. ``last_step`` (exclusive with ``until``) makes the grid end exactly at that
+    step: later observations are left out and the span up to it is filled with holes; the protocol
+    cut uses it so that only steps already due at the cut are materialised (D-032 8,
+    :func:`carpark.data.cut.last_step_for_cut`). Extending to ``until`` (the query instant t) is
+    what turns the span between
     the last observation and t into real holes (``empty=True``) rather than the end of the series,
     so q1 can measure absence in the last hour up to t (not "end of data"). A step is keyed by the
     observation instant ``floor_to_step(last_modified)``; within a step the observation that was
     published last (greatest ``fetched_utc``) wins, so an A->B->A revert within one step reads A
     (D-022); missing steps are holes.
     """
-    if not observations:
-        return []
-
+    if until is not None and last_step is not None:
+        raise ValueError("pass either until or last_step, not both")
+    end_step = floor_to_step(last_step, step) if last_step is not None else None
     bins: dict[datetime, list[Observation]] = defaultdict(list)
     for obs in observations:
-        bins[floor_to_step(obs.last_modified, step)].append(obs)
+        key = floor_to_step(obs.last_modified, step)
+        if end_step is not None and key > end_step:
+            continue  # not yet due at the cut (D-032 8)
+        bins[key].append(obs)
+    if not bins:
+        return []
 
     start = min(bins)
     end = max(bins)
     if until is not None:
         end = max(end, floor_to_step(until, step))
+    if end_step is not None:
+        end = end_step
     steps: list[GridStep] = []
     grid_utc = start
     while grid_utc <= end:

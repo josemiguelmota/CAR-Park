@@ -18,7 +18,9 @@ from pathlib import Path
 from typing import Any
 
 from carpark.data.calendar import load_calendar
+from carpark.data.cut import check_collector_silence, resolve_data_cut
 from carpark.data.grid import GRID_STEP
+from carpark.data.reader import CausalReader
 from carpark.data.periods import (
     emission_offset,
     load_periods,
@@ -102,6 +104,15 @@ def main(argv: list[str] | None = None) -> None:
         )
     # D-032 H-1: cut at the last capture attempt available (never past development_end), so no
     # future empty steps are materialised.
+    # D-032 11: a collector outage at the end of the period must not be hidden by an earlier cut
+    # (checked before the expensive load).
+    with CausalReader(args.db) as reader:
+        try:
+            check_collector_silence(
+                resolve_data_cut(reader, requested, requested_source, ceiling=development_end)
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
     bundle = load_series_bundle(
         args.db, requested=requested, requested_source=requested_source, ceiling=development_end
     )

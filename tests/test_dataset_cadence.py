@@ -64,9 +64,18 @@ def _write_cadence_db(path: Path) -> None:
             sha256 TEXT UNIQUE, source_file TEXT);
         CREATE TABLE publications (fetched_utc TEXT PRIMARY KEY, last_modified TEXT,
             snapshot_id INTEGER, sha256 TEXT, is_new INTEGER, inferred INTEGER DEFAULT 0);
+        CREATE TABLE fetch_log (fetched_utc TEXT, ok INTEGER, changed INTEGER, message TEXT,
+            http_status INTEGER, latency_ms REAL, etag TEXT, last_modified TEXT, bytes INTEGER,
+            listing_status INTEGER, listing_latency_ms REAL);
         """
     )
     base = datetime(2026, 12, 6, 0, 0, 6, tzinfo=UTC)
+    # Collector polls every minute up to 00:59:06 (the data cut follows the last attempt).
+    for minute in range(60):
+        con.execute(
+            "INSERT INTO fetch_log (fetched_utc, ok, http_status) VALUES (?, 1, 200)",
+            ((base + timedelta(minutes=minute)).isoformat(),),
+        )
     lms = [base, base.replace(minute=5, second=7), base.replace(minute=10, second=6)]
     for i, lm in enumerate(lms, start=1):
         con.execute(
