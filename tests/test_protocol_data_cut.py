@@ -239,6 +239,10 @@ def test_run_protocol_uses_the_q4_maximum_of_the_same_run(tmp_path: Path) -> Non
     # D-032 11 (7e): late steps are counted by script (publications here arrive 2 s after start).
     late = out["pasos_tardios"]["value"]["late_steps"]  # type: ignore[index]
     assert late["n"] == 0 and late["n_filled_steps"] == _N_DAYS * 288 - 1
+    tardios = out["pasos_tardios"]["value"]  # type: ignore[index]
+    assert tardios["late_first_steps"] == {"n": 0, "n_series": 1}
+    assert tardios["equivalence"]["meets_threshold"] is True
+    assert tardios["last_modified_regressions"]["n_publications"] == 0
 
 
 def test_run_protocol_rejects_development_end_after_a_silent_collector(

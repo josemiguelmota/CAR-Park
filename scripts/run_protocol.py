@@ -222,7 +222,8 @@ def main(argv: list[str] | None = None) -> None:
     groups_outputs["pasos_tardios"] = write_group_output(
         out_dir, "pasos_tardios",
         pasos_tardios.compute_group(
-            bundle.steps_by_guid, offset=emission_offset(), provisional=args.provisional,
+            bundle.steps_by_guid, observations_by_guid=bundle.observations_by_guid,
+            offset=emission_offset(), provisional=args.provisional,
             include_guids=include_guids,
         ),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
