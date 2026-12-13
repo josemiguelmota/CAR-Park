@@ -1,16 +1,34 @@
 """Data-quality detectors q1-q6 (spec § "Vector de calidad q").
 
-Each detector maps a section's 5-minute grid series (carpark.data.grid) and the query instant t
-to a value in [0, 1] (0 = no problem, 1 = worst), using only information available at t
-(causality, rule 2). q1-q4 enter the degradation term D; q5 and q6 are reported and used only for
-abstention (spec). The detectors are pure functions on ``GridStep`` lists so they can be tested in
-isolation; the database is never touched here.
+Each detector maps a section's data at the query instant t to a value in [0, 1] (0 = no problem,
+1 = worst), using only information available at t (causality, rule 2; D-022: available means
+``fetched_utc <= t``, and the observation instant is ``last_modified``). q1-q4 enter the
+degradation term D; q5 and q6 are reported and used only for abstention (spec). The detectors are
+pure functions so they can be tested in isolation; the database is never touched here.
+
+What each detector is computed on (D-025 as extended by D-032):
+
+====  ===============================  ==========================================================
+q     computed on                      why
+====  ===============================  ==========================================================
+q1    grid (+ capture log at t)        holes of the series the model sees
+q2    grid                             unchanged runs of the model's series, in activity hours
+q3    publication in force at t        age of the published datum: t - ``last_modified``
+q4    grid                             jump between contiguous, filled, in-range steps
+q5    publication in force at t        snapshot published at t
+q6    publication in force at t        sensor state at the ``snapshot_id`` published at t
+====  ===============================  ==========================================================
+
+"Grid" is the causal 5-minute series (``carpark.data.grid.build_series_steps``); "publication in
+force at t" is ``CausalReader.latest(sec, t)``. Each of q1-q4 has a single implementation here; the
+``*_series`` functions return, in one pass, what the detector gives at every step (used by the
+protocol; no other module re-implements a detector).
 
 Four parameters are left to the protocol (frozen 2026-12-20) and are PROVISIONAL until then:
 
 * q1 absence window (minutes of "last hour");
 * q2 per-series activity hours;
-* q4 anomaly-score cap;
+* q4 anomaly-score cap (and its minimum history in days, D-020);
 * q6 stuck-slot criterion.
 
 They are collected in :class:`QualityConfig`; :func:`compute_quality` refuses to run with the
@@ -18,7 +36,6 @@ PROVISIONAL defaults unless the caller passes ``accept_provisional=True`` (and t
 parameters were provisional and warns once per session), so a call from the protocol makes the
 unfixed values obvious.
 """
-
 from __future__ import annotations
 
 import statistics
@@ -652,11 +669,12 @@ def compute_quality(
 ) -> QualityVector:
     """Compute q1-q6 for a section at ``now`` (spec § "Vector de q").
 
-    Single contract (D-022): q3, q5, q6 and q6_stuck describe the *publication in force at* ``now``
-    -- i.e. :func:`carpark.data.CausalReader.latest(sec, now)`, passed as ``published``. The grid
-    ``steps`` is the series used by the models (q1/q2/q4 read it; q1 needs it extended to
-    ``floor_to_step(now)`` so holes count). In the normal case the current publication and the
-    grid's last filled step coincide and the two paths agree bit-for-bit; in a stale republish --
+    Where each component is computed (D-025, D-032; see the module table): q1, q2 and q4 on the
+    grid ``steps`` (the series the models use; q1 needs it extended to ``floor_to_step(now)`` so
+    holes count); q3, q5, q6 and q6_stuck on the *publication in force at* ``now`` -- i.e.
+    :func:`carpark.data.CausalReader.latest(sec, now)`, passed as ``published`` (D-022). In the
+    normal case the current publication and the grid's last filled step coincide and the two
+    paths agree bit-for-bit; in a stale republish --
     an old ``Last-Modified`` arriving with a fresh ``fetched_utc`` -- they diverge and the
     detector follows ``published``. If ``published`` is ``None`` (callers without a reader) the
     grid's last filled step is used as a fallback, which breaks the single contract under a stale
