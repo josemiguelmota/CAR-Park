@@ -209,6 +209,10 @@ def test_run_protocol_aggregates_ignore_the_empty_future(tmp_path: Path) -> None
     assert niveles["value"]["q3"]["n_episodes"] == 0  # type: ignore[index]
 
     index = at_end["_index"]
+    # D-035 2a: the synthetic street moves at every hour, so its activity window is 0-24 and the
+    # run warns about it.
+    assert index["warnings"]["window_24h"] == [_SECTION]  # type: ignore[index]
+    assert at_end["horario_actividad"]["series_with_window_24h"] == [_SECTION]  # type: ignore[index]
     assert index["until_utc"] == _last_pub().isoformat()  # type: ignore[index]
     assert index["until_source"].startswith("fetch_log")  # type: ignore[index]
     assert index["requested_until_utc"] == later.isoformat()  # type: ignore[index]
@@ -237,14 +241,24 @@ def test_run_protocol_uses_the_q4_maximum_of_the_same_run(tmp_path: Path) -> Non
     assert late["n"] == 0 and late["n_filled_steps"] == _N_DAYS * 288 - 1
 
 
-def test_run_protocol_rejects_development_end_after_a_silent_collector(tmp_path: Path) -> None:
+def test_run_protocol_rejects_development_end_after_a_silent_collector(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     """D-032 11: the data end on day 5 but development_end is later: the collector was silent for
-    more than 10 min before the requested cut, so the run fails instead of cutting early."""
+    more than 10 min before the requested cut, so the run fails instead of cutting early.
+
+    m-3 (D-034 review): the message must not suggest an earlier ``--until`` (that would skip the
+    check); it points to syncing and to the protocol pass with ``--period development_end``."""
     db = tmp_path / "db.sqlite"
     _build_db(db)
     with pytest.raises(SystemExit) as exc:
         _run(db, tmp_path / "out", None)  # periods.yaml:development_end
     assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "collector" in err
+    assert "earlier" not in err
+    assert "--period development_end" in err
+    assert not (tmp_path / "out" / "_index.json").exists()
 
 
 def test_run_protocol_rejects_a_cut_after_development_end(tmp_path: Path) -> None:

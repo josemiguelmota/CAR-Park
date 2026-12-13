@@ -7,6 +7,12 @@ section plus an ``_index.json`` summary. Each row carries the grid-step fields i
 per-sensor counts ``n_items``/``n_items_free``/``n_items_other`` (D-019), as nullable ``Int64``.
 By default the embargoed final week is refused (rule 3); pass ``--final-eval`` for the authorised
 final evaluation.
+
+The cut is :func:`carpark.data.cut.resolve_data_cut` (the last capture attempt available, D-032
+H-1, 8). Unlike ``run_protocol``, this tool does NOT check the collector silence
+(:func:`carpark.data.cut.check_collector_silence`, D-032 11 requires it only for the protocol): a
+collector outage before the requested cut shortens the series without an error; compare
+``last_fetch_utc`` with ``requested_until_utc`` in the manifest.
 """
 
 from __future__ import annotations

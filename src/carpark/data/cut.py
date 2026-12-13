@@ -123,12 +123,18 @@ def resolve_data_cut(
 
 
 def check_collector_silence(cut: DataCut) -> None:
-    """Raise ``ValueError`` if the last attempt is > 10 min before the requested cut (D-032 11)."""
+    """Raise ``ValueError`` if the last attempt is > 10 min before the requested cut (D-032 11).
+
+    Only ``run_protocol`` calls it. ``make series`` (``build_series``) and ``dataset_cadence`` do
+    not (D-032 11 requires it only for the protocol): they cut at the last attempt available.
+    """
     silence = cut.requested_utc - cut.last_fetch_utc
     if silence > MAX_COLLECTOR_SILENCE:
         raise ValueError(
             f"the last collector attempt ({cut.last_fetch_utc.isoformat()}) is {silence} before "
             f"the requested cut {cut.requested_utc.isoformat()} (more than "
             f"{MAX_COLLECTOR_SILENCE}): a collector outage at the end of the period would be "
-            "hidden (D-032 11); sync the database or request an earlier cut"
+            "hidden (D-032 11). Sync the database and rerun; do not move --until back to pass "
+            "this check: the protocol pass runs with --period development_end and no --until "
+            "(manifest requested_until_source = periods.yaml:development_end)"
         )

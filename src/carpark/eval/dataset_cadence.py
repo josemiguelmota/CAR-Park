@@ -6,6 +6,11 @@ has a reproducible source. The cadence is measured on the minute grid, not to th
 source publishes ~6 s after each 5-minute multiple, so the second jitters within +-2 s.
 
 Run as ``python -m carpark.eval.dataset_cadence --db <sqlite> --out <json>``.
+
+The cut is the same as for ``make series`` (:func:`carpark.data.cut.resolve_data_cut`, D-032 11).
+Like ``make series`` and unlike ``run_protocol``, it does NOT check the collector silence
+(:func:`carpark.data.cut.check_collector_silence`): a collector outage before the requested cut
+is not an error here; compare ``last_fetch_utc`` with ``requested_until_utc`` in the manifest.
 """
 
 from __future__ import annotations
