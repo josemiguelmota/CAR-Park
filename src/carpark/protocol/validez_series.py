@@ -12,8 +12,11 @@ Reports per-series:
     D-026), indexed by ``section_guid`` so the list is stable across source-side renames (the
     verification was of the physical car park, not of the public name string);
   - ``no_change_in_development`` (D-032 10, a rule, not a list): the series' ``free`` takes a
-    single value (or none) over every filled step of the cut development period. For such a
-    series q2 is identically 0 and marked "not identifiable" (no default activity window).
+    single value (or none) inside [0, K] over every filled step of the cut development period;
+    out-of-range values (F<0 or F>K) are not changes (D-035 7, D-027 b). For such a series q2 is
+    identically 0 and marked "not identifiable" (no default activity window);
+  - ``no_data`` (D-035 7): the series has no filled step at all (its own label, so it is
+    reported apart from a series that has data but never changes).
 
 Every pooled / cross-series aggregator of the protocol filters by
 :func:`main_analysis_guids_from_bundle` first.
@@ -31,6 +34,7 @@ from carpark.data.reader import SectionMetadata
 __all__ = [
     "LOS_CISNES_GUID",
     "NO_CHANGE_REASON",
+    "NO_DATA_REASON",
     "PLAZA_ESTACION_GUID",
     "Q2_NOT_IDENTIFIABLE",
     "VERIFIED_SOURCE_FAILURE_GUIDS",
@@ -38,6 +42,7 @@ __all__ = [
     "compute_group",
     "exclusion_reasons",
     "has_no_change",
+    "has_no_data",
     "main_analysis_guids_from_bundle",
 ]
 
@@ -54,6 +59,7 @@ VERIFIED_SOURCE_FAILURE_GUIDS: frozenset[str] = frozenset({
 
 VERIFIED_SOURCE_FAILURE_REASON = "verified_source_failure"  # D-024 + D-026 (by guid)
 NO_CHANGE_REASON = "no_change_in_development"  # D-032 10 (by rule)
+NO_DATA_REASON = "no_data"  # D-035 7: no filled step at all
 # q2 of a no-change series (D-032 10): identically 0, never a default activity window.
 Q2_NOT_IDENTIFIABLE = "0 (not identifiable: F never changes; no default activity window)"
 
@@ -62,24 +68,38 @@ Q2_NOT_IDENTIFIABLE = "0 (not identifiable: F never changes; no default activity
 _CANDIDATE_MIN_LONG_RUNS = 1
 
 
-def has_no_change(steps: list[GridStep]) -> bool:
-    """Whether ``free`` takes at most one value over the filled steps (D-032 10).
+def has_no_data(steps: list[GridStep]) -> bool:
+    """Whether the series has no filled step at all (D-035 7)."""
+    return all(s.is_empty or s.free is None for s in steps)
 
-    Holes are not changes; a change across a hole is a change. A series without any filled step
-    has no change either.
+
+def has_no_change(steps: list[GridStep]) -> bool:
+    """Whether ``free`` takes at most one value inside [0, K] over the filled steps (D-032 10).
+
+    Holes are not changes; a change across a hole is a change. Out-of-range values (F<0 or F>K)
+    are not changes either (D-035 7, D-027 b). A series without any filled step has no change
+    (it is labelled :data:`NO_DATA_REASON` by :func:`exclusion_reasons`).
     """
-    return len({s.free for s in steps if not s.is_empty and s.free is not None}) <= 1
+    return (
+        len({
+            s.free for s in steps if not s.is_empty and s.free is not None and not s.out_of_range
+        })
+        <= 1
+    )
 
 
 def exclusion_reasons(guid: str, steps: list[GridStep]) -> list[str]:
     """Reasons that keep a series out of the main analysis; empty if it enters (D-026, D-032 10).
 
     ``steps`` must be the series' grid over the cut development period (``load_series_bundle``).
+    A series without any datum gets :data:`NO_DATA_REASON` instead of :data:`NO_CHANGE_REASON`.
     """
     reasons: list[str] = []
     if guid in VERIFIED_SOURCE_FAILURE_GUIDS:
         reasons.append(VERIFIED_SOURCE_FAILURE_REASON)
-    if has_no_change(steps):
+    if has_no_data(steps):
+        reasons.append(NO_DATA_REASON)
+    elif has_no_change(steps):
         reasons.append(NO_CHANGE_REASON)
     return reasons
 
@@ -153,6 +173,7 @@ def compute_group(
         coverage = (filled / len(steps)) if steps else 0.0
         long_runs = _long_frozen_runs(steps)
         is_verified = guid in VERIFIED_SOURCE_FAILURE_GUIDS
+        no_data = has_no_data(steps)
         no_change = has_no_change(steps)
         reasons = exclusion_reasons(guid, steps)
         if reasons:
@@ -170,8 +191,13 @@ def compute_group(
             "n_distinct_free": len(
                 {s.free for s in steps if not s.is_empty and s.free is not None}
             ),
+            "n_distinct_free_in_range": len({
+                s.free for s in steps
+                if not s.is_empty and s.free is not None and not s.out_of_range
+            }),
             "verified_source_failure": is_verified,
-            "no_change_in_development": no_change,
+            "no_change_in_development": no_change and not no_data,
+            "no_data": no_data,
             "exclusion_reasons": reasons,
             "excluded_from_main": bool(reasons),
             "q2_identifiable": not no_change,
@@ -192,7 +218,9 @@ def compute_group(
             "for the two sections the author verified by phone call (Los Cisnes, Plaza Estación), "
             "matched by section_guid (M-3); and no_change_in_development, a general rule: the "
             "series' F takes a single value over every filled step of the cut development period "
-            "(holes are not changes). For a no-change series q2 is identically 0 and marked not "
+            "(holes and out-of-range values F<0 or F>K are not changes, D-035 7); a series "
+            "without any datum is labelled no_data instead (D-035 7). For a no-change series "
+            "q2 is identically 0 and marked not "
             "identifiable (no default activity window). Other series that look frozen are "
             "flagged candidate_for_verification=True for the author to decide."
         ),

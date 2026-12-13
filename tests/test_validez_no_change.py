@@ -1,7 +1,9 @@
 """D-032 10 (7a): a series whose F never changes in the cut development period is excluded by rule.
 
 * The rule is general (not by name or guid): no change of ``free`` in any step of the cut period
-  -> out of ``main_analysis_guids`` with reason ``no_change_in_development``.
+  -> out of ``main_analysis_guids`` with reason ``no_change_in_development``. Only values inside
+  [0, K] count as a change (D-035 7, coherent with D-027 b).
+* A series without any datum has its own reason ``no_data`` (D-035 7, m-4 of the D-034 review).
 * The ``verified_source_failure`` list (Los Cisnes, Plaza Estacion, by guid; D-024, D-026) stays
   as a separate reason.
 * For a no-change series q2 is identically 0 with the mark "not identifiable": no default activity
@@ -10,6 +12,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from carpark.data.grid import GridStep
@@ -18,6 +21,7 @@ from carpark.protocol import validez_series
 from carpark.protocol.validez_series import (
     LOS_CISNES_GUID,
     NO_CHANGE_REASON,
+    NO_DATA_REASON,
     VERIFIED_SOURCE_FAILURE_REASON,
     exclusion_reasons,
     main_analysis_guids_from_bundle,
@@ -67,8 +71,41 @@ def test_holes_do_not_count_as_changes_and_a_change_across_a_hole_counts() -> No
     assert exclusion_reasons(_HOLES, _series(across)) == []
 
 
-def test_series_without_any_datum_is_excluded_as_no_change() -> None:
-    assert exclusion_reasons(_HOLES, _series([None, None, None])) == [NO_CHANGE_REASON]
+def test_out_of_range_values_are_not_changes() -> None:
+    """D-035 7: only values inside [0, K] count as a change (D-027 b)."""
+    one_negative = _series([2] * 200 + [-1] + [2] * 200)
+    one_negative[200] = replace(one_negative[200], out_of_range=True)
+    assert exclusion_reasons(_CONST, one_negative) == [NO_CHANGE_REASON]
+    above_k = _series([2] * 10 + [5] + [2] * 10)  # K = 2: F = 5 is out of range
+    above_k[10] = replace(above_k[10], out_of_range=True)
+    assert exclusion_reasons(_CONST, above_k) == [NO_CHANGE_REASON]
+    only_out = [replace(s, out_of_range=True) for s in _series([-1, -2, -1])]
+    assert exclusion_reasons(_CONST, only_out) == [NO_CHANGE_REASON]  # data, none in range
+    in_range_change = _series([2] * 10 + [-1] + [1] * 10)
+    in_range_change[10] = replace(in_range_change[10], out_of_range=True)
+    assert exclusion_reasons(_ONE_CHANGE, in_range_change) == []
+    assert main_analysis_guids_from_bundle({_CONST: one_negative}) == set()
+
+
+def test_series_without_any_datum_is_excluded_with_its_own_reason() -> None:
+    """m-4 (D-034 review): a series without any datum is labelled ``no_data``, not no-change."""
+    assert exclusion_reasons(_HOLES, _series([None, None, None])) == [NO_DATA_REASON]
+    assert exclusion_reasons(_HOLES, []) == [NO_DATA_REASON]
+    assert exclusion_reasons(LOS_CISNES_GUID, _series([None, None])) == [
+        VERIFIED_SOURCE_FAILURE_REASON, NO_DATA_REASON,
+    ]
+    assert main_analysis_guids_from_bundle({_HOLES: _series([None] * 3)}) == set()
+
+
+def test_protocol_output_reports_no_data_apart_from_no_change() -> None:
+    payload = validez_series.compute_group({_HOLES: _series([None] * 5)}, {})
+    row = payload["value"][0]
+    assert row["exclusion_reasons"] == [NO_DATA_REASON]
+    assert row["no_data"] is True
+    assert row["no_change_in_development"] is False
+    assert row["q2_identifiable"] is False
+    assert payload["excluded"] == {_HOLES: [NO_DATA_REASON]}
+    assert payload["q2_not_identifiable"] == [_HOLES]
 
 
 def test_verified_failure_is_a_separate_reason() -> None:
@@ -99,6 +136,7 @@ def test_protocol_output_records_reason_and_q2_not_identifiable() -> None:
     assert const["excluded_from_main"] is True
     assert const["exclusion_reasons"] == [NO_CHANGE_REASON]
     assert const["no_change_in_development"] is True
+    assert const["no_data"] is False
     assert const["verified_source_failure"] is False
     assert const["q2_identifiable"] is False
     assert const["q2"] == "0 (not identifiable: F never changes; no default activity window)"
