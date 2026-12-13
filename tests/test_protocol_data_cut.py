@@ -204,9 +204,9 @@ def test_run_protocol_aggregates_ignore_the_empty_future(tmp_path: Path) -> None
     niveles = at_end["niveles_benchmark"]
     # The last step is not due at the cut (D-032 8).
     assert niveles["components"]["q1"]["n_values"] == _N_DAYS * 288 - 1  # type: ignore[index]
-    # No step after the last datum: q1 and q3 do not saturate at the end of the data.
-    assert niveles["value"]["q1"]["extreme"] == 0.0  # type: ignore[index]
-    assert niveles["value"]["q3"]["extreme"] < 1.0  # type: ignore[index]
+    # No step after the last datum: no q1 or q3 episode at the end of the data.
+    assert niveles["value"]["q1"]["n_episodes"] == 0  # type: ignore[index]
+    assert niveles["value"]["q3"]["n_episodes"] == 0  # type: ignore[index]
 
     index = at_end["_index"]
     assert index["until_utc"] == _last_pub().isoformat()  # type: ignore[index]
@@ -229,6 +229,9 @@ def test_run_protocol_uses_the_q4_maximum_of_the_same_run(tmp_path: Path) -> Non
     maximo = out["maximo_q4"]["value"]  # type: ignore[index]
     assert maximo is not None
     assert out["niveles_benchmark"]["components"]["q4_max_score"] == maximo  # type: ignore[index]
+    # D-032 7: the orchestrator passes the car-park type (the street section lands in "street").
+    q4 = out["niveles_benchmark"]["value"]["q4"]  # type: ignore[index]
+    assert q4["street"]["n_series"] == 1 and q4["underground"]["n_series"] == 0
 
 
 def test_run_protocol_rejects_development_end_after_a_silent_collector(tmp_path: Path) -> None:

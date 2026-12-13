@@ -20,13 +20,13 @@ from typing import Any
 from carpark.data.calendar import load_calendar
 from carpark.data.cut import check_collector_silence, resolve_data_cut
 from carpark.data.grid import GRID_STEP
-from carpark.data.reader import CausalReader
 from carpark.data.periods import (
     emission_offset,
     load_periods,
     resolve_until,
     validate_horizon_config,
 )
+from carpark.data.reader import CausalReader
 from carpark.protocol import (
     criterio_plaza_atascada,
     free_negative,
@@ -39,7 +39,7 @@ from carpark.protocol import (
 from carpark.protocol import (
     n_min as n_min_mod,
 )
-from carpark.protocol._loader import load_series_bundle, write_group_output
+from carpark.protocol._loader import classify_series, load_series_bundle, write_group_output
 from carpark.quality.detectors import (
     Q1_WINDOW_MIN_PROVISIONAL,
     Q4_MIN_HISTORY_DAYS_PROVISIONAL,
@@ -169,6 +169,10 @@ def main(argv: list[str] | None = None) -> None:
         activity_by_guid=activity_windows(horario),
         holidays=holidays,
         unverified_holidays=unverified,
+        # D-032 7: q4 levels per car-park type (the spec's underground / street / PMR split).
+        type_by_guid={
+            g: classify_series(bundle.metadata_by_guid.get(g)) for g in bundle.steps_by_guid
+        },
     )
     groups_outputs["niveles_benchmark"] = write_group_output(
         out_dir, "niveles_benchmark",
