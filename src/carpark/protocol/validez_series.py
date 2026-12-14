@@ -224,6 +224,17 @@ def compute_group(
             "identifiable (no default activity window). Other series that look frozen are "
             "flagged candidate_for_verification=True for the author to decide."
         ),
+        # m-8 (D-036 review): declared apart from the q2 window and from D-037 2.
+        "frozen_runs_window_note": (
+            "n_long_frozen_runs uses a fixed 08-22 local window for every series: a rule of "
+            "series validity, not the q2 activity window (the per-series quiet_8h window of "
+            "horario_actividad)"
+        ),
+        "q2_identifiable_note": (
+            "q2_identifiable here only marks the no-change series (D-032 10: q2 identically 0); "
+            "the q2 identifiability of the main analysis (detectability window null -> q2 = 0 "
+            "in D) is in horario_actividad (D-037 2)"
+        ),
         "data_range": None,
         "manifest_ref": "manifest.json",
         "provisional": provisional,

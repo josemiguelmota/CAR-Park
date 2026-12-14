@@ -156,3 +156,14 @@ def test_protocol_output_records_reason_and_q2_not_identifiable() -> None:
         LOS_CISNES_GUID: [VERIFIED_SOURCE_FAILURE_REASON, NO_CHANGE_REASON],
     }
     assert payload["q2_not_identifiable"] == sorted([_CONST, LOS_CISNES_GUID])
+
+
+def test_validity_window_and_q2_identifiability_are_declared_apart() -> None:
+    """m-8 (D-036 review): the fixed 08-22 window of the long frozen runs is a validity rule, not
+    the q2 window; the per-series q2 identifiability of the main analysis is in horario_actividad
+    (D-037 2), this group only marks the no-change series."""
+    payload = validez_series.compute_group({}, {})
+    assert "08-22" in payload["frozen_runs_window_note"]
+    assert "not the q2 activity window" in payload["frozen_runs_window_note"]
+    assert "horario_actividad" in payload["q2_identifiable_note"]
+    assert "D-037 2" in payload["q2_identifiable_note"]
