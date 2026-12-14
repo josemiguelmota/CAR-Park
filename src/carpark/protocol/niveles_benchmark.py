@@ -1,4 +1,4 @@
-"""Protocol value: intensity levels ``s`` of the degradation benchmark (spec §5; D-036 1-4).
+"""Protocol value: intensity levels ``s`` of the degradation benchmark (spec §5; D-036 1-4, D-037).
 
 The spec fixes the levels as "those of the benchmark of the research proposal, adjusted in the
 protocol with the real faults of December". The proposal's initial levels (``source:
@@ -9,8 +9,9 @@ least :data:`MIN_EPISODES` episodes):
 
 * q1, two perturbations (D-036 1). Random loss 5, 10, 20 and 40 % of the steps: proposal levels,
   never fitted (no fitting rule is defined). Consecutive loss 15, 30, 60 and 120 min (3, 6, 12, 24
-  steps): adjusted with the maximal runs of empty grid steps, magnitude = run length capped at the
-  q1 window (D-032 9); 60 and 120 min give q1 = 1 at emission, which the spec admits;
+  steps): adjusted with the maximal runs of empty grid steps, magnitude = run length capped at
+  120 min (24 steps), the largest proposal level (D-037 6, modifies D-032 9); 60 and 120 min give
+  q1 = 1 at emission, which the spec admits (the map s -> q saturates);
 * q2 (D-036 3): 30 min, 1, 3 and 6 h in every car-park type. A q2 fault episode is only a
   VERIFIED source failure (as D-024); the verified failures are excluded series, so the main
   analysis has none and the proposal levels are used. The long unchanged runs (p99 of the active
@@ -18,16 +19,24 @@ least :data:`MIN_EPISODES` episodes):
   quietness, not faults;
 * q3 (D-036 1): 5, 15, 30 and 60 min, adjusted with the maximal runs of steps whose publication in
   force at the emission instant ``s + offset`` (D-030) is more than 10 min old; magnitude = maximum
-  age of the episode capped at 60 min (D-035 3). A hole of two steps or more also gives such an
-  age, so a q3 episode can be an absence (q1): the overlap is declared, not removed;
-* q4 (D-032 7, D-036 4), per car-park type (underground, street, PMR): every in-range step with
-  q4 = 1 (raw score >= the q4 maximum of the same run, D-032 H-4), a contiguous jump and dF != 0;
-  magnitude = ``|dF| / K``; empirical with >= 20 episodes. With fewer, the proposal only says
-  "several magnitudes relative to the capacity", concretised as 1, 2, ceil(K/2) and K slots per
-  series, K the modal capacity (D-032 7). A series with K <= 4 gets no in-range q4 injection: only
-  out-of-range values at 1, 2, 3 and 4 slots above K or below 0 (D-035 1, 6). The injection rules
-  of :func:`q4_injection_rules` (m-1, m-2a, m-2b) and the justification of
-  :func:`q4_justification` are part of the output.
+  age of the episode capped at 60 min (D-035 3). The minimum level is 5 min (D-037 7): the 10-min
+  threshold only defines a real episode, so levels fitted with >= 20 episodes would all be
+  > 10 min by construction (declared). A hole of two steps or more also gives such an age, so a q3
+  episode can be an absence (q1): the overlap is declared, not removed;
+* q4 (D-032 7, D-036 4, D-037 0), per car-park type (underground, street, PMR): every in-range
+  step with q4 = 1 (raw score >= the q4 maximum of the same run, D-032 H-4), a contiguous jump and
+  dF != 0; magnitude = ``|dF| / K``; EMPIRICAL where a type has >= 20 episodes. Elsewhere the
+  levels are a DESIGN concretisation, declared as such (``source: design``): the proposal gives no
+  figures for anomalies ("several magnitudes relative to the capacity"), so 1, 2, ceil(K/2) and K
+  slots per series, K the modal capacity (D-032 7), are not proposal levels. A series with K <= 4
+  gets no in-range q4 injection: only out-of-range values at 1, 2, 3 and 4 slots above K or below 0
+  (D-035 1, 6). q4 is never ``proposal_initial``. The injection rules of
+  :func:`q4_injection_rules` (m-1, m-2a, m-2b) and the justification of :func:`q4_justification`
+  are part of the output; so are the units per type (|dF|/K where empirical, slots where design).
+
+Also declared (registrable, not simulated here): the combined faults :data:`COMBINED_FAULTS`
+(D-037 1; the proposal leaves them to the protocol) with their interaction criterion, and the
+origins of the benchmark (:mod:`carpark.degrade.origins`, D-037 3).
 
 Every quantity comes from the real detectors of :mod:`carpark.quality.detectors` (single
 implementation, D-031 5, D-032 H-5).
@@ -40,12 +49,13 @@ from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from itertools import pairwise
+from itertools import combinations, pairwise
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from carpark.data.grid import GRID_STEP, GridStep
 from carpark.data.reader import Observation
+from carpark.degrade.origins import benchmark_origins, origins_rule
 from carpark.protocol.validez_series import VERIFIED_SOURCE_FAILURE_GUIDS
 from carpark.quality.detectors import (
     q1_absence_series,
@@ -60,9 +70,13 @@ from carpark.quality.detectors import (
 )
 
 __all__ = [
+    "COMBINED_FAULTS",
+    "COMBINED_FAULT_LEVEL",
+    "DESIGN",
     "INITIAL_LEVELS",
     "MIN_EPISODES",
     "PROPOSAL_REF",
+    "Q1_CONSECUTIVE_CAP_STEPS",
     "Q1_RANDOM_LOSS_PERCENT",
     "Q2_CAP_HOURS",
     "Q3_CAP_MINUTES",
@@ -73,6 +87,7 @@ __all__ = [
     "Q4_TYPES",
     "LevelInputs",
     "adjusted_levels",
+    "combined_faults_spec",
     "compute_group",
     "modal_capacity",
     "percentile_levels",
@@ -89,7 +104,14 @@ PROPOSAL_REF = (
 )
 PROPOSAL_INITIAL = "proposal_initial"
 EMPIRICAL = "empirical"
+DESIGN = "design"  # D-037 0: a design concretisation, not a proposal level
+Q4_DESIGN_REF = "D-032 7; D-035 1, 6"
+Q4_DESIGN_NOTE = (
+    "the proposal gives no figures for anomalies; these are a design concretisation, "
+    "declared as such"
+)
 
+Q1_CONSECUTIVE_CAP_STEPS = 24  # D-037 6: 120 min, the largest proposal level (not the q1 window)
 Q2_CAP_HOURS = 6.0  # D-035 2d: q2 saturates at 6 h
 Q3_CAP_MINUTES = 60.0  # D-035 3: q3 saturates at 60 min
 Q4_OUT_OF_RANGE_MAX_K = 4  # D-035 6: with K <= 4 only out-of-range values are injected
@@ -110,12 +132,21 @@ INITIAL_LEVELS: dict[str, tuple[float, float, float, float]] = {
     "q3": (5, 15, 30, 60),  # minutes
 }
 Q3_EPISODE_MIN_AGE_MIN = 10.0  # a q3 episode step: publication in force older than 10 min
+Q3_MIN_LEVEL_MIN = 5  # D-037 7: the proposal's lowest q3 level (the 10 min only defines episodes)
 Q2_DESCRIPTIVE_PERCENTILE = 0.99  # descriptive only: p99 of the active unchanged runs (D-036 3)
 Q4_TYPES = ("underground", "street", "pmr")  # spec: v is averaged by car-park type
 _FITTING_RULE = (
     f">= {MIN_EPISODES} episodes: p25/p50/p75/p95 of the episode magnitudes (D-032 9, D-036 1); "
     "fewer: the proposal's initial levels"
 )
+# D-037 1 (B-2): combined faults = the 6 pairs of {q1 consecutive, q2, q3, q4} at the median level.
+COMBINED_FAULT_SINGLES = ("q1_consecutive", "q2", "q3", "q4")
+COMBINED_FAULTS: tuple[tuple[str, str], ...] = tuple(combinations(COMBINED_FAULT_SINGLES, 2))
+COMBINED_FAULT_LEVEL = "median"
+INTERACTION_LARGE_RELATIVE = 0.25
+INTERACTION_MIN_FRACTION_OF_MODELS = 0.5
+# Single-fault inputs per origin: q1 random, q1 consecutive, q2, q3, q4, four levels each.
+N_SINGLE_FAULT_PERTURBATIONS = 5
 _K_RULE = (
     "K_modal = the most frequent capacity K over the filled steps of the series in the cut "
     "development period (ties: the larger K)"
@@ -170,8 +201,11 @@ def adjusted_levels(
     return PROPOSAL_INITIAL, dict(_named(initial))
 
 
-def _q1_value(hole_runs: list[int], cap_steps: int) -> dict[str, Any]:
-    """q1: random loss (never fitted) and consecutive loss (adjusted with the hole runs)."""
+def _q1_value(hole_runs: list[int], cap_steps: int = Q1_CONSECUTIVE_CAP_STEPS) -> dict[str, Any]:
+    """q1: random loss (never fitted) and consecutive loss (adjusted with the hole runs).
+
+    The consecutive-loss magnitude is capped at 120 min (D-037 6), the largest proposal level.
+    """
     capped_steps = [float(min(n, cap_steps)) for n in hole_runs]
     source, lv_min = adjusted_levels([n * _STEP_MIN for n in capped_steps], INITIAL_LEVELS[
         "q1_consecutive"
@@ -186,13 +220,19 @@ def _q1_value(hole_runs: list[int], cap_steps: int) -> dict[str, Any]:
             "levels": lv_min,
             "levels_steps": {k: None if v is None else v / _STEP_MIN for k, v in lv_min.items()},
             "cap_minutes": cap_steps * _STEP_MIN,
+            "cap_rule": (
+                "episode magnitude capped at 120 min (24 steps), the largest proposal level, not "
+                "at the q1 window (D-037 6, modifies D-032 9)"
+            ),
             "n_episodes_capped": sum(1 for n in hole_runs if n > cap_steps),
             "fitting_rule": _FITTING_RULE,
         },
     }
 
 
-def _q2_value(n_verified: int, verified_excluded: list[str], types: list[str]) -> dict[str, Any]:
+def _q2_value(
+    n_verified_series: int, verified_excluded: list[str], types: list[str]
+) -> dict[str, Any]:
     """q2: the proposal's levels in every type; episodes are verified source failures only."""
     return {
         "source": PROPOSAL_INITIAL, "unit": "hours", "levels": _named(INITIAL_LEVELS["q2"]),
@@ -201,7 +241,8 @@ def _q2_value(n_verified: int, verified_excluded: list[str], types: list[str]) -
             "a q2 fault episode is only a verified source failure (as D-024); long unchanged "
             "runs are not faults (D-036 3)"
         ),
-        "n_verified_source_failure_episodes": n_verified,
+        # m-9: it counts series of the pool with a verified source failure, not episodes.
+        "n_verified_source_failure_series_in_pool": n_verified_series,
         "verified_source_failure_series_excluded": verified_excluded,
         "fitting_rule": None,
     }
@@ -287,19 +328,85 @@ def q4_injection_rules() -> dict[str, Any]:
 
 
 def q4_justification() -> dict[str, str]:
-    """Why q4 keeps empirical levels while q2 does not, and the circularity (D-036 4)."""
+    """Why q4 is empirical where possible, design elsewhere; the circularity (D-036 4, D-037 0)."""
     return {
         "why_empirical_q4_not_q2": (
             "A step with q4 = 1 is an anomaly by definition of the detector, whereas an "
-            "unchanged run above the p99 is not a freeze; and the proposal gives no figures for "
-            "anomalies ('several magnitudes relative to the capacity'), so design levels would "
-            "have to be invented. q2 uses the proposal's levels because no verified freeze "
+            "unchanged run above the p99 is not a freeze. The proposal gives no figures for "
+            "anomalies ('several magnitudes relative to the capacity'), so q4 is empirical where "
+            ">= 20 episodes exist in a car-park type (underground in December) and a design "
+            "concretisation elsewhere (street, PMR): 1, 2, ceil(K/2) and K slots per series, "
+            "K <= 4 out of range only (D-032 7; D-035 1, 6), declared as design (source: design), "
+            "never as a proposal level. q2 uses the proposal's levels because no verified freeze "
             "exists in the main analysis."
         ),
         "circularity": (
             "The q4 maximum is the p99 of the raw scores of the same population, so about 1 % of "
             "the scored steps are q4 = 1 episodes by construction: reaching 20 episodes is not "
             "independent evidence of faults."
+        ),
+    }
+
+
+def combined_faults_spec() -> dict[str, Any]:
+    """Registrable specification of the combined faults and their interaction (D-037 1, B-2).
+
+    The proposal's benchmark table leaves "simultaneous faults" to the protocol; the spec (§5,
+    additivity) compares the measured extra loss of a combination with the sum of the single
+    ones and, if the interaction is large, tests the "maximum" variant of D in the ablation.
+    """
+    return {
+        "pairs": [list(p) for p in COMBINED_FAULTS],
+        "level": COMBINED_FAULT_LEVEL,
+        "level_note": (
+            "each perturbation of the pair at its own median level (the same per-type, per-series "
+            "median as the single fault: q4 by type, design levels per series where design)"
+        ),
+        "origins": "the same origins as the single faults (benchmark_origins)",
+        "interaction": {
+            "definition": (
+                "I = v_pair - (v_a + v_b), per model and car-park type, from the same paired "
+                "loss differences as the single faults (same origin, same Y)"
+            ),
+            "confidence_interval": "95 % block bootstrap, the same blocks as the profiles v",
+            "large_relative_threshold": INTERACTION_LARGE_RELATIVE,
+            "min_fraction_of_models": INTERACTION_MIN_FRACTION_OF_MODELS,
+            "large_rule": (
+                f"for a pair and a car-park type, the interaction is large when, in at least "
+                f"{INTERACTION_MIN_FRACTION_OF_MODELS:.0%} of the models, |I| > "
+                f"{INTERACTION_LARGE_RELATIVE:.0%} of (v_a + v_b) AND the 95 % CI of I excludes 0"
+            ),
+            "consequence": (
+                "if large, the 'maximum' variant of D (max instead of sum over the faults) enters "
+                "the ablation; registered here, not chosen a posteriori (spec §5)"
+            ),
+        },
+        "q1_q3_overlap": (
+            "q1 consecutive loss and q3 delay overlap by construction (a hole also ages the data "
+            "in force), so the pair (q1_consecutive, q3) measures an overlap, not two independent "
+            "faults; declared, not removed"
+        ),
+        "ref": "D-037 1; proposal benchmark table 'simultaneous faults'; spec §5 additivity",
+    }
+
+
+def _origins_declaration(
+    steps_by_guid: Mapping[str, list[GridStep]], pooled: list[str]
+) -> dict[str, Any]:
+    """The origin rule (D-037 3), its input count per origin and its count over the data range."""
+    instants = [s.grid_utc for g in pooled for s in steps_by_guid[g]]
+    n_origins = (
+        len(benchmark_origins(min(instants), max(instants) + GRID_STEP)) if instants else 0
+    )
+    n_single = N_SINGLE_FAULT_PERTURBATIONS * len(_LEVELS)
+    return origins_rule() | {
+        "n_single_fault_inputs_per_origin": n_single,
+        "n_combined_fault_inputs_per_origin": len(COMBINED_FAULTS),
+        "n_perturbed_inputs_per_origin": n_single + len(COMBINED_FAULTS),
+        "n_origins_per_series_in_data_range": n_origins,
+        "inputs_note": (
+            "per origin, series and model: one forecast with the real input (the replay's own, "
+            "same context) and one per perturbed input; one forecast covers every horizon"
         ),
     }
 
@@ -332,7 +439,7 @@ def compute_group(
     include_guids: set[str] | None = None,
 ) -> dict[str, Any]:
     """Build the protocol JSON for the benchmark levels (see the module docstring)."""
-    q1_cap = max(1, inputs.q1_window_min * 60 // int(GRID_STEP.total_seconds()))
+    q1_window_steps = max(1, inputs.q1_window_min * 60 // int(GRID_STEP.total_seconds()))
     step_values: dict[str, list[float]] = {"q1": [], "q2": [], "q3": []}
     q4_positive_magnitudes: list[float] = []
     q4_outputs_scored: list[float] = []
@@ -421,17 +528,28 @@ def compute_group(
         [min(a, Q3_CAP_MINUTES) for a in q3_episode_ages], INITIAL_LEVELS["q3"]
     )
     value: dict[str, Any] = {
-        "q1": _q1_value(hole_runs, q1_cap),
+        "q1": _q1_value(hole_runs),
         "q2": _q2_value(len(verified_in_pool), verified_excluded, all_types),
         "q3": {
             "source": q3_source, "n_episodes": len(q3_episode_ages), "unit": "minutes",
             "levels": q3_levels, "cap_minutes": Q3_CAP_MINUTES,
             "n_episodes_capped": sum(1 for a in q3_episode_ages if a > Q3_CAP_MINUTES),
             "fitting_rule": _FITTING_RULE,
+            # D-037 7: the minimum is the proposal's 5 min; the 10 min defines episodes only.
+            "minimum_level_minutes": Q3_MIN_LEVEL_MIN,
+            "episode_threshold_minutes": Q3_EPISODE_MIN_AGE_MIN,
+            "episode_threshold_note": (
+                f"the {Q3_EPISODE_MIN_AGE_MIN:g}-min threshold only defines what a real q3 "
+                "episode is (two missed publications), not the lowest injectable level; if the "
+                f"levels are ever fitted with >= {MIN_EPISODES} episodes, every fitted level is "
+                f"> {Q3_EPISODE_MIN_AGE_MIN:g} min by construction (D-037 7)"
+            ),
         },
         "q4": {},
         "q4_injection_rules": q4_injection_rules(),
         "q4_justification": q4_justification(),
+        "combined_faults": combined_faults_spec(),
+        "benchmark_origins": _origins_declaration(steps_by_guid, pooled),
     }
     for kind in sorted(q4_by_type):
         bucket = q4_by_type[kind]
@@ -466,10 +584,12 @@ def compute_group(
             }
         else:
             entry |= {
-                "source": PROPOSAL_INITIAL, "unit": "slots", "levels": None,
-                "initial_concretisation": (
-                    "proposal: 'several magnitudes relative to the capacity' -> 1, 2, ceil(K/2), "
-                    "K slots per series (D-032 7); K <= 4: out of range only (D-035 6)"
+                "source": DESIGN, "unit": "slots", "levels": None,
+                "design_ref": Q4_DESIGN_REF,
+                "design_note": Q4_DESIGN_NOTE,
+                "design_rule": (
+                    "1, 2, ceil(K/2), K slots per series (D-032 7); K <= 4: out of range only, "
+                    "1-4 slots above K or below 0 (D-035 1, 6)"
                 ),
                 "levels_by_series": {
                     g: None if k is None else q4_design_levels(k)
@@ -477,6 +597,13 @@ def compute_group(
                 },
             }
         value["q4"][kind] = entry
+    # m-9: the q4 level units differ between types (v is per type, so nothing is mixed).
+    value["q4_units_by_type"] = {kind: value["q4"][kind]["unit"] for kind in sorted(value["q4"])}
+    value["q4_units_note"] = (
+        "q4 levels are per car-park type: |dF|/K where empirical (underground in December), "
+        "slots where design (street, PMR; a level of K slots is |dF|/K = 1); v_{m,4} is estimated "
+        "per type, so the units are never mixed (m-9)"
+    )
 
     q2_by_type = {
         kind: _q2_descriptive(
@@ -494,15 +621,16 @@ def compute_group(
         "value": value,
         "proposal_ref": PROPOSAL_REF,
         "justification": (
-            "D-036 1-4. Levels s (mild/median/high/extreme) = the initial levels of the research "
-            "proposal (proposal_ref), adjusted only with real fault episodes of the main-analysis "
-            "series of the cut development period, defined before counting (D-032 7-9): with at "
-            f"least {MIN_EPISODES} episodes the levels are p25/p50/p75/p95 of their magnitudes "
-            "(source empirical), else the initial levels (source proposal_initial). q1 random "
-            "loss 5/10/20/40 % of the steps: never fitted. q1 consecutive loss 15/30/60/120 min "
-            "(3/6/12/24 steps): episodes = maximal runs of empty grid steps, magnitude capped at "
-            f"the q1 window ({q1_cap} steps); 60 and 120 min give q1 = 1 at emission (the spec "
-            "admits it). q2 0.5/1/3/6 h in every car-park type: a q2 episode is only a verified "
+            "D-036 1-4, D-037. Levels s (mild/median/high/extreme) = the initial levels of the "
+            "research proposal (proposal_ref), adjusted only with real fault episodes of the "
+            "main-analysis series of the cut development period, defined before counting (D-032 "
+            f"7-9): with at least {MIN_EPISODES} episodes the levels are p25/p50/p75/p95 of their "
+            "magnitudes (source empirical), else the initial levels (source proposal_initial). "
+            "q1 random loss 5/10/20/40 % of the steps: never fitted. q1 consecutive loss "
+            "15/30/60/120 min (3/6/12/24 steps): episodes = maximal runs of empty grid steps, "
+            f"magnitude capped at {Q1_CONSECUTIVE_CAP_STEPS} steps (120 min, D-037 6); 60 and "
+            "120 min give q1 = 1 at emission (the spec admits it). q2 0.5/1/3/6 h in every "
+            "car-park type: a q2 episode is only a verified "
             "source failure; the verified failures (D-024) are excluded series, so December has "
             "none in the main analysis; the long unchanged runs above the p99 are kept as a "
             "description only. q3 5/15/30/60 min: episodes = maximal runs of steps whose "
@@ -510,18 +638,23 @@ def compute_group(
             f"{int(inputs.emission_offset.total_seconds())} s is older than "
             f"{Q3_EPISODE_MIN_AGE_MIN:g} min, maximum age capped at {Q3_CAP_MINUTES:g} min "
             "(D-035 3); a hole of two steps or more also gives such an age, so a q3 episode may "
-            "be an absence (q1). q4 per car-park type: in-range steps with q4 = 1, contiguous "
-            "jump and dF != 0, magnitude |dF|/K (empirical, see q4_justification); with fewer "
-            "episodes 1, 2, ceil(K/2), K slots per series; K <= 4 out of range only (D-035 1, 6); "
-            "injection rules in q4_injection_rules. The map s -> q is obtained in the "
-            "degradation benchmark by running the detectors on the perturbed input (spec §5)."
+            "be an absence (q1); minimum level 5 min, the 10 min only defines an episode (D-037 "
+            "7). q4 per car-park type: in-range steps with q4 = 1, contiguous jump and dF != 0, "
+            "magnitude |dF|/K, empirical where >= 20 episodes; elsewhere a design concretisation "
+            "(source design, D-037 0): 1, 2, ceil(K/2), K slots per series; K <= 4 out of range "
+            "only (D-035 1, 6); injection rules in q4_injection_rules, units in "
+            "q4_units_by_type. Combined faults: the 6 pairs of combined_faults at the median "
+            "level (D-037 1). Origins: benchmark_origins (D-037 3). The map s -> q is obtained "
+            "in the degradation benchmark by running the detectors on the perturbed input "
+            "(spec §5)."
         ),
         "components": {
             "n_excluded_from_pool": n_excluded,
             **{q: {"n_values": len(v)} for q, v in step_values.items()},
             "q4": {"n_values": len(q4_positive_magnitudes)},
             "q1_window_min": inputs.q1_window_min,
-            "q1_cap_steps": q1_cap,
+            "q1_window_steps": q1_window_steps,
+            "q1_consecutive_cap_steps": Q1_CONSECUTIVE_CAP_STEPS,
             "q2_series_without_activity_window": q2_no_window,
             "q3_emission_offset_s": int(inputs.emission_offset.total_seconds()),
             "q3_steps_without_publication": q3_without_publication,

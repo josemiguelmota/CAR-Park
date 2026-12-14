@@ -170,4 +170,4 @@ def test_niveles_benchmark_returns_percentile_dict() -> None:
     assert value["q2"]["source"] == "proposal_initial"
     assert set(value["q2"]["levels"]) == names
     for kind in ("underground", "street", "pmr"):
-        assert value["q4"][kind]["source"] in sources
+        assert value["q4"][kind]["source"] in {"empirical", "design"}  # D-037 0
