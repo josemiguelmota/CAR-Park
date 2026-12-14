@@ -101,7 +101,7 @@ def test_replay_estimates_use_the_measured_step_cost() -> None:
         "moirai:x": {"ok": False, "ms_median_series": None, "sequential_step_ms": None,
                      "batch_step_ms": None},
     }
-    est = bench.replay_estimates(summaries)
+    est = bench.replay_estimates(summaries, n_series_measured=23)
     assert set(est) == {"chronos2:amazon/chronos-2"}
     e = est["chronos2:amazon/chronos-2"]
     assert e["replay_dev_minutes"] == pytest.approx(50.0 * 288 * 23 * 13 / 60000)

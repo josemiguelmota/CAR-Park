@@ -45,15 +45,15 @@ def _row(
 
 def _write_measurement(out: Path) -> dict[str, Any]:
     rows = [
-        _row("chronos2", "tiny", "s1", 2.0),
-        _row("chronos2", "tiny", "s2", 4.0),
-        _row("chronos2", "tiny", "s3", 3.0),
+        _row("chronos_bolt", "tiny", "s1", 2.0),
+        _row("chronos_bolt", "tiny", "s2", 4.0),
+        _row("chronos_bolt", "tiny", "s3", 3.0),
         _row("moirai", "small", "s1", None, ok=False),
     ]
     payload = {
         "built_utc": "2026-12-07T09:17:22+00:00", "dry_run": False, "horizon_steps": 12,
         "n_series": 3, "series": ["s1", "s2", "s3"], "rows": rows,
-        "replay_estimates": {"chronos2:tiny": {"replay_dev_minutes": -1.0}},  # stale (14 days)
+        "replay_estimates": {"chronos_bolt:tiny": {"replay_dev_minutes": -1.0}},  # stale (14 days)
     }
     out.mkdir(parents=True)
     (out / "foundation.json").write_text(json.dumps(payload), encoding="utf-8")
@@ -81,14 +81,16 @@ def test_reestimate_uses_thirteen_days_and_keeps_the_rows(tmp_path: Path) -> Non
     n = assumptions["n_series"]
     assert n == 23
     est = after["replay_estimates"]
-    assert set(est) == {"chronos2:tiny"}  # failed rows do not enter
-    med = 3.0  # median of the per-series medians
-    assert est["chronos2:tiny"]["ms_median_series"] == med
-    assert est["chronos2:tiny"]["replay_dev_minutes"] == pytest.approx(med * 288 * n * 13 / 60000)
-    assert est["chronos2:tiny"]["replay_proto_a_minutes"] == pytest.approx(
+    assert set(est) == {"chronos_bolt:tiny"}  # failed rows do not enter
+    med = 3.0  # sum of the per-series medians (9) over 3 series = 3 per series
+    assert est["chronos_bolt:tiny"]["ms_median_series"] == med
+    assert est["chronos_bolt:tiny"]["replay_dev_minutes"] == pytest.approx(
+        med * 288 * n * 13 / 60000
+    )
+    assert est["chronos_bolt:tiny"]["replay_proto_a_minutes"] == pytest.approx(
         med * 288 * n * 72 / 60000
     )
-    assert est["chronos2:tiny"]["replay_dev_minutes_per_series"] == pytest.approx(
+    assert est["chronos_bolt:tiny"]["replay_dev_minutes_per_series"] == pytest.approx(
         med * 288 * 13 / 60000
     )
     assert after["reestimated_from_sha256"] == sha_before
