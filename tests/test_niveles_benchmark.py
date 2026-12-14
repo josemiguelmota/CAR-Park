@@ -1,22 +1,13 @@
-"""Benchmark levels by fault episodes defined beforehand (D-032 7 and 9; spec §5).
+"""Benchmark levels: the proposal's initial levels, adjusted only with real faults (D-036 1-4).
 
-* q1: maximal runs of consecutive empty grid steps; magnitude = length in steps, capped at the q1
-  window (12 steps).
-* q2: maximal unchanged runs inside the series' activity window (no holidays) whose active
-  duration exceeds the p99 of the active runs of the healthy (main-analysis) series; magnitude in
-  hours.
-* q3: maximal runs of steps whose publication in force at the emission instant is older than
-  10 min; magnitude = maximum age of the episode in minutes.
-* q4: in-range steps with q4 = 1 (score >= the run's maximum), a contiguous jump and dF != 0;
-  magnitude |dF|/K; levels per car-park type. Out-of-range steps are counted apart.
-
-With 20 episodes or more the levels are p25/p50/p75/p95 of the magnitudes (``empirical``); with
-fewer, design levels (``design``): q1 1/3/6/12 steps, q2 1/2/4/6 h, q3 10/20/30/60 min, q4 1, 2,
-ceil(K/2) and K slots with K the modal capacity of each series (K >= 5); with K <= 4 the series
-gets only out-of-range injections at 1, 2, 3 and 4 slots above K or below 0 (D-035 1, 6). q2 is
-per car-park type, PMR always design, magnitude capped at 6 h and levels strictly increasing
-(D-035 2); q3 capped at 60 min (D-035 3). Everything comes from the real
-detectors (D-031 5, D-032 H-5); the q4 maximum is the one of the same run (D-032 H-4).
+Initial levels (``source: proposal_initial``, the research proposal's degradation benchmark
+table): q1 random loss 5/10/20/40 % (never fitted) and consecutive loss 15/30/60/120 min (3/6/12/24
+steps); q2 frozen counter 30 min/1/3/6 h in every car-park type (a q2 episode is only a verified
+source failure, none in the main analysis); q3 delay 5/15/30/60 min. The 20-episode rule (D-032 9)
+only ADJUSTS q1 consecutive loss and q3 (``source: empirical``, p25/p50/p75/p95 of the episode
+magnitudes; q1 capped at the q1 window, q3 at 60 min). q4 keeps the empirical levels per car-park
+type (D-032 7, D-036 4) with the declared injection rules (m-1, m-2a, m-2b, m-5). Everything comes
+from the real detectors (D-031 5, D-032 H-5); the q4 maximum is the one of the same run (H-4).
 """
 
 from __future__ import annotations
@@ -30,7 +21,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from carpark.data.grid import GRID_STEP, GridStep
-from carpark.protocol import niveles_benchmark
+from carpark.protocol import niveles_benchmark, validez_series
 from carpark.protocol.niveles_benchmark import MIN_EPISODES, percentile_levels
 from conftest import level_inputs
 
@@ -88,25 +79,45 @@ def _with_hole_runs(lengths: list[int]) -> list[GridStep]:
     return steps
 
 
-def test_q1_nineteen_episodes_use_design_levels() -> None:
+def test_q1_random_loss_is_the_proposal_level_never_fitted() -> None:
+    """D-036 1 + author: random loss 5/10/20/40 % from the proposal, no fitting rule."""
+    for lengths in ([2] * 19, [1, 2, 3, 4, 5] * 6):
+        steps = _with_hole_runs(lengths)
+        obs, inputs = level_inputs({"g": steps})
+        q1 = niveles_benchmark.compute_group({"g": steps}, obs, inputs)["value"]["q1"]
+        assert q1["random_loss"] == {
+            "source": "proposal_initial", "unit": "percent_of_steps",
+            "levels": _levels((5, 10, 20, 40)), "fitting_rule": None,
+        }
+
+
+def test_q1_consecutive_loss_nineteen_episodes_use_the_proposal_levels() -> None:
     steps = _with_hole_runs([2] * 19)
     obs, inputs = level_inputs({"g": steps})
     q1 = niveles_benchmark.compute_group({"g": steps}, obs, inputs)["value"]["q1"]
-    assert q1 == {
-        "source": "design", "n_episodes": 19, "unit": "steps",
-        "levels": _levels((1, 3, 6, 12)),
-    }
+    cons = q1["consecutive_loss"]
+    assert cons["source"] == "proposal_initial"
+    assert cons["n_episodes"] == 19
+    assert cons["unit"] == "minutes"
+    assert cons["levels"] == _levels((15, 30, 60, 120))
+    assert cons["levels_steps"] == _levels((3, 6, 12, 24))
+    assert cons["cap_minutes"] == 60.0
 
 
-def test_q1_twenty_episodes_use_capped_empirical_levels() -> None:
-    lengths = [1, 2, 3, 4, 5] * 3 + [12, 13, 20, 30, 40]  # 20 runs, five above the 12-step cap
+def test_q1_consecutive_loss_twenty_episodes_adjust_with_the_cap() -> None:
+    lengths = [1, 2, 3, 4, 5] * 3 + [12, 13, 20, 30, 40]  # 20 runs, four above the 12-step cap
     steps = _with_hole_runs(lengths)
     obs, inputs = level_inputs({"g": steps})
-    q1 = niveles_benchmark.compute_group({"g": steps}, obs, inputs)["value"]["q1"]
-    assert q1["source"] == "empirical"
-    assert q1["n_episodes"] == 20
-    assert q1["levels"] == percentile_levels([float(min(n, 12)) for n in lengths])
-    assert q1["levels"]["extreme"] == 12.0  # capped at the q1 window
+    cons = niveles_benchmark.compute_group({"g": steps}, obs, inputs)["value"]["q1"][
+        "consecutive_loss"
+    ]
+    assert cons["source"] == "empirical"
+    assert cons["n_episodes"] == 20
+    assert cons["n_episodes_capped"] == 4
+    steps_lv = percentile_levels([float(min(n, 12)) for n in lengths])
+    assert cons["levels_steps"] == steps_lv
+    assert cons["levels"] == {k: v * 5.0 for k, v in steps_lv.items()}
+    assert cons["levels"]["extreme"] == 60.0  # capped at the q1 window
 
 
 # --------------------------------------------------------------------------------------
@@ -130,123 +141,78 @@ def _with_frozen_runs(long_steps: list[int], n_short: int = 2400) -> list[GridSt
     return steps
 
 
-def _q2(bundle: dict[str, list[GridStep]], types: dict[str, str]):  # type: ignore[no-untyped-def]
+def _q2_payload(bundle: dict[str, list[GridStep]], types: dict[str, str]):  # type: ignore[no-untyped-def]
     obs, inputs = level_inputs(bundle, activity=(0, 24))
     inputs = replace(inputs, type_by_guid=types)
-    return niveles_benchmark.compute_group(bundle, obs, inputs)["value"]["q2"]
+    return niveles_benchmark.compute_group(bundle, obs, inputs)
 
 
-def test_q2_nineteen_episodes_in_a_type_use_design_levels() -> None:
-    steps = _with_frozen_runs([24 + k for k in range(19)])
-    q2 = _q2({"g": steps}, {"g": "underground"})["underground"]
-    assert q2["source"] == "design"
-    assert q2["design_reason"] == "fewer_than_min_episodes"
-    assert q2["n_episodes"] == 19
+@pytest.mark.parametrize("n_long", [0, 19, 40])
+def test_q2_uses_the_proposal_levels_in_every_type(n_long: int) -> None:
+    """D-036 3: whatever the long unchanged runs, q2 uses 0.5/1/3/6 h in every type."""
+    steps = _with_frozen_runs([24 + 3 * k for k in range(n_long)])
+    bundle = {"u": steps, "s": steps, "p": steps}
+    payload = _q2_payload(bundle, {"u": "underground", "s": "street", "p": "pmr"})
+    q2 = payload["value"]["q2"]
+    assert q2["source"] == "proposal_initial"
     assert q2["unit"] == "hours"
-    assert q2["levels"] == _levels((1, 2, 4, 6))
-
-
-def test_q2_twenty_episodes_capped_at_six_hours() -> None:
-    """D-035 2d: the magnitude is capped at 6 h (q2 saturates there)."""
-    lengths = [24 + 3 * k for k in range(20)]  # 2 h .. 6 h 45 min; three above 6 h
-    steps = _with_frozen_runs(lengths)
-    q2 = _q2({"g": steps}, {"g": "underground"})["underground"]
-    assert q2["source"] == "empirical"
-    assert q2["design_reason"] is None
-    assert q2["n_episodes"] == 20
-    assert q2["n_episodes_capped"] == 3
+    assert q2["levels"] == _levels((0.5, 1, 3, 6))
     assert q2["cap_hours"] == 6.0
-    # The p99 of the ~2400 one-step runs plus the 20 long ones falls below every long run.
-    assert q2["episode_threshold_hours"] < 2.0
-    assert q2["levels"] == percentile_levels([min(n * 5 / 60, 6.0) for n in lengths])
-    assert q2["levels"]["extreme"] == 6.0
+    assert q2["n_verified_source_failure_episodes"] == 0
+    assert "verified source failure" in q2["episode_definition"]
+    assert set(q2["applies_to_types"]) >= {"underground", "street", "pmr"}
+    for gone in ("episode_threshold_hours", "design_reason", "empirical_levels_capped"):
+        assert gone not in q2
 
 
-@pytest.mark.parametrize(
-    "lengths",
-    [
-        [100] * 20,  # every episode above 6 h: all four levels at the cap
-        [36] * 10 + [80] * 10,  # median = high = extreme = 6 h after the cap
-        [36] * 20,  # 20 equal episodes of 3 h: not strictly increasing even without the cap
-    ],
-)
-def test_q2_levels_not_strictly_increasing_fall_back_to_design(lengths: list[int]) -> None:
-    """D-035 2d: empirical levels must be strictly increasing after the cap, else design."""
-    steps = _with_frozen_runs(lengths)
-    q2 = _q2({"g": steps}, {"g": "underground"})["underground"]
-    assert q2["n_episodes"] == 20
-    assert q2["source"] == "design"
-    assert q2["design_reason"] == "levels_not_strictly_increasing"
-    assert q2["levels"] == _levels((1, 2, 4, 6))
-    rejected = q2["empirical_levels_capped"]
-    assert rejected == percentile_levels([min(n * 5 / 60, 6.0) for n in lengths])
-    assert not all(a < b for a, b in pairwise(rejected.values()))
+def test_q2_long_runs_are_only_descriptive_in_components() -> None:
+    steps = _with_frozen_runs([24 + 3 * k for k in range(20)])
+    payload = _q2_payload({"u": steps, "p": steps}, {"u": "underground", "p": "pmr"})
+    desc = payload["components"]["descriptive_only"]["q2_unchanged_runs_by_type"]
+    assert "not fault episodes" in desc["note"]
+    under = desc["underground"]
+    assert under["p99_active_run_hours"] < 2.0
+    assert under["n_runs_above_p99"] == 20
+    assert under["n_runs_above_6h"] == 3
+    assert desc["pmr"]["p99_active_run_hours"] is None  # PMR: q2 not identifiable
 
 
-def test_q2_threshold_and_levels_are_per_type() -> None:
-    """D-035 2c: the p99 threshold and the 20-episode rule are applied per car-park type.
-
-    The street series has 30 runs of 3 h among ~2400 one-step runs: its own p99 is 3 h, so none
-    of them is an episode, although with a threshold pooled with the underground series (whose
-    p99 is 5 min) all 30 would be.
-    """
-    under = _with_frozen_runs([24 + 3 * k for k in range(20)])
-    street = _with_frozen_runs([36] * 30)
-    q2 = _q2({"u": under, "s": street}, {"u": "underground", "s": "street"})
-    assert q2["street"]["episode_threshold_hours"] == 3.0
-    assert q2["street"]["n_episodes"] == 0
-    assert q2["street"]["source"] == "design"
-    assert q2["street"]["n_series"] == 1
-    assert q2["underground"]["episode_threshold_hours"] < 2.0
-    assert q2["underground"]["n_episodes"] == 20
-    assert q2["underground"]["source"] == "empirical"
-    # Twenty episodes split between two types: neither reaches 20.
-    a = _with_frozen_runs([24 + 3 * k for k in range(10)])
-    b = _with_frozen_runs([25 + 3 * k for k in range(10)])
-    split = _q2({"a": a, "b": b}, {"a": "underground", "b": "street"})
-    assert split["underground"]["n_episodes"] == split["street"]["n_episodes"] == 10
-    assert split["underground"]["source"] == split["street"]["source"] == "design"
-    same = _q2({"a": a, "b": b}, {"a": "underground", "b": "underground"})
-    assert same["underground"]["n_episodes"] == 20
+def test_q2_verified_failures_outside_the_pool_are_listed_not_counted() -> None:
+    """The verified source failures are excluded series (D-024); they adjust nothing."""
+    steps = _with_frozen_runs([24])
+    cisnes = validez_series.LOS_CISNES_GUID
+    bundle = {"u": steps, cisnes: steps}
+    obs, inputs = level_inputs(bundle, activity=(0, 24))
+    payload = niveles_benchmark.compute_group(bundle, obs, inputs, include_guids={"u"})
+    q2 = payload["value"]["q2"]
+    assert q2["n_verified_source_failure_episodes"] == 0
+    assert q2["verified_source_failure_series_excluded"] == [cisnes]
+    assert q2["source"] == "proposal_initial"
 
 
-def test_q2_pmr_always_uses_design_levels_and_does_not_enter_the_thresholds() -> None:
-    """D-035 2b: PMR series are out of the empirical q2 levels (q2 not identifiable there)."""
-    pmr = _with_frozen_runs([24 + 3 * k for k in range(30)])
-    under = _with_frozen_runs([24 + 3 * k for k in range(20)])
-    q2 = _q2({"p": pmr, "u": under}, {"p": "pmr", "u": "underground"})
-    assert q2["pmr"]["source"] == "design"
-    assert q2["pmr"]["design_reason"] == "pmr_not_identifiable"
-    assert q2["pmr"]["levels"] == _levels((1, 2, 4, 6))
-    assert q2["pmr"]["n_episodes"] is None
-    assert q2["pmr"]["episode_threshold_hours"] is None
-    assert q2["pmr"]["n_series"] == 1
-    alone = _q2({"u": under}, {"u": "underground"})
-    assert q2["underground"] == alone["underground"]
-
-
-def test_q2_counts_only_active_minutes_and_skips_holidays() -> None:
-    """Inactive hours and holidays do not add to the run: a run inside them is no episode."""
+def test_q2_descriptive_runs_count_only_active_minutes_and_skip_holidays() -> None:
     steps = _with_frozen_runs([24 + k for k in range(20)])
     obs, inputs = level_inputs({"g": steps}, activity=(0, 24))
     holidays = frozenset(s.grid_utc.astimezone(_MADRID).date() for s in steps)
     inputs = replace(inputs, holidays=holidays, type_by_guid={"g": "underground"})
-    q2 = niveles_benchmark.compute_group({"g": steps}, obs, inputs)["value"]["q2"]
-    assert q2["underground"]["n_episodes"] == 0
-    assert q2["underground"]["source"] == "design"
+    payload = niveles_benchmark.compute_group({"g": steps}, obs, inputs)
+    desc = payload["components"]["descriptive_only"]["q2_unchanged_runs_by_type"]
+    assert desc["underground"]["n_active_runs"] == 0
 
 
 # --------------------------------------------------------------------------------------
 # q3
 # --------------------------------------------------------------------------------------
-def test_q3_nineteen_episodes_use_design_levels() -> None:
+def test_q3_nineteen_episodes_use_the_proposal_levels() -> None:
     steps = _with_hole_runs([2] * 19)  # two missing publications: one step older than 10 min
     obs, inputs = level_inputs({"g": steps})
     q3 = niveles_benchmark.compute_group({"g": steps}, obs, inputs)["value"]["q3"]
     assert q3 == {
-        "source": "design", "n_episodes": 19, "unit": "minutes",
-        "levels": _levels((10, 20, 30, 60)), "cap_minutes": 60.0, "n_episodes_capped": 0,
+        "source": "proposal_initial", "n_episodes": 19, "unit": "minutes",
+        "levels": _levels((5, 15, 30, 60)), "cap_minutes": 60.0, "n_episodes_capped": 0,
+        "fitting_rule": q3["fitting_rule"],
     }
+    assert "20" in q3["fitting_rule"]
 
 
 def test_q3_twenty_episodes_use_the_maximum_age_of_each() -> None:
@@ -282,7 +248,7 @@ def test_one_missing_publication_is_not_a_q3_episode() -> None:
     obs, inputs = level_inputs({"g": steps})
     payload = niveles_benchmark.compute_group({"g": steps}, obs, inputs)
     assert payload["value"]["q3"]["n_episodes"] == 0
-    assert payload["value"]["q1"]["n_episodes"] == 25
+    assert payload["value"]["q1"]["consecutive_loss"]["n_episodes"] == 25
 
 
 # --------------------------------------------------------------------------------------
@@ -318,12 +284,12 @@ def _q4_inputs(bundle: dict[str, list[GridStep]], types: dict[str, str]):  # typ
     return obs, replace(inputs, type_by_guid=types)
 
 
-def test_q4_nineteen_episodes_in_a_type_use_design_levels_in_slots() -> None:
+def test_q4_nineteen_episodes_in_a_type_use_the_initial_levels_in_slots() -> None:
     steps = _with_q4_faults(19)
     obs, inputs = _q4_inputs({"u": steps}, {"u": "underground"})
     q4 = niveles_benchmark.compute_group({"u": steps}, obs, inputs)["value"]["q4"]
     under = q4["underground"]
-    assert under["source"] == "design"
+    assert under["source"] == "proposal_initial"
     assert under["n_episodes"] == 19
     assert under["unit"] == "slots"
     assert under["levels"] is None
@@ -344,8 +310,8 @@ def test_q4_twenty_episodes_in_a_type_use_empirical_magnitudes() -> None:
     assert under["unit"] == "abs_dF_over_K"
     assert under["levels"] == percentile_levels(_fault_magnitudes(20))
     # The other types have no series here: design, no episodes.
-    assert q4["street"]["n_episodes"] == 0 and q4["street"]["source"] == "design"
-    assert q4["pmr"]["n_episodes"] == 0 and q4["pmr"]["source"] == "design"
+    assert q4["street"]["n_episodes"] == 0 and q4["street"]["source"] == "proposal_initial"
+    assert q4["pmr"]["n_episodes"] == 0 and q4["pmr"]["source"] == "proposal_initial"
 
 
 def test_q4_types_are_pooled_separately() -> None:
@@ -358,7 +324,7 @@ def test_q4_types_are_pooled_separately() -> None:
     obs, inputs = _q4_inputs(bundle, {"a": "street", "b": "underground"})
     q4 = niveles_benchmark.compute_group(bundle, obs, inputs)["value"]["q4"]
     assert q4["street"]["n_episodes"] == q4["underground"]["n_episodes"] == 12
-    assert q4["street"]["source"] == q4["underground"]["source"] == "design"
+    assert q4["street"]["source"] == q4["underground"]["source"] == "proposal_initial"
 
 
 def test_q4_zero_jump_and_normal_movements_are_not_episodes() -> None:
@@ -473,20 +439,74 @@ def test_series_without_activity_window_is_left_out_of_q2_and_reported() -> None
     assert payload["components"]["q1"]["n_values"] == 2 * len(steps)
 
 
-def test_output_declares_source_and_episode_count_for_every_detector() -> None:
+def test_output_declares_source_and_cites_the_proposal() -> None:
     steps = _alternating(300)
     obs, inputs = level_inputs({"g": steps})
-    value = niveles_benchmark.compute_group({"g": steps}, obs, inputs)["value"]
-    for q in ("q1", "q3"):
-        assert value[q]["source"] in {"empirical", "design"}
-        assert isinstance(value[q]["n_episodes"], int)
+    payload = niveles_benchmark.compute_group({"g": steps}, obs, inputs)
+    value = payload["value"]
+    sources = {"proposal_initial", "empirical"}
+    assert value["q1"]["random_loss"]["source"] == "proposal_initial"
+    assert value["q1"]["consecutive_loss"]["source"] in sources
+    assert value["q2"]["source"] == "proposal_initial"
+    assert value["q3"]["source"] in sources
     for t in ("underground", "street", "pmr"):
-        for q in ("q2", "q4"):
-            assert value[q][t]["source"] in {"empirical", "design"}
+        assert value["q4"][t]["source"] in sources
         assert isinstance(value["q4"][t]["n_episodes"], int)
-        assert value["q2"][t]["design_reason"] in {
-            None, "pmr_not_identifiable", "fewer_than_min_episodes",
-            "levels_not_strictly_increasing",
-        }
-    assert value["q2"]["pmr"]["n_episodes"] is None  # PMR: not identifiable, never counted
-    assert isinstance(value["q2"]["unknown"]["n_episodes"], int)  # no type given: "unknown"
+    assert "design" not in str(sorted(str(v) for v in _all_sources(value)))
+    assert "proposal" in payload["proposal_ref"].lower()
+    assert "D-036" in payload["justification"]
+
+
+def _all_sources(obj: object) -> list[object]:
+    if isinstance(obj, dict):
+        out = [obj["source"]] if "source" in obj else []
+        for v in obj.values():
+            out.extend(_all_sources(v))
+        return out
+    return []
+
+
+# --------------------------------------------------------------------------------------
+# q4: declared justification and injection rules (D-036 4, m-1, m-2a, m-2b, m-5)
+# --------------------------------------------------------------------------------------
+def test_q4_rules_are_declared_with_the_sign_seed() -> None:
+    steps = _alternating(300)
+    obs, inputs = level_inputs({"g": steps})
+    payload = niveles_benchmark.compute_group({"g": steps}, obs, inputs)
+    rules = payload["value"]["q4_injection_rules"]
+    assert rules["out_of_range_sign"]["probability_above_K"] == 0.5
+    assert rules["out_of_range_sign"]["sign_seed"] == niveles_benchmark.Q4_SIGN_SEED
+    assert isinstance(niveles_benchmark.Q4_SIGN_SEED, int)
+    assert "clip" in rules["in_range_unreachable"]["rule"]
+    assert rules["in_range_unreachable"]["record_realised_magnitude"] is True
+    assert "mean of the four" in rules["k_le_4_all_q4_one"]
+    just = payload["value"]["q4_justification"]
+    assert "anomaly by definition" in just["why_empirical_q4_not_q2"]
+    assert "p99" in just["circularity"]
+
+
+def test_q4_pmr_segment_below_one_comes_from_pmr_with_k_at_least_five() -> None:
+    """m-1: in the PMR the q4 in (0, 1) segment comes only from the PMR with K >= 5."""
+    big = [_gs(i, 0, total=10) for i in range(10)]
+    small = [_gs(i, 0, total=3) for i in range(10)]
+    bundle = {"big": big, "small": small}
+    obs, inputs = _q4_inputs(bundle, {"big": "pmr", "small": "pmr"})
+    pmr = niveles_benchmark.compute_group(bundle, obs, inputs)["value"]["q4"]["pmr"]
+    assert pmr["series_out_of_range_only"] == ["small"]
+    assert pmr["series_for_q4_below_one"] == ["big"]
+
+
+def test_q4_episodes_of_small_k_series_are_declared() -> None:
+    """m-5: episodes from series with K <= 4 enter their type's pool and are counted apart."""
+    big = _with_q4_faults(20)
+    # K = 4: four quiet days at F = 0, then three in-range jumps of 4 slots (0 -> 4 -> 0 -> 4).
+    small = [_gs(i, 0, total=4) for i in range(_FAULT_START)]
+    for k in range(3):
+        small += [_gs(len(small), 4 if k % 2 == 0 else 0, total=4) for _ in range(6)]
+    bundle = {"u": big, "x": small}
+    obs, inputs = _q4_inputs(bundle, {"u": "underground", "x": "underground"})
+    inputs = replace(inputs, q4_max_score=3.0)  # the first 4-slot jump scores 4 >= 3: q4 = 1
+    under = niveles_benchmark.compute_group(bundle, obs, inputs)["value"]["q4"]["underground"]
+    assert under["n_episodes_from_small_k_series"] >= 1
+    assert under["n_episodes_from_small_k_series"] == under["n_episodes"] - 20
+    assert under["series_out_of_range_only"] == ["x"]

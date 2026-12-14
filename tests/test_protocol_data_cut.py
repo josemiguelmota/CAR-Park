@@ -206,7 +206,7 @@ def test_run_protocol_aggregates_ignore_the_empty_future(tmp_path: Path) -> None
     # The last step is not due at the cut (D-032 8).
     assert niveles["components"]["q1"]["n_values"] == _N_DAYS * 288 - 1  # type: ignore[index]
     # No step after the last datum: no q1 or q3 episode at the end of the data.
-    assert niveles["value"]["q1"]["n_episodes"] == 0  # type: ignore[index]
+    assert niveles["value"]["q1"]["consecutive_loss"]["n_episodes"] == 0  # type: ignore[index]
     assert niveles["value"]["q3"]["n_episodes"] == 0  # type: ignore[index]
 
     index = at_end["_index"]
