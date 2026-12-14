@@ -114,7 +114,7 @@
     "f419f5d2-b2c6-4000-8dd8-9192751ced06": 1826,
     "fe1b9b2b-7325-40c7-8eb8-9271863b5a16": 1826
   },
-  "reestimated_from_sha256": "9bcc78b61785048a7bb5aec427f68165463bdd32816026504f4eebf080ae78e2",
+  "reestimated_from_sha256": "3b9cdf5fba3fa286b1fdc26f0c16aa22e8b50a4098fdc11ec9b78ea235873da0",
   "repeats": 3,
   "replay_assumptions": {
     "context_steps": 2048,
@@ -1627,7 +1627,7 @@
       "us_per_update": 9.95624375
     },
     "live": {
-      "note": "the live service has not been benchmarked on the live machine; memory of the live step on the development machine is in live_memory.json when present",
+      "note": "the live service has not been benchmarked on the live machine; the memory and latency of one live step on the development machine (models loaded together) are in results/perf/live_memory/",
       "status": "pending"
     },
     "machine": "development machine (CPU)",

@@ -1,0 +1,230 @@
+{
+  "baseline_no_foundation_models": {
+    "ok": true,
+    "phases": [
+      {
+        "phase": "start",
+        "rss_now_mb": 31.46875,
+        "rss_peak_mb": 31.609375
+      },
+      {
+        "phase": "imports",
+        "rss_now_mb": 96.390625,
+        "rss_peak_mb": 96.390625
+      }
+    ],
+    "rss_peak_mb": 96.390625
+  },
+  "built_utc": "2026-12-14T18:58:36.038980+00:00",
+  "groups": [
+    {
+      "error": null,
+      "group": [
+        "chronos2:amazon/chronos-2"
+      ],
+      "ok": true,
+      "per_model_step_ms_median": {
+        "chronos2:amazon/chronos-2": {
+          "batched": 500.488916,
+          "sequential": 1642.574458
+        }
+      },
+      "phase_increments_mb": {
+        "import_torch": 173.53125,
+        "live_step": -39.640625,
+        "load:chronos2:amazon/chronos-2": 179.640625,
+        "start": null,
+        "warmup:chronos2:amazon/chronos-2": 462.203125
+      },
+      "phases": [
+        {
+          "phase": "start",
+          "rss_now_mb": 33.640625,
+          "rss_peak_mb": 33.71875
+        },
+        {
+          "phase": "import_torch",
+          "rss_now_mb": 207.171875,
+          "rss_peak_mb": 207.171875
+        },
+        {
+          "phase": "load:chronos2:amazon/chronos-2",
+          "rss_now_mb": 386.8125,
+          "rss_peak_mb": 386.8125
+        },
+        {
+          "phase": "warmup:chronos2:amazon/chronos-2",
+          "rss_now_mb": 849.015625,
+          "rss_peak_mb": 849.015625
+        },
+        {
+          "phase": "live_step",
+          "rss_now_mb": 809.375,
+          "rss_peak_mb": 1088.25
+        }
+      ],
+      "revisions": {
+        "chronos2:amazon/chronos-2": "29ec3766d36d6f73f0696f85560a422f50e8498c"
+      },
+      "rss_peak_mb": 1088.25,
+      "step_batched_ms_median": 500.49125,
+      "step_sequential_ms_median": 1642.578,
+      "torch_threads": 11,
+      "torch_version": "2.15.0",
+      "versions": {
+        "chronos2:amazon/chronos-2": "2.3.2"
+      }
+    },
+    {
+      "error": null,
+      "group": [
+        "timesfm:google/timesfm-3.0-pytorch"
+      ],
+      "ok": true,
+      "per_model_step_ms_median": {
+        "timesfm:google/timesfm-3.0-pytorch": {
+          "batched": 1409.416291,
+          "sequential": 3831.223375
+        }
+      },
+      "phase_increments_mb": {
+        "import_torch": 173.75,
+        "live_step": 26.0,
+        "load:timesfm:google/timesfm-3.0-pytorch": 1138.65625,
+        "start": null,
+        "warmup:timesfm:google/timesfm-3.0-pytorch": 85.5625
+      },
+      "phases": [
+        {
+          "phase": "start",
+          "rss_now_mb": 33.375,
+          "rss_peak_mb": 33.453125
+        },
+        {
+          "phase": "import_torch",
+          "rss_now_mb": 207.125,
+          "rss_peak_mb": 207.125
+        },
+        {
+          "phase": "load:timesfm:google/timesfm-3.0-pytorch",
+          "rss_now_mb": 1345.78125,
+          "rss_peak_mb": 2600.28125
+        },
+        {
+          "phase": "warmup:timesfm:google/timesfm-3.0-pytorch",
+          "rss_now_mb": 1431.34375,
+          "rss_peak_mb": 2600.28125
+        },
+        {
+          "phase": "live_step",
+          "rss_now_mb": 1457.34375,
+          "rss_peak_mb": 2600.28125
+        }
+      ],
+      "revisions": {
+        "timesfm:google/timesfm-3.0-pytorch": "297aa8f81ab7e152fa70c00de64e2da596d50572"
+      },
+      "rss_peak_mb": 2600.28125,
+      "step_batched_ms_median": 1409.420458,
+      "step_sequential_ms_median": 3831.237417,
+      "torch_threads": 11,
+      "torch_version": "2.15.0",
+      "versions": {
+        "timesfm:google/timesfm-3.0-pytorch": "3.0.2"
+      }
+    },
+    {
+      "error": null,
+      "group": [
+        "chronos2:amazon/chronos-2",
+        "timesfm:google/timesfm-3.0-pytorch"
+      ],
+      "ok": true,
+      "per_model_step_ms_median": {
+        "chronos2:amazon/chronos-2": {
+          "batched": 486.397042,
+          "sequential": 1536.400375
+        },
+        "timesfm:google/timesfm-3.0-pytorch": {
+          "batched": 1518.497375,
+          "sequential": 4907.929375
+        }
+      },
+      "phase_increments_mb": {
+        "import_torch": 173.515625,
+        "live_step": 212.5,
+        "load:chronos2:amazon/chronos-2": 192.265625,
+        "load:timesfm:google/timesfm-3.0-pytorch": 983.484375,
+        "start": null,
+        "warmup:chronos2:amazon/chronos-2": 494.515625,
+        "warmup:timesfm:google/timesfm-3.0-pytorch": 176.3125
+      },
+      "phases": [
+        {
+          "phase": "start",
+          "rss_now_mb": 33.359375,
+          "rss_peak_mb": 33.453125
+        },
+        {
+          "phase": "import_torch",
+          "rss_now_mb": 206.875,
+          "rss_peak_mb": 206.875
+        },
+        {
+          "phase": "load:chronos2:amazon/chronos-2",
+          "rss_now_mb": 399.140625,
+          "rss_peak_mb": 399.140625
+        },
+        {
+          "phase": "load:timesfm:google/timesfm-3.0-pytorch",
+          "rss_now_mb": 1382.625,
+          "rss_peak_mb": 2637.984375
+        },
+        {
+          "phase": "warmup:chronos2:amazon/chronos-2",
+          "rss_now_mb": 1877.140625,
+          "rss_peak_mb": 2637.984375
+        },
+        {
+          "phase": "warmup:timesfm:google/timesfm-3.0-pytorch",
+          "rss_now_mb": 2053.453125,
+          "rss_peak_mb": 2637.984375
+        },
+        {
+          "phase": "live_step",
+          "rss_now_mb": 2265.953125,
+          "rss_peak_mb": 2637.984375
+        }
+      ],
+      "revisions": {
+        "chronos2:amazon/chronos-2": "29ec3766d36d6f73f0696f85560a422f50e8498c",
+        "timesfm:google/timesfm-3.0-pytorch": "297aa8f81ab7e152fa70c00de64e2da596d50572"
+      },
+      "rss_peak_mb": 2637.984375,
+      "step_batched_ms_median": 1986.376375,
+      "step_sequential_ms_median": 6422.108167,
+      "torch_threads": 11,
+      "torch_version": "2.15.0",
+      "versions": {
+        "chronos2:amazon/chronos-2": "2.3.2",
+        "timesfm:google/timesfm-3.0-pytorch": "3.0.2"
+      }
+    }
+  ],
+  "machine": {
+    "machine": "arm64",
+    "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "python": "3.13.3"
+  },
+  "note": "synthetic series (latency and memory depend on the context length, not on the values); model inference only; measured on this machine only",
+  "rss_method": "rss_peak_mb: ru_maxrss of the spawned process (high-water mark over the whole run); rss_now_mb per phase: current RSS (ps -o rss) after the phase",
+  "settings": {
+    "context": 2048,
+    "horizon_steps": 24,
+    "n_series": 23,
+    "repeats": 3,
+    "synthetic_seed": 20261231,
+    "threads": 11
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "accept_provisional": true,
+  "built_utc": "2026-12-14T18:58:36.059180+00:00",
+  "calendar_yaml_sha256": "bdcc5a106ecc815d1606cce7f3ce7b1e57c510b7cf5fc3e094fa9c9a20fce4f9",
+  "carpark_commit": "7140a8c3494ae52def433e0c2a4abc5d9eb74aa6",
+  "config_sha256": null,
+  "database_sha256": null,
+  "generator": "bench_live_step --groups",
+  "library_versions": {
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "pyarrow": "19.0.1",
+    "pyyaml": "6.0.4"
+  },
+  "lockfile_sha256": "74b8b96066a24aa5a27c93701f896fbb0777fd35cb01c7b5da36dcc2c282e155",
+  "model_revisions": {
+    "chronos2:amazon/chronos-2": "29ec3766d36d6f73f0696f85560a422f50e8498c",
+    "timesfm:google/timesfm-3.0-pytorch": "297aa8f81ab7e152fa70c00de64e2da596d50572"
+  },
+  "models_dropped": {
+    "moirai": "dropped per cut plan item 4, D-037 8 (never installed nor measured; CC-BY-NC licence); declared in the protocol"
+  },
+  "perf_env_outside_lock": true,
+  "periods_yaml_sha256": "00ce272b41a4c1dcead176bfab6fab6c3b84e3efcbe19b2aa2245b1e24851818",
+  "provisional": true,
+  "provisional_params": [
+    "live_memory_bench"
+  ],
+  "python_version": "3.13.3",
+  "seeds": {
+    "synthetic": 20261231,
+    "torch": 20261207
+  },
+  "until_source": "synthetic (no data)",
+  "until_utc": ""
+}

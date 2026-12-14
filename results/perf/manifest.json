@@ -1,8 +1,8 @@
 {
   "accept_provisional": true,
-  "built_utc": "2026-12-14T17:57:55.487191+00:00",
+  "built_utc": "2026-12-14T19:33:38.155457+00:00",
   "calendar_yaml_sha256": "bdcc5a106ecc815d1606cce7f3ce7b1e57c510b7cf5fc3e094fa9c9a20fce4f9",
-  "carpark_commit": "b10277ebdee77f1f55c699301293a6c68df25d17",
+  "carpark_commit": "7140a8c3494ae52def433e0c2a4abc5d9eb74aa6",
   "config_sha256": null,
   "database_sha256": null,
   "generator": "bench_foundation --reestimate",
