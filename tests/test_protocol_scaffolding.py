@@ -56,37 +56,35 @@ def _synthetic_series(start: datetime, n_steps: int) -> list[GridStep]:
 
 
 def test_activity_window_uses_hour_with_jumps() -> None:
-    # A flat series at 50, with wiggles 09-11 local Madrid (= 08-10 UTC on 2027-01-15, winter DST).
+    # A flat series at 50, with wiggles 09-12 local Madrid (= 08-11 UTC on 2027-01-15, winter).
     base = datetime(2027, 1, 15, 0, 0, tzinfo=UTC)
     steps = _synthetic_series(base, n_steps=288)  # a full day
-    window = horario_actividad.compute_activity_window(steps, threshold=0.02)
+    window = horario_actividad.compute_quiet_window(steps)
     assert window.open_local is not None and window.close_local is not None
-    assert window.open_local < window.close_local
-    assert 8 <= window.open_local <= 12  # active window includes mornings
+    hours = {(window.open_local + k) % 24 for k in range(16)}  # the 16 active hours
+    assert {9, 10, 11, 12} <= hours  # active window includes the mornings with jumps
 
 
 def test_activity_window_returns_none_when_flat() -> None:
     base = datetime(2027, 1, 15, 0, 0, tzinfo=UTC)
     steps = [_step(base + timedelta(minutes=5 * i), 50) for i in range(30)]
-    window = horario_actividad.compute_activity_window(steps)
+    window = horario_actividad.compute_quiet_window(steps)
     assert window.open_local is None and window.close_local is None
     assert window.note is not None
 
 
-def test_activity_window_of_24_hours_is_flagged() -> None:
-    """D-035 2a: a 0-24 window is not valid; the output flags it (``window_24h``)."""
+def test_activity_window_of_all_day_activity_is_not_0_24() -> None:
+    """D-036 2: quiet_8h never yields 0-24, even for a series that moves at every hour."""
     base = datetime(2027, 1, 15, 0, 0, tzinfo=UTC)
     all_day = [_step(base + timedelta(minutes=5 * i), 50 + 5 * (i % 2)) for i in range(288)]
-    morning = _synthetic_series(base, n_steps=288)
-    payload = horario_actividad.compute_group({"a": all_day, "m": morning})
-    rows = {r["section_guid"]: r for r in payload["value"]}
-    assert (rows["a"]["open_local"], rows["a"]["close_local"]) == (0, 24)
-    assert rows["a"]["window_24h"] is True
-    assert rows["m"]["window_24h"] is False
-    assert payload["series_with_window_24h"] == ["a"]
-    flat = horario_actividad.compute_group({"f": [_step(base, 50)]})
-    assert flat["value"][0]["window_24h"] is False
-    assert flat["series_with_window_24h"] == []
+    payload = horario_actividad.compute_group({"a": all_day})
+    row = payload["value"][0]
+    assert (row["open_local"], row["close_local"]) != (0, 24)
+    assert row["window_24h"] is False
+    assert payload["series_with_window_24h"] == []
+    # The detectability sensitivity may be 0-24 (every hour detectable).
+    det = row["sensitivities"]["detectability"]
+    assert (det["open_local"], det["close_local"]) == (0, 24)
 
 
 def test_criterio_plaza_atascada_p99_is_exact_for_known_distribution() -> None:

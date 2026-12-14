@@ -209,10 +209,9 @@ def test_run_protocol_aggregates_ignore_the_empty_future(tmp_path: Path) -> None
     assert niveles["value"]["q3"]["n_episodes"] == 0  # type: ignore[index]
 
     index = at_end["_index"]
-    # D-035 2a: the synthetic street moves at every hour, so its activity window is 0-24 and the
-    # run warns about it.
-    assert index["warnings"]["window_24h"] == [_SECTION]  # type: ignore[index]
-    assert at_end["horario_actividad"]["series_with_window_24h"] == [_SECTION]  # type: ignore[index]
+    # D-036 2: the synthetic street moves at every hour, yet quiet_8h gives no 0-24 window.
+    assert index["warnings"]["window_24h"] == []  # type: ignore[index]
+    assert at_end["horario_actividad"]["series_with_window_24h"] == []  # type: ignore[index]
     assert index["until_utc"] == _last_pub().isoformat()  # type: ignore[index]
     assert index["until_source"].startswith("fetch_log")  # type: ignore[index]
     assert index["requested_until_utc"] == later.isoformat()  # type: ignore[index]
