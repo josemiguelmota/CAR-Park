@@ -88,6 +88,7 @@
       "version": "3.0.2"
     }
   },
+  "perf_env_outside_lock": true,
   "real_context_length_per_series": {
     "000520d4-dbf9-4580-a82c-989ad12a47fd": 1826,
     "024e3346-40d9-4d45-9736-d7c17de1924f": 1826,
@@ -113,51 +114,70 @@
     "f419f5d2-b2c6-4000-8dd8-9192751ced06": 1826,
     "fe1b9b2b-7325-40c7-8eb8-9271863b5a16": 1826
   },
+  "reestimated_from_sha256": "9bcc78b61785048a7bb5aec427f68165463bdd32816026504f4eebf080ae78e2",
   "repeats": 3,
   "replay_assumptions": {
     "context_steps": 2048,
     "dev_days": 13,
+    "extrapolation": "sequential cost = sum of the per-series median latencies (sequential_step_ms), rescaled to 23 series (m-6); batched = the median 23-series call",
     "grid_note": "The grid replays the selector over stored losses without rerunning models (spec). The per-update cost is a PROXY (B8 EWA-Fixed Share, 10 experts); the CAR-Park score S does more work per update, so the grid estimate is an order of magnitude, likely low. updates = 1296 x proto_a_days x 288 x 23 series x 4 horizons.",
     "horizon_steps": 24,
     "inferences_per_step": "one forecast per series (all horizons from the 24-step forecast)",
+    "model_roles": {
+      "chronos2": "study: replay, degradation benchmark and live (amazon/chronos-2, D-037 4)",
+      "chronos_bolt": "live alternative only, declared, if the live machine cannot run Chronos-2; never reported under the Chronos-2 name (D-037 4)",
+      "timesfm": "study: replay, degradation benchmark and live (TimesFM 3.0, D-037 8)"
+    },
+    "models_dropped": {
+      "moirai": "dropped per cut plan item 4, D-037 8 (never installed nor measured; CC-BY-NC licence); declared in the protocol"
+    },
     "n_series": 23,
     "note": "Upper bound: every call at the 2048-step replay cap and the 24-step horizon; 23 = all published series. Batched = the 23 series in one call per step. Model inference only: detectors, selector, calibration and I/O are not included.",
+    "perf_env_outside_lock": true,
     "proto_a_days": 72,
-    "statistic": "median over series of the per-series median latency",
-    "steps_per_day": 288
+    "statistic": "per-series median latency; summed over series for the step cost",
+    "steps_per_day": 288,
+    "study_families": [
+      "chronos2",
+      "timesfm"
+    ]
   },
   "replay_estimates": {
     "chronos2:amazon/chronos-2": {
       "ms_median_series": 69.024167,
-      "replay_dev_minutes": 99.06348447840001,
+      "replay_dev_minutes": 101.3152504416,
       "replay_dev_minutes_batched": 127.97967524159999,
-      "replay_dev_minutes_per_series": 4.3071080208,
-      "replay_proto_a_minutes": 548.6592986496,
-      "replay_proto_a_minutes_batched": 708.8105090304
+      "replay_dev_minutes_per_series": 4.405010888765218,
+      "replay_proto_a_minutes": 561.1306178304001,
+      "replay_proto_a_minutes_batched": 708.8105090304,
+      "sequential_step_ms_23_series": 1623.641834
     },
     "chronos_bolt:amazon/chronos-bolt-small": {
       "ms_median_series": 29.82925,
-      "replay_dev_minutes": 42.8109396,
+      "replay_dev_minutes": 46.625610158399994,
       "replay_dev_minutes_batched": 65.6709871584,
-      "replay_dev_minutes_per_series": 1.8613452,
-      "replay_proto_a_minutes": 237.10674239999997,
-      "replay_proto_a_minutes_batched": 363.71623656959997
+      "replay_dev_minutes_per_series": 2.0272004416695655,
+      "replay_proto_a_minutes": 258.2341485696,
+      "replay_proto_a_minutes_batched": 363.71623656959997,
+      "sequential_step_ms_23_series": 747.205291
     },
     "chronos_bolt:amazon/chronos-bolt-tiny": {
       "ms_median_series": 9.872375,
-      "replay_dev_minutes": 14.1688326,
+      "replay_dev_minutes": 14.7834333504,
       "replay_dev_minutes_batched": 2.3508237792,
-      "replay_dev_minutes_per_series": 0.6160361999999999,
-      "replay_proto_a_minutes": 78.4735344,
-      "replay_proto_a_minutes_batched": 13.019947084799998
+      "replay_dev_minutes_per_series": 0.6427579717565217,
+      "replay_proto_a_minutes": 81.8774770176,
+      "replay_proto_a_minutes_batched": 13.019947084799998,
+      "sequential_step_ms_23_series": 236.913996
     },
     "timesfm:google/timesfm-3.0-pytorch": {
       "ms_median_series": 172.457958,
-      "replay_dev_minutes": 247.51166132159997,
+      "replay_dev_minutes": 264.0006980208,
       "replay_dev_minutes_batched": 89.48343817920001,
-      "replay_dev_minutes_per_series": 10.761376579199998,
-      "replay_proto_a_minutes": 1370.8338165504,
-      "replay_proto_a_minutes_batched": 495.60058068480004
+      "replay_dev_minutes_per_series": 11.478291218295652,
+      "replay_proto_a_minutes": 1462.1577121152,
+      "replay_proto_a_minutes_batched": 495.60058068480004,
+      "sequential_step_ms_23_series": 4230.780417
     }
   },
   "rows": [
@@ -1570,5 +1590,73 @@
     "f419f5d2-b2c6-4000-8dd8-9192751ced06",
     "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
   ],
-  "step_seconds": 300
+  "step_seconds": 300,
+  "verdict": {
+    "degradation_benchmark": {
+      "combined_fault_inputs_per_origin": 6,
+      "note": "per origin and series, one forecast per perturbed input; the clean forecast at the origin is the replay's own (same context) and is not counted again. dev = 13 development days; ordinary = 72 days (6 Dec - 15 Feb), an upper bound of the ordinary period before the final week",
+      "origins_per_series_per_day": 24,
+      "per_model": {
+        "chronos2:amazon/chronos-2": {
+          "dev_hours_batched": 4.621488272613334,
+          "dev_hours_sequential": 3.6586062659466667,
+          "ordinary_hours_batched": 25.59593504832,
+          "ordinary_hours_sequential": 20.263050088319996
+        },
+        "timesfm:google/timesfm-3.0-pytorch": {
+          "dev_hours_batched": 3.2313463786933334,
+          "dev_hours_sequential": 9.533358539640002,
+          "ordinary_hours_batched": 17.89668763584,
+          "ordinary_hours_sequential": 52.80013960416001
+        }
+      },
+      "perturbed_inputs_per_origin": 26,
+      "single_fault_inputs_per_origin": 20,
+      "study_models_total_hours": {
+        "dev_best_of_each": 6.88995264464,
+        "dev_sequential": 13.191964805586668,
+        "ordinary_best_of_each": 38.159737724159996,
+        "ordinary_sequential": 73.06318969248001
+      }
+    },
+    "grid": {
+      "assumption": "R, U, q-bar and D are precomputed once per H (3 values) and reused across the 432 combinations of (lambda, gamma, delta, tau0, kappa) that do not affect them; the per-update cost is the B8 proxy; the bootstrap of U (precomputed once) and the calibration/abstention grid (81 combinations) are not included; a prototype update of S with U is to be measured before 20 Jan",
+      "hours": 6.837712443648,
+      "n_combinations": 1296,
+      "updates": 2472394752,
+      "us_per_update": 9.95624375
+    },
+    "live": {
+      "note": "the live service has not been benchmarked on the live machine; memory of the live step on the development machine is in live_memory.json when present",
+      "status": "pending"
+    },
+    "machine": "development machine (CPU)",
+    "replay_clean": {
+      "note": "one forecast per step and series (24 steps cover every horizon)",
+      "per_model": {
+        "chronos2:amazon/chronos-2": {
+          "dev_hours_batched": 2.13299458736,
+          "dev_hours_sequential": 1.6885875073599999,
+          "ordinary_hours_batched": 11.81350848384,
+          "ordinary_hours_sequential": 9.352176963840002
+        },
+        "timesfm:google/timesfm-3.0-pytorch": {
+          "dev_hours_batched": 1.49139063632,
+          "dev_hours_sequential": 4.40001163368,
+          "ordinary_hours_batched": 8.26000967808,
+          "ordinary_hours_sequential": 24.369295201920004
+        }
+      },
+      "study_models_total_hours": {
+        "dev_best_of_each": 3.1799781436799996,
+        "dev_sequential": 6.0885991410399996,
+        "ordinary_best_of_each": 17.61218664192,
+        "ordinary_sequential": 33.721472165760005
+      }
+    },
+    "study_models": [
+      "chronos2:amazon/chronos-2",
+      "timesfm:google/timesfm-3.0-pytorch"
+    ]
+  }
 }

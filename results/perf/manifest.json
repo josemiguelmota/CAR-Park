@@ -1,52 +1,109 @@
 {
   "accept_provisional": true,
-  "built_utc": "2026-12-14T13:42:34.635212+00:00",
+  "built_utc": "2026-12-14T17:57:55.487191+00:00",
   "calendar_yaml_sha256": "bdcc5a106ecc815d1606cce7f3ce7b1e57c510b7cf5fc3e094fa9c9a20fce4f9",
-  "carpark_commit": "5abeba869d6519c68528c72c0c0a9bacc075ba8f",
+  "carpark_commit": "b10277ebdee77f1f55c699301293a6c68df25d17",
   "config_sha256": null,
-  "context_fill_rule": "series with fewer than 2048 filled steps are completed by tiling their own real history (earlier copies prepended; the most recent values stay the real ones): latency depends on the context length, not on the values",
-  "context_steps": 2048,
-  "database_sha256": "8c9c9a07edd0861dd569b7ea3641269cebb4d98fde3c797ab89a7b343c9a9a6d",
-  "generator": "bench_foundation",
-  "horizon_steps": 24,
+  "database_sha256": null,
+  "generator": "bench_foundation --reestimate",
   "library_versions": {
     "numpy": "1.26.4",
     "pandas": "2.3.3",
     "pyarrow": "19.0.1",
     "pyyaml": "6.0.4"
   },
-  "lockfile_sha256": "4515cadef986eb2f66673bb3f862d88a9156563992e1f7aa88fe3c5b77e3aa4c",
-  "model_revisions": {
-    "chronos2:amazon/chronos-2": "29ec3766d36d6f73f0696f85560a422f50e8498c",
-    "chronos_bolt:amazon/chronos-bolt-small": "772f3d25d38aec6d914c8949dab4462e2d46f5d8",
-    "chronos_bolt:amazon/chronos-bolt-tiny": "a0e552de83495b5c28c14c71c374f3e33280b340",
-    "moirai:Salesforce/moirai-1.1-R-small": null,
-    "timesfm:google/timesfm-3.0-pytorch": "297aa8f81ab7e152fa70c00de64e2da596d50572"
+  "lockfile_sha256": "74b8b96066a24aa5a27c93701f896fbb0777fd35cb01c7b5da36dcc2c282e155",
+  "measurement_manifest": {
+    "accept_provisional": true,
+    "built_utc": "2026-12-14T13:42:34.635212+00:00",
+    "calendar_yaml_sha256": "bdcc5a106ecc815d1606cce7f3ce7b1e57c510b7cf5fc3e094fa9c9a20fce4f9",
+    "carpark_commit": "5abeba869d6519c68528c72c0c0a9bacc075ba8f",
+    "config_sha256": null,
+    "context_fill_rule": "series with fewer than 2048 filled steps are completed by tiling their own real history (earlier copies prepended; the most recent values stay the real ones): latency depends on the context length, not on the values",
+    "context_steps": 2048,
+    "database_sha256": "8c9c9a07edd0861dd569b7ea3641269cebb4d98fde3c797ab89a7b343c9a9a6d",
+    "generator": "bench_foundation",
+    "horizon_steps": 24,
+    "library_versions": {
+      "numpy": "1.26.4",
+      "pandas": "2.3.3",
+      "pyarrow": "19.0.1",
+      "pyyaml": "6.0.4"
+    },
+    "lockfile_sha256": "4515cadef986eb2f66673bb3f862d88a9156563992e1f7aa88fe3c5b77e3aa4c",
+    "model_revisions": {
+      "chronos2:amazon/chronos-2": "29ec3766d36d6f73f0696f85560a422f50e8498c",
+      "chronos_bolt:amazon/chronos-bolt-small": "772f3d25d38aec6d914c8949dab4462e2d46f5d8",
+      "chronos_bolt:amazon/chronos-bolt-tiny": "a0e552de83495b5c28c14c71c374f3e33280b340",
+      "moirai:Salesforce/moirai-1.1-R-small": null,
+      "timesfm:google/timesfm-3.0-pytorch": "297aa8f81ab7e152fa70c00de64e2da596d50572"
+    },
+    "model_versions": {
+      "chronos2:amazon/chronos-2": "2.3.2",
+      "chronos_bolt:amazon/chronos-bolt-small": "2.3.2",
+      "chronos_bolt:amazon/chronos-bolt-tiny": "2.3.2",
+      "moirai:Salesforce/moirai-1.1-R-small": null,
+      "timesfm:google/timesfm-3.0-pytorch": "3.0.2"
+    },
+    "n_series_filled": 23,
+    "perf_library_versions": {
+      "chronos-forecasting": "2.3.2",
+      "timesfm": "3.0.2",
+      "torch": "2.15.0",
+      "transformers": "5.26.0",
+      "uni2ts": null
+    },
+    "periods_yaml_sha256": "00ce272b41a4c1dcead176bfab6fab6c3b84e3efcbe19b2aa2245b1e24851818",
+    "provisional": true,
+    "provisional_params": [
+      "foundation_bench"
+    ],
+    "python_version": "3.13.3",
+    "seeds": {
+      "bench": 20261207
+    },
+    "until_source": "cli",
+    "until_utc": "2026-12-12T07:45:01+00:00"
   },
-  "model_versions": {
-    "chronos2:amazon/chronos-2": "2.3.2",
-    "chronos_bolt:amazon/chronos-bolt-small": "2.3.2",
-    "chronos_bolt:amazon/chronos-bolt-tiny": "2.3.2",
-    "moirai:Salesforce/moirai-1.1-R-small": null,
-    "timesfm:google/timesfm-3.0-pytorch": "3.0.2"
+  "models_dropped": {
+    "moirai": "dropped per cut plan item 4, D-037 8 (never installed nor measured; CC-BY-NC licence); declared in the protocol"
   },
-  "n_series_filled": 23,
-  "perf_library_versions": {
-    "chronos-forecasting": "2.3.2",
-    "timesfm": "3.0.2",
-    "torch": "2.15.0",
-    "transformers": "5.26.0",
-    "uni2ts": null
-  },
+  "perf_env_outside_lock": true,
   "periods_yaml_sha256": "00ce272b41a4c1dcead176bfab6fab6c3b84e3efcbe19b2aa2245b1e24851818",
   "provisional": true,
   "provisional_params": [
     "foundation_bench"
   ],
   "python_version": "3.13.3",
+  "replay_assumptions": {
+    "context_steps": 2048,
+    "dev_days": 13,
+    "extrapolation": "sequential cost = sum of the per-series median latencies (sequential_step_ms), rescaled to 23 series (m-6); batched = the median 23-series call",
+    "grid_note": "The grid replays the selector over stored losses without rerunning models (spec). The per-update cost is a PROXY (B8 EWA-Fixed Share, 10 experts); the CAR-Park score S does more work per update, so the grid estimate is an order of magnitude, likely low. updates = 1296 x proto_a_days x 288 x 23 series x 4 horizons.",
+    "horizon_steps": 24,
+    "inferences_per_step": "one forecast per series (all horizons from the 24-step forecast)",
+    "model_roles": {
+      "chronos2": "study: replay, degradation benchmark and live (amazon/chronos-2, D-037 4)",
+      "chronos_bolt": "live alternative only, declared, if the live machine cannot run Chronos-2; never reported under the Chronos-2 name (D-037 4)",
+      "timesfm": "study: replay, degradation benchmark and live (TimesFM 3.0, D-037 8)"
+    },
+    "models_dropped": {
+      "moirai": "dropped per cut plan item 4, D-037 8 (never installed nor measured; CC-BY-NC licence); declared in the protocol"
+    },
+    "n_series": 23,
+    "note": "Upper bound: every call at the 2048-step replay cap and the 24-step horizon; 23 = all published series. Batched = the 23 series in one call per step. Model inference only: detectors, selector, calibration and I/O are not included.",
+    "perf_env_outside_lock": true,
+    "proto_a_days": 72,
+    "statistic": "per-series median latency; summed over series for the step cost",
+    "steps_per_day": 288,
+    "study_families": [
+      "chronos2",
+      "timesfm"
+    ]
+  },
   "seeds": {
     "bench": 20261207
   },
-  "until_source": "cli",
+  "until_source": "measurement_manifest:cli",
   "until_utc": "2026-12-12T07:45:01+00:00"
 }
