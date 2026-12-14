@@ -110,6 +110,7 @@ def test_reestimate_is_deterministic_and_writes_a_manifest(tmp_path: Path) -> No
     assert manifest["database_sha256"] is None  # the re-estimate does not read the database
     assert manifest["measurement_manifest"]["database_sha256"] == "abc"
     assert manifest["until_utc"] == "2026-12-07T00:00:00+00:00"
+    assert manifest["until_source"] == "measurement_manifest:today_midnight_utc"  # m-6
 
 
 def test_reestimate_refuses_a_missing_measurement(tmp_path: Path) -> None:
