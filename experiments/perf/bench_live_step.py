@@ -16,6 +16,14 @@ models together, whether the step fits and the slack in seconds. It decides noth
 run live is a protocol decision.
 
 Model inference only: detectors, selector, calibration and I/O are not included.
+
+Memory mode (``--groups``): each group (comma-separated variants) is loaded TOGETHER in one spawned
+process, as the live service would hold them, and the report gives per group the peak RSS, the
+current RSS after each phase (import torch, load of each model, warm-up, live step), the latency of
+one live step of every series (sequential and batched), the torch version and the thread count.
+``--baseline`` adds the RSS floor of a process with the non-foundation stack imported (no torch).
+With ``--manifest`` a D-023 ``manifest.json`` is written next to ``--out``. RSS is measured on the
+machine that runs the script: another OS or CPU architecture may load different libraries.
 """
 
 from __future__ import annotations
@@ -36,6 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _foundation_models as fm
 
 from carpark.data.periods import validate_horizon_config
+from carpark.eval.manifest import write_manifest
 
 DEFAULT_EMISSION_OFFSET_S = 90.0  # D-030: emission at step start + 90 s
 DEFAULT_DATA_READY_S = 62.0  # D-030: p99 of the download time after the step start
@@ -114,6 +123,76 @@ def report(summaries: dict[str, dict[str, Any]], *, budget_s: float) -> dict[str
     }
 
 
+def parse_groups(raw: list[str]) -> list[list[tuple[str, str]]]:
+    """``["a,b", "c"]`` -> ``[[(fam_a, a), (fam_b, b)], [(fam_c, c)]]`` (catalogue only)."""
+    family = {m["variant"]: m["family"] for m in fm.MODELS}
+    groups: list[list[tuple[str, str]]] = []
+    for item in raw:
+        variants = [v.strip() for v in item.split(",") if v.strip()]
+        if len(set(variants)) != len(variants):
+            raise ValueError(f"a model appears twice in the group {item!r}")
+        unknown = [v for v in variants if v not in family]
+        if unknown:
+            raise ValueError(f"unknown model(s) {unknown}; catalogue: {sorted(family)}")
+        groups.append([(family[v], v) for v in variants])
+    return groups
+
+
+def _run_memory(args: argparse.Namespace, series: dict[str, list[float]]) -> int:
+    groups = parse_groups(args.groups)
+    results: list[dict[str, Any]] = []
+    for specs in groups:
+        label = "+".join(f"{f}:{v}" for f, v in specs)
+        print(f"[live-mem] group {label}", flush=True)
+        payload = fm.run_group_isolated(
+            specs, series, horizon=args.horizon_steps, repeats=args.repeats,
+            threads=args.threads, timeout_s=args.timeout_s,
+        )
+        summary = fm.summarise_group(payload)
+        results.append({"group": [f"{f}:{v}" for f, v in specs]} | summary)
+        print(f"[live-mem]   ok={summary['ok']} rss_peak={summary['rss_peak_mb']} MiB "
+              f"step seq={summary['step_sequential_ms_median']} ms "
+              f"batch={summary['step_batched_ms_median']} ms err={summary['error']}", flush=True)
+    baseline = fm.run_baseline_isolated() if args.baseline else None
+    out = {
+        "built_utc": datetime.now(UTC).isoformat(),
+        "settings": {
+            "n_series": args.n_series, "context": args.context,
+            "horizon_steps": args.horizon_steps, "repeats": args.repeats,
+            "synthetic_seed": SYNTHETIC_SEED, "threads": args.threads or fm.default_threads(),
+        },
+        "machine": {"platform": platform.platform(), "processor": platform.processor(),
+                    "machine": platform.machine(), "python": platform.python_version()},
+        "rss_method": (
+            "rss_peak_mb: ru_maxrss of the spawned process (high-water mark over the whole run); "
+            "rss_now_mb per phase: current RSS (ps -o rss) after the phase"
+        ),
+        "groups": results,
+        "baseline_no_foundation_models": baseline,
+        "note": (
+            "synthetic series (latency and memory depend on the context length, not on the "
+            "values); model inference only; measured on this machine only"
+        ),
+    }
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(out, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if args.manifest:
+        write_manifest(
+            args.out.parent, database_path=None, until_utc="", until_source="synthetic (no data)",
+            seeds={"synthetic": SYNTHETIC_SEED, "torch": fm.SEED},
+            provisional_params=["live_memory_bench"], accept_provisional=True,
+            extra={
+                "generator": "bench_live_step --groups", "provisional": True,
+                "perf_env_outside_lock": True, "models_dropped": dict(fm.DROPPED_MODELS),
+                "model_revisions": {
+                    k: v for r in results for k, v in (r.get("revisions") or {}).items()
+                },
+            },
+        )
+    print(f"[live-mem] wrote {args.out}")
+    return 0
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Live-step bench of the foundation forecasters.")
     p.add_argument("--out", type=Path, default=Path("bench_live_step.json"))
@@ -129,6 +208,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--models", nargs="*", default=None,
         help="subset of variants (default: every model of the catalogue)",
     )
+    p.add_argument(
+        "--groups", nargs="*", default=None,
+        help="memory mode: groups of comma-separated variants, each loaded in ONE process",
+    )
+    p.add_argument("--baseline", action="store_true", help="memory mode: add the no-torch floor")
+    p.add_argument("--manifest", action="store_true", help="write a D-023 manifest next to --out")
     return p.parse_args(argv)
 
 
@@ -139,6 +224,8 @@ def main(argv: list[str] | None = None) -> int:
         emission_offset_s=args.emission_offset_s, data_ready_s=args.data_ready_s
     )
     series = synthetic_series(args.n_series, args.context, seed=SYNTHETIC_SEED)
+    if args.groups:
+        return _run_memory(args, series)
     models = [m for m in fm.MODELS if args.models is None or m["variant"] in args.models]
     summaries: dict[str, dict[str, Any]] = {}
     for spec in models:

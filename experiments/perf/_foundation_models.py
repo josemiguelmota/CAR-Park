@@ -242,3 +242,164 @@ def summarise(payload: dict[str, Any]) -> dict[str, Any]:
         "load_s": payload.get("load_s"),
         "torch_threads": payload.get("torch_threads"),
     }
+
+
+# ---------------------------------------------------------------------------- live memory
+def current_rss_mb() -> float | None:
+    """Current resident set size of this process in MiB (``ps -o rss``, KiB on macOS and Linux)."""
+    import subprocess
+
+    try:
+        out = subprocess.run(
+            ["ps", "-o", "rss=", "-p", str(os.getpid())],
+            capture_output=True, text=True, check=True, timeout=10,
+        ).stdout.strip()
+        return int(out) / 1024 if out else None
+    except Exception:
+        return None
+
+
+def _group_worker(
+    specs: list[tuple[str, str]], series: dict[str, list[float]], horizon: int, repeats: int,
+    threads: int, out_q: Any,
+) -> None:
+    """Load every model of ``specs`` in THIS process and time ``repeats`` live steps.
+
+    A live step = one forecast per series for every model (sequential: one call per series and
+    model; batched: one call per model with all the series). Phases record the current RSS and
+    the peak RSS so far (``ru_maxrss``, a high-water mark).
+    """
+    phases: list[dict[str, Any]] = []
+
+    def mark(name: str) -> None:
+        phases.append({"phase": name, "rss_now_mb": current_rss_mb(), "rss_peak_mb": rss_mb()})
+
+    try:
+        mark("start")
+        import torch
+
+        torch.manual_seed(SEED)
+        torch.set_num_threads(threads)
+        mark("import_torch")
+        predictors: dict[str, Predict] = {}
+        versions: dict[str, str | None] = {}
+        for family, variant in specs:
+            key = f"{family}:{variant}"
+            predictors[key], versions[key] = WORKER_FAMILIES[family](variant, horizon)
+            mark(f"load:{key}")
+        guids = sorted(series)
+        batch = [series[g] for g in guids]
+        for key, predict in predictors.items():
+            predict([series[guids[0]]])  # warm-up, untimed
+            mark(f"warmup:{key}")
+        step_seq: list[float] = []
+        step_bat: list[float] = []
+        per_seq: dict[str, list[float]] = {k: [] for k in predictors}
+        per_bat: dict[str, list[float]] = {k: [] for k in predictors}
+        for _ in range(repeats):
+            t_step = time.perf_counter_ns()
+            for key, predict in predictors.items():
+                t1 = time.perf_counter_ns()
+                for g in guids:
+                    predict([series[g]])
+                per_seq[key].append((time.perf_counter_ns() - t1) / 1e6)
+            step_seq.append((time.perf_counter_ns() - t_step) / 1e6)
+            t_step = time.perf_counter_ns()
+            for key, predict in predictors.items():
+                t1 = time.perf_counter_ns()
+                predict(batch)
+                per_bat[key].append((time.perf_counter_ns() - t1) / 1e6)
+            step_bat.append((time.perf_counter_ns() - t_step) / 1e6)
+        mark("live_step")
+        out_q.put({
+            "ok": True, "phases": phases, "versions": versions,
+            "torch_version": torch.__version__, "torch_threads": threads,
+            "step_sequential_ms": step_seq, "step_batched_ms": step_bat,
+            "per_model_sequential_ms": per_seq, "per_model_batched_ms": per_bat,
+            "rss_peak_mb": rss_mb(),
+        })
+    except Exception as exc:  # pragma: no cover - environment-dependent
+        out_q.put({"ok": False, "error": _fmt_exc(exc), "phases": phases, "rss_peak_mb": rss_mb()})
+
+
+def _baseline_worker(out_q: Any) -> None:
+    """Floor of a live process WITHOUT foundation models: numpy, pandas and carpark imported."""
+    phases: list[dict[str, Any]] = []
+    phases.append({"phase": "start", "rss_now_mb": current_rss_mb(), "rss_peak_mb": rss_mb()})
+    import numpy  # noqa: F401
+    import pandas  # noqa: F401
+
+    import carpark.models.quantiles
+    import carpark.quality.detectors
+    import carpark.selector.baselines  # noqa: F401
+
+    phases.append({"phase": "imports", "rss_now_mb": current_rss_mb(), "rss_peak_mb": rss_mb()})
+    out_q.put({"ok": True, "phases": phases, "rss_peak_mb": rss_mb()})
+
+
+def _run_spawned(target: Callable[..., None], args: tuple[Any, ...], timeout_s: float) -> Any:
+    ctx = mp.get_context("spawn")
+    q: Any = ctx.Queue()
+    p = ctx.Process(target=target, args=(*args, q))
+    p.start()
+    try:
+        payload = q.get(timeout=timeout_s)
+    except Exception:
+        payload = {"ok": False, "error": f"no result within {timeout_s:.0f}s", "rss_peak_mb": None}
+    p.join(10)
+    if p.is_alive():
+        p.terminate()
+        p.join(5)
+    return payload
+
+
+def run_group_isolated(
+    specs: list[tuple[str, str]], series: dict[str, list[float]], *,
+    horizon: int = HORIZON_STEPS, repeats: int = REPEATS, threads: int | None = None,
+    timeout_s: float = 3600.0,
+) -> dict[str, Any]:
+    """Load the models of ``specs`` together in one fresh spawned process and time live steps."""
+    validate_horizon_config(horizon * STEP_MIN, source="horizon")  # D-031
+    payload: dict[str, Any] = _run_spawned(
+        _group_worker, (specs, series, horizon, repeats, threads or default_threads()), timeout_s
+    )
+    payload["revisions"] = {f"{f}:{v}": model_revision(v) for f, v in specs}
+    return payload
+
+
+def run_baseline_isolated(timeout_s: float = 600.0) -> dict[str, Any]:
+    """RSS floor of a process with the non-foundation stack imported (no torch)."""
+    payload: dict[str, Any] = _run_spawned(_baseline_worker, (), timeout_s)
+    return payload
+
+
+def summarise_group(payload: dict[str, Any]) -> dict[str, Any]:
+    """Peak RSS, RSS increment per phase and median step latency of one group run."""
+    phases = payload.get("phases") or []
+    increments: dict[str, float | None] = {}
+    prev: float | None = None
+    for ph in phases:
+        now = ph.get("rss_now_mb")
+        increments[ph["phase"]] = None if now is None or prev is None else now - prev
+        prev = now if now is not None else prev
+    ok = bool(payload.get("ok"))
+
+    def med(xs: list[float] | None) -> float | None:
+        return statistics.median(xs) if ok and xs else None
+
+    return {
+        "ok": ok, "error": payload.get("error"),
+        "rss_peak_mb": payload.get("rss_peak_mb"),
+        "phases": phases,
+        "phase_increments_mb": increments,
+        "step_sequential_ms_median": med(payload.get("step_sequential_ms")),
+        "step_batched_ms_median": med(payload.get("step_batched_ms")),
+        "per_model_step_ms_median": {
+            k: {"sequential": med(v), "batched": med(payload["per_model_batched_ms"][k])}
+            for k, v in (payload.get("per_model_sequential_ms") or {}).items()
+        } if ok else {},
+        "torch_version": payload.get("torch_version"),
+        "torch_threads": payload.get("torch_threads"),
+        "versions": payload.get("versions"),
+        "revisions": payload.get("revisions"),
+    }

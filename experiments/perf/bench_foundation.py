@@ -238,8 +238,9 @@ def compute_verdict(
         "live": {
             "status": "pending",
             "note": (
-                "the live service has not been benchmarked on the live machine; memory of the "
-                "live step on the development machine is in live_memory.json when present"
+                "the live service has not been benchmarked on the live machine; the memory and "
+                "latency of one live step on the development machine (models loaded together) "
+                "are in results/perf/live_memory/"
             ),
         },
     }
