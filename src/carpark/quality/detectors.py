@@ -159,13 +159,33 @@ def _local(dt: datetime) -> datetime:
     return dt.astimezone(_MADRID)
 
 
+def _validate_activity_hours(activity_hours: tuple[int, int]) -> tuple[int, int]:
+    start, end = activity_hours
+    if not (0 <= start <= 23 and 0 <= end <= 24 and start != end):
+        raise ValueError(
+            f"invalid activity window {activity_hours!r}: need 0 <= open <= 23, "
+            "0 <= close <= 24 and open != close"
+        )
+    return start, end
+
+
 def _is_active(dt: datetime, activity_hours: tuple[int, int], holidays: frozenset[date]) -> bool:
-    """Whether a grid instant is within a series's activity (local hours, not a holiday)."""
+    """Whether a grid instant is within a series's activity (local hours, not a holiday).
+
+    ``activity_hours = (open, close)`` in local Madrid wall-clock hours (DST-aware through
+    :mod:`zoneinfo`). ``open < close``: ``[open, close)``. ``open > close`` (D-036 2, a window that
+    crosses midnight): ``[open, 24) U [0, close)``. Holidays are judged by the LOCAL calendar date
+    of the step: the part of a crossing window after 00:00 belongs to the new local day, so the
+    early hours of a holiday are inactive and those after a holiday are active (spec q2, D-018).
+    """
+    start, end = _validate_activity_hours(activity_hours)
     local = _local(dt)
     if local.date() in holidays:
         return False
-    start, end = activity_hours
-    return start <= local.hour < end
+    hour = local.hour
+    if start < end:
+        return start <= hour < end
+    return hour >= start or hour < end
 
 
 def holiday_days(calendar: list[CalendarEntry] | None) -> tuple[frozenset[date], frozenset[date]]:
@@ -284,7 +304,8 @@ def q2_frozen(
 
     Only steps inside the series's activity (local hours ``activity_hours``, excluding calendar
     holidays, D-018) count, so night and public-holiday low-occupancy periods do not trigger q2.
-    ``activity_hours`` is PROVISIONAL (protocol 2026-12-20).
+    ``activity_hours`` may cross midnight (``open > close``, D-036 2); it is PROVISIONAL (protocol
+    2026-12-20).
     """
     if not steps:
         return 0.0
