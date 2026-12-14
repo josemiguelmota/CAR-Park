@@ -132,10 +132,17 @@ def main(argv: list[str] | None = None) -> None:
 
     groups_outputs: dict[str, Path] = {}
 
+    holidays, unverified = holiday_days(load_calendar())
+    # D-032 7: car-park type per series (the spec's underground / street / PMR split).
+    type_by_guid = {
+        g: classify_series(bundle.metadata_by_guid.get(g)) for g in bundle.steps_by_guid
+    }
     # horario_actividad and maximo_q4 run first: niveles_benchmark uses their values from THIS run
-    # (q2 activity windows; q4 maximum, D-032 H-4).
+    # (q2 activity windows; q4 maximum, D-032 H-4). The types, holidays and main-analysis series
+    # feed only the q2 load diagnostic per type (D-037 2).
     horario = horario_actividad.compute_group(
         bundle.steps_by_guid, _names(bundle.metadata_by_guid), provisional=args.provisional,
+        type_by_guid=type_by_guid, holidays=holidays, include_guids=include_guids,
     )
     # D-036 2: a 0-24 activity window is an error in a non-provisional run (nothing is written);
     # with --provisional it stays a warning (stderr + _index.json).
@@ -144,6 +151,14 @@ def main(argv: list[str] | None = None) -> None:
             f"{len(horario['series_with_window_24h'])} series have a 0-24 activity window, "
             "which is not valid (D-036 2): "
             + ", ".join(horario["series_with_window_24h"])
+        )
+    # m-2 (D-036 review): an hour with pairs on fewer than half of the days of a series with a
+    # window biases its quiet block; an error in a non-provisional run (nothing is written).
+    few_pairs = horario["series_with_hours_with_few_pairs"]
+    if few_pairs and not args.provisional:
+        parser.error(
+            f"{len(few_pairs)} series have hours with few pairs (fewer than half of the days), "
+            "which bias the q2 quiet block (m-2): " + ", ".join(few_pairs)
         )
     groups_outputs["horario_actividad"] = write_group_output(
         out_dir, "horario_actividad", horario,
@@ -170,7 +185,6 @@ def main(argv: list[str] | None = None) -> None:
     )
     if maximo["value"] is None:
         raise SystemExit("maximo_q4 produced no value: cannot compute the q4 benchmark levels")
-    holidays, unverified = holiday_days(load_calendar())
     level_inputs = niveles_benchmark.LevelInputs(
         q1_window_min=Q1_WINDOW_MIN_PROVISIONAL,
         q4_max_score=float(maximo["value"]),
@@ -180,9 +194,7 @@ def main(argv: list[str] | None = None) -> None:
         holidays=holidays,
         unverified_holidays=unverified,
         # D-032 7: q4 levels per car-park type (the spec's underground / street / PMR split).
-        type_by_guid={
-            g: classify_series(bundle.metadata_by_guid.get(g)) for g in bundle.steps_by_guid
-        },
+        type_by_guid=type_by_guid,
     )
     groups_outputs["niveles_benchmark"] = write_group_output(
         out_dir, "niveles_benchmark",
@@ -244,7 +256,10 @@ def main(argv: list[str] | None = None) -> None:
         "provisional": args.provisional,
         "groups": sorted(groups_outputs),
         # D-036 2: a 0-24 activity window is not valid (error without --provisional).
-        "warnings": {"window_24h": horario["series_with_window_24h"]},
+        "warnings": {
+            "window_24h": horario["series_with_window_24h"],
+            "hours_with_few_pairs": few_pairs,  # m-2: error without --provisional
+        },
     }
     (out_dir / "_index.json").write_text(
         json.dumps(index, indent=2, sort_keys=True) + "\n", encoding="utf-8"
@@ -256,6 +271,12 @@ def main(argv: list[str] | None = None) -> None:
             f"WARNING: {len(horario['series_with_window_24h'])} series have a 0-24 activity "
             "window, which is not valid (D-036 2; an error without --provisional): see "
             "horario_actividad.json",
+            file=sys.stderr,
+        )
+    if few_pairs:
+        print(
+            f"WARNING: {len(few_pairs)} series have hours with few pairs (m-2; an error without "
+            "--provisional): see horario_actividad.json",
             file=sys.stderr,
         )
 

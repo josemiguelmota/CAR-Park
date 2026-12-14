@@ -329,3 +329,65 @@ def test_valid_windows_pass_without_provisional(tmp_path: Path) -> None:
     index = json.loads((out / "_index.json").read_text(encoding="utf-8"))
     assert index["provisional"] is False
     assert index["warnings"]["window_24h"] == []
+
+
+# --------------------------------------------------------------------------------------
+# m-2 (D-036 review): hours with few pairs are an error outside --provisional
+# --------------------------------------------------------------------------------------
+def _force_few_pairs(mod: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = mod.horario_actividad.compute_group
+
+    def fake(*args: object, **kwargs: object) -> dict[str, object]:
+        payload: dict[str, Any] = real(*args, **kwargs)
+        for row in payload["value"]:
+            row["hours_with_few_pairs"] = [3]
+        payload["series_with_hours_with_few_pairs"] = [r["section_guid"] for r in payload["value"]]
+        return payload
+
+    monkeypatch.setattr(mod.horario_actividad, "compute_group", fake)
+
+
+def test_hours_with_few_pairs_are_an_error_without_provisional(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    mod = _load_run_protocol()
+    _force_few_pairs(mod, monkeypatch)
+    out = tmp_path / "real"
+    with pytest.raises(SystemExit) as exc:
+        mod.main(["--db", str(db), "--out", str(out), "--until", _last_pub().isoformat()])
+    assert exc.value.code == 2
+    assert "few pairs" in capsys.readouterr().err
+    assert not (out / "_index.json").exists()
+
+
+def test_hours_with_few_pairs_are_a_warning_with_provisional(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    mod = _load_run_protocol()
+    _force_few_pairs(mod, monkeypatch)
+    out = tmp_path / "prov"
+    mod.main([
+        "--db", str(db), "--out", str(out), "--until", _last_pub().isoformat(), "--provisional",
+    ])
+    index = json.loads((out / "_index.json").read_text(encoding="utf-8"))
+    assert index["warnings"]["hours_with_few_pairs"] == [_SECTION]
+    assert "few pairs" in capsys.readouterr().err
+
+
+def test_run_protocol_feeds_types_to_the_q2_load_and_declares_identifiability(
+    tmp_path: Path,
+) -> None:
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    out = _run(db, tmp_path / "out", _last_pub())
+    horario: Any = out["horario_actividad"]
+    load = horario["q2_load_by_type"]
+    assert load["quiet_8h"]["street"]["n_series"] == 1  # the type reached the diagnostic
+    assert horario["value"][0]["q2_identifiable"] is True
+    assert horario["series_q2_not_identifiable"] == []
+    index: Any = out["_index"]
+    assert index["warnings"]["hours_with_few_pairs"] == []
