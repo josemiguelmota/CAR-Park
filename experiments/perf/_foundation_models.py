@@ -1,5 +1,10 @@
 """Shared runner of the zero-shot foundation forecasters for the perf benches (spec §9, D-036 5).
 
+Models (D-037 4, 8): the study's foundation models are Chronos-2 (``amazon/chronos-2``) and
+TimesFM 3.0. Chronos-Bolt is measured only as a declared alternative for the live service and
+never carries the Chronos-2 label. Moirai left the study (cut plan item 4; see
+:data:`DROPPED_MODELS`).
+
 Each (family, variant) is loaded and timed in its own spawned process (:func:`run_isolated`), so
 the peak RSS of the worker (``resource.getrusage(RUSAGE_SELF).ru_maxrss``, taken at the end of
 the worker: the high-water mark over loading AND inference) belongs to that model alone. Per
@@ -37,9 +42,26 @@ MODELS: list[dict[str, str]] = [
     {"family": "chronos_bolt", "variant": "amazon/chronos-bolt-small"},
     {"family": "chronos2",     "variant": "amazon/chronos-2"},
     {"family": "timesfm",      "variant": "google/timesfm-3.0-pytorch"},
-    {"family": "moirai",       "variant": "Salesforce/moirai-1.1-R-small"},
 ]
 # fmt: on
+
+# D-037 4: role of each family in the study.
+MODEL_ROLES: dict[str, str] = {
+    "chronos2": "study: replay, degradation benchmark and live (amazon/chronos-2, D-037 4)",
+    "timesfm": "study: replay, degradation benchmark and live (TimesFM 3.0, D-037 8)",
+    "chronos_bolt": (
+        "live alternative only, declared, if the live machine cannot run Chronos-2; never "
+        "reported under the Chronos-2 name (D-037 4)"
+    ),
+}
+STUDY_FAMILIES: tuple[str, ...] = ("chronos2", "timesfm")
+# D-037 8: models of the spec's table that are not run.
+DROPPED_MODELS: dict[str, str] = {
+    "moirai": (
+        "dropped per cut plan item 4, D-037 8 (never installed nor measured; CC-BY-NC licence); "
+        "declared in the protocol"
+    ),
+}
 
 
 def fill_context(ys: list[float], n: int) -> list[float]:
@@ -122,33 +144,10 @@ def _load_timesfm(variant: str, horizon: int) -> tuple[Predict, str | None]:
     return predict, version
 
 
-def _load_moirai(variant: str, horizon: int) -> tuple[Predict, str | None]:
-    import numpy as np
-    import torch
-    from uni2ts.model.moirai import MoiraiForecast, MoiraiModule  # type: ignore[import-not-found]
-
-    module = MoiraiModule.from_pretrained(variant)
-    version = getattr(__import__("uni2ts"), "__version__", None)
-
-    def predict(batch: list[list[float]]) -> Any:
-        ctx_len = len(batch[0])
-        model = MoiraiForecast(
-            module=module, prediction_length=horizon, context_length=ctx_len, patch_size="auto",
-            num_samples=20, target_dim=1, feat_dynamic_real_dim=0, past_feat_dynamic_real_dim=0,
-        )
-        past = torch.tensor(np.asarray(batch, dtype=np.float32)).reshape(len(batch), ctx_len, 1)
-        mask = torch.zeros(len(batch), ctx_len, 1, dtype=torch.bool)
-        with torch.no_grad():
-            return model(past_target=past, past_observed_target=~mask, past_is_pad=mask[..., 0])
-
-    return predict, version
-
-
 WORKER_FAMILIES: dict[str, Callable[[str, int], tuple[Predict, str | None]]] = {
     "chronos_bolt": _load_chronos,
     "chronos2": _load_chronos,
     "timesfm": _load_timesfm,
-    "moirai": _load_moirai,
 }
 
 

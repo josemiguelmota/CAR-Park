@@ -22,7 +22,6 @@ perf = [
     "huggingface-hub",
 ]
 perf-timesfm = ["timesfm"]
-perf-moirai = ["uni2ts"]
 
 [dependency-groups]
 dev = [
