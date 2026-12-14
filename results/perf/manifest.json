@@ -1,11 +1,14 @@
 {
   "accept_provisional": true,
-  "built_utc": "2026-12-13T22:46:01.804645+00:00",
+  "built_utc": "2026-12-14T13:42:34.635212+00:00",
   "calendar_yaml_sha256": "bdcc5a106ecc815d1606cce7f3ce7b1e57c510b7cf5fc3e094fa9c9a20fce4f9",
-  "carpark_commit": "1221a18f9f3d4aeb738fe60430cc786c499152f7",
+  "carpark_commit": "5abeba869d6519c68528c72c0c0a9bacc075ba8f",
   "config_sha256": null,
-  "database_sha256": null,
-  "generator": "bench_foundation --reestimate",
+  "context_fill_rule": "series with fewer than 2048 filled steps are completed by tiling their own real history (earlier copies prepended; the most recent values stay the real ones): latency depends on the context length, not on the values",
+  "context_steps": 2048,
+  "database_sha256": "8c9c9a07edd0861dd569b7ea3641269cebb4d98fde3c797ab89a7b343c9a9a6d",
+  "generator": "bench_foundation",
+  "horizon_steps": 24,
   "library_versions": {
     "numpy": "1.26.4",
     "pandas": "2.3.3",
@@ -13,32 +16,27 @@
     "pyyaml": "6.0.4"
   },
   "lockfile_sha256": "4515cadef986eb2f66673bb3f862d88a9156563992e1f7aa88fe3c5b77e3aa4c",
-  "measurement_manifest": {
-    "accept_provisional": true,
-    "built_utc": "2026-12-07T09:17:23.305596+00:00",
-    "calendar_yaml_sha256": "bdcc5a106ecc815d1606cce7f3ce7b1e57c510b7cf5fc3e094fa9c9a20fce4f9",
-    "carpark_commit": "957ffabd82fce9a58904a1ed577ddda51e57a086",
-    "config_sha256": null,
-    "database_sha256": "d424b88256828345b7f4f050e0f622ab0a3bb4bce5bb7edc350ba3955b0ba503",
-    "generator": "bench_foundation",
-    "library_versions": {
-      "numpy": "1.26.4",
-      "pandas": "2.3.3",
-      "pyarrow": "26.0.1",
-      "pyyaml": "6.0.4"
-    },
-    "lockfile_sha256": "2f7c368505b4b8333585726e2d6ce0e69b6fb6a8da9fe3cc12420a56c78fc23e",
-    "periods_yaml_sha256": "eada932003928c25b368b4341b951f58cc592c7c04bd8eebf1291f4f1d57d1e7",
-    "provisional": true,
-    "provisional_params": [
-      "foundation_bench"
-    ],
-    "python_version": "3.13.3",
-    "seeds": {
-      "bench": 20261207
-    },
-    "until_source": "today_midnight_utc",
-    "until_utc": "2026-12-07T00:00:00+00:00"
+  "model_revisions": {
+    "chronos2:amazon/chronos-2": "29ec3766d36d6f73f0696f85560a422f50e8498c",
+    "chronos_bolt:amazon/chronos-bolt-small": "772f3d25d38aec6d914c8949dab4462e2d46f5d8",
+    "chronos_bolt:amazon/chronos-bolt-tiny": "a0e552de83495b5c28c14c71c374f3e33280b340",
+    "moirai:Salesforce/moirai-1.1-R-small": null,
+    "timesfm:google/timesfm-3.0-pytorch": "297aa8f81ab7e152fa70c00de64e2da596d50572"
+  },
+  "model_versions": {
+    "chronos2:amazon/chronos-2": "2.3.2",
+    "chronos_bolt:amazon/chronos-bolt-small": "2.3.2",
+    "chronos_bolt:amazon/chronos-bolt-tiny": "2.3.2",
+    "moirai:Salesforce/moirai-1.1-R-small": null,
+    "timesfm:google/timesfm-3.0-pytorch": "3.0.2"
+  },
+  "n_series_filled": 23,
+  "perf_library_versions": {
+    "chronos-forecasting": "2.3.2",
+    "timesfm": "3.0.2",
+    "torch": "2.15.0",
+    "transformers": "5.26.0",
+    "uni2ts": null
   },
   "periods_yaml_sha256": "00ce272b41a4c1dcead176bfab6fab6c3b84e3efcbe19b2aa2245b1e24851818",
   "provisional": true,
@@ -46,18 +44,9 @@
     "foundation_bench"
   ],
   "python_version": "3.13.3",
-  "replay_assumptions": {
-    "dev_days": 13,
-    "inferences_per_step": 1,
-    "n_series": 23,
-    "note": "n_series = 23 (all published series; upper bound for the main-analysis subset); replay_dev_minutes_per_series scales to any other number of series",
-    "proto_a_days": 72,
-    "statistic": "median over series of the per-series median latency",
-    "steps_per_day": 288
-  },
   "seeds": {
     "bench": 20261207
   },
-  "until_source": "today_midnight_utc",
-  "until_utc": "2026-12-07T00:00:00+00:00"
+  "until_source": "cli",
+  "until_utc": "2026-12-12T07:45:01+00:00"
 }
