@@ -60,6 +60,10 @@ _CONFIG = QualityConfig(
     q6_stuck_min=30.0,  # tight so a sensor can plausibly go stuck in a 2.5 h window
 )
 assert not _CONFIG.provisional_params  # fixed config: no provisional gate interference
+# m-5 (D-036 review): a window that crosses midnight, with a boundary inside the scenario
+# (01:00-03:30 local): active 22-02 local, so 01:00-02:00 is active and 02:00-03:30 is not.
+_CONFIG_CROSSING = replace(_CONFIG, q2_activity_hours=(22, 2))
+assert not _CONFIG_CROSSING.provisional_params
 
 # Base date: well before the embargo window, inside the development range (spec rule 3).
 _BASE = datetime(2026, 12, 7, 0, 0, 6, tzinfo=UTC)
@@ -513,21 +517,28 @@ def _q1_ref(grid: list[_StepRef], window_min: int) -> float:
     return sum(1 for s in window if s.is_empty) / len(window)
 
 
+def _active_hours_ref(activity: tuple[int, int]) -> set[int]:
+    """Active local hours of ``[open, close)`` walking the clock from ``open`` (may cross 24)."""
+    start, end = activity
+    return {(start + k) % 24 for k in range((end - start) % 24 or 24)}
+
+
 def _q2_ref(grid: list[_StepRef], activity: tuple[int, int]) -> float:
     if not grid:
         return 0.0
+    active_hours = _active_hours_ref(activity)
     current = grid[-1]
     if current.is_empty or current.free is None:
         return 0.0
     local = current.grid_utc.astimezone(_MADRID)
-    if not (activity[0] <= local.hour < activity[1]):
+    if local.hour not in active_hours:
         return 0.0
     minutes = 0.0
     for step in reversed(grid):
         if step.is_empty or step.free is None or step.free != current.free:
             break
         local = step.grid_utc.astimezone(_MADRID)
-        if activity[0] <= local.hour < activity[1]:
+        if local.hour in active_hours:
             minutes += GRID_STEP.total_seconds() / 60.0
     return min(minutes / 360.0, 1.0)
 
@@ -788,6 +799,13 @@ def test_random_state_at_t(
         _assert_close("q6_state2", qv.q6_state2, want_q6a, seed, label)
         _assert_close("q6_stuck", qv.q6_stuck, want_q6b, seed, label)
 
+        # m-5: q2 with a window that crosses midnight, against the independent clock walk.
+        qx = compute_quality(
+            got_steps, t, _CONFIG_CROSSING, item_events=got_events, published=got_latest
+        )
+        want_q2x = _q2_ref(want_steps, _CONFIG_CROSSING.q2_activity_hours)
+        _assert_close("q2_crossing", qx.q2, want_q2x, seed, label)
+
         # q6_stuck through the public function too (independent path).
         got_q6b = q6_stuck(
             got_events, t,
@@ -810,6 +828,16 @@ def _assert_close(name: str, got: float, want: float, seed: int, label: str) -> 
 # A tiny guard against inadvertent drift in the parametrisation (96 cases minimum).
 def test_parametrisation_covers_enough_points() -> None:
     assert len(_CASES) >= 96
+
+
+def test_crossing_window_boundary_falls_inside_the_scenarios() -> None:
+    """m-5: the crossing window is active at the start of the scenarios and inactive later."""
+    assert _active_hours_ref((22, 2)) == {22, 23, 0, 1}
+    assert _active_hours_ref((0, 24)) == set(range(24))
+    assert _active_hours_ref((8, 22)) == set(range(8, 22))
+    hours = {t.astimezone(_MADRID).hour for _, _, t in _CASES}
+    active = _active_hours_ref(_CONFIG_CROSSING.q2_activity_hours)
+    assert hours & active and hours - active
     assert len({seed for seed, _, _ in _CASES}) == 32
 
 
