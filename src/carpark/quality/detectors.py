@@ -64,6 +64,7 @@ __all__ = [
     "q1_absence",
     "q1_absence_series",
     "q1_hole_runs",
+    "q2_active_mask",
     "q2_frozen",
     "q2_frozen_runs",
     "q2_frozen_series",
@@ -371,6 +372,20 @@ def _q2_scan(
         out.append((minutes, active, ends))
         prev = step
     return out
+
+
+def q2_active_mask(
+    steps: list[GridStep],
+    *,
+    activity_hours: tuple[int, int],
+    holidays: frozenset[date] = frozenset(),
+) -> list[bool]:
+    """Whether q2 is scored at each step: filled, within the activity window, not a holiday.
+
+    Same rule as :func:`q2_frozen_series` (the steps where q2 can be > 0); used by the protocol
+    diagnostics of the q2 load per car-park type (D-037 2).
+    """
+    return [scored for _, scored, _ in _q2_scan(steps, activity_hours, holidays)]
 
 
 def q2_frozen_runs(

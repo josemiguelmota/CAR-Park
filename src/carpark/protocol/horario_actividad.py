@@ -1,4 +1,4 @@
-"""Protocol value: per-series activity window of q2 (spec §4 q2; D-036 2).
+"""Protocol value: per-series activity window of q2 (spec §4 q2; D-036 2, D-037 2).
 
 Main method, ``quiet_8h``. From the steps of the cut development period only (causal: the
 profile never sees a step after the cut), the hourly profile is the mean ``|F_t - F_{t-1}| / K_t``
@@ -8,8 +8,12 @@ profile; the activity window is its complement, ``[open_local, close_local)``, w
 midnight (``open_local > close_local``; the detector reads it as ``[open, 24) U [0, close)``).
 Fixed rules:
 
-* an hour without any contiguous pair in the period counts as 0 (no observed activity);
-* ties (exactly equal block means) go to the smallest start hour in 0..23;
+* an hour without any contiguous pair in the period counts as 0 (no observed activity); the hours
+  with pairs on fewer than half of the local days of the period are emitted
+  (``hours_with_few_pairs``, m-2) and are an error outside ``--provisional``;
+* ties (exactly equal block sums, computed with :func:`math.fsum`) go to the smallest start hour
+  in 0..23; the rule is arbitrary (not invariant to rotating the hour origin) and declared as such;
+  the tied starts are emitted (``quiet_block.tied_starts``, m-1);
 * a series whose profile is empty or all 0 (no activity at all, e.g. a frozen counter) has no
   window (``null`` + a note), as before;
 * by construction the window is never 0-24.
@@ -21,7 +25,16 @@ Registered sensitivities, computed in the same output (D-036 2):
   P(dF != 0) over the same contiguous in-range pairs, exceeds 0.32 (about 1 - 0.01^(1/12): an hour
   without change would have probability < 1 % under independence); the window is the complement
   of the longest circular block of inactive hours (ties: smallest start hour); no active hour gives
-  ``null``; 24 active hours give 0-24 (allowed for this sensitivity only).
+  ``null``; 24 active hours give 0-24 (allowed for this sensitivity only). 0.32 is the rounding of
+  1 - 0.01^(1/12) = 0.3187 (m-3); the hours whose P lies between both values are emitted per
+  series with the window the exact value would give.
+
+q2 identifiability (D-037 2): a series whose detectability window is ``null`` has q2 not
+identifiable; in the main analysis q2 = 0 in D there (``q2_main_analysis: "zero"``), elsewhere the
+quiet_8h window applies. Registered sensitivity ``q2_active_quiet_8h``: q2 active with the quiet_8h
+window in every series. The output gives, per car-park type (main-analysis series), the fraction
+of active steps with q2 >= 1/6 (1 h), >= 1/2 (3 h) and = 1 (6 h), with quiet_8h everywhere and
+with the rule applied.
 
 A 0-24 main window is flagged (``window_24h``); :mod:`scripts.run_protocol` makes it an error
 outside ``--provisional`` (D-036 2).
@@ -29,17 +42,21 @@ outside ``--provisional`` (D-036 2).
 
 from __future__ import annotations
 
+import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from carpark.data.grid import GRID_STEP, GridStep
+from carpark.quality.detectors import q2_active_mask, q2_frozen_series
 
 __all__ = [
     "ALTERNATIVES_EXPLORED",
     "DEFAULT_QUIET_HOURS",
     "DETECTABILITY_P_CHANGE",
+    "DETECTABILITY_P_CHANGE_EXACT",
     "SENSITIVITY_QUIET_HOURS",
     "ActivityWindow",
     "compute_detectability_window",
@@ -51,6 +68,13 @@ _MADRID = ZoneInfo("Europe/Madrid")
 DEFAULT_QUIET_HOURS = 8  # D-036 2: main method quiet_8h
 SENSITIVITY_QUIET_HOURS = 6  # D-036 2: registered sensitivity quiet_6h
 DETECTABILITY_P_CHANGE = 0.32  # D-036 2: hour active if P(change in 5 min) > 0.32
+# m-3: 0.32 is the rounding of this value (an hour without change would have P < 1 %).
+DETECTABILITY_P_CHANGE_EXACT = 1.0 - 0.01 ** (1.0 / 12.0)
+FEW_PAIRS_FRACTION_OF_DAYS = 0.5  # m-2: an hour with pairs on fewer than half of the days
+_Q2_LOAD_THRESHOLDS = (
+    ("frac_q2_ge_1_6", 1.0 / 6.0), ("frac_q2_ge_1_2", 0.5), ("frac_q2_eq_1", 1.0),
+)
+_EPS = 1e-12
 
 # D-036 2: the 13 alternatives explored on the development data before choosing quiet_8h (the
 # choice follows the purpose of the window, not the number of episodes it yields).
@@ -80,6 +104,7 @@ class ActivityWindow:
     note: str | None = None
     quiet_start_local: int | None = None
     quiet_mean: float | None = None
+    tied_starts: tuple[int, ...] = ()
 
 
 def _contiguous_pairs(steps: list[GridStep]) -> list[tuple[int, float, bool]]:
@@ -151,17 +176,18 @@ def compute_quiet_window(
         return ActivityWindow(None, None, note="no admissible contiguous pairs to profile")
     if all(v == 0.0 for v in profile.values()):
         return ActivityWindow(None, None, note="flat series: no change in any hour")
-    best_start = 0
-    best_sum = float("inf")
-    for start in range(24):  # ascending: a strict '<' keeps the smallest start on ties
-        block_sum = 0.0
-        for k in range(quiet_hours):
-            block_sum += profile.get((start + k) % 24, 0.0)
-        if block_sum < best_sum:
-            best_start, best_sum = start, block_sum
+    # fsum: the block sum is correctly rounded, so equal multisets of hourly means tie exactly.
+    sums = [
+        math.fsum(profile.get((start + k) % 24, 0.0) for k in range(quiet_hours))
+        for start in range(24)
+    ]
+    best_sum = min(sums)
+    tied = tuple(start for start in range(24) if sums[start] == best_sum)
+    best_start = tied[0]  # ties: the smallest start hour 0..23 (arbitrary, declared; m-1)
     open_local, close_local = _complement(best_start, quiet_hours)
     return ActivityWindow(
-        open_local, close_local, quiet_start_local=best_start, quiet_mean=best_sum / quiet_hours
+        open_local, close_local, quiet_start_local=best_start, quiet_mean=best_sum / quiet_hours,
+        tied_starts=tied,
     )
 
 
@@ -205,6 +231,64 @@ def _window_fields(window: ActivityWindow) -> dict[str, Any]:
     }
 
 
+def _hours_with_few_pairs(steps: list[GridStep]) -> tuple[list[int], int]:
+    """(local hours with pairs on fewer than half of the local days, number of local days)."""
+    n_days = len({s.grid_utc.astimezone(_MADRID).date() for s in steps})
+    days_by_hour: dict[int, set[date]] = {}
+    prev: GridStep | None = None
+    for step in steps:  # the same admissible contiguous pairs as the profile
+        admissible = not (
+            step.is_empty or step.free is None or step.total is None or step.total <= 0
+            or step.out_of_range
+        )
+        if admissible and prev is not None and (step.grid_utc - prev.grid_utc) == GRID_STEP:
+            local = step.grid_utc.astimezone(_MADRID)
+            days_by_hour.setdefault(local.hour, set()).add(local.date())
+        prev = step if admissible else None
+    few = [
+        h for h in range(24)
+        if len(days_by_hour.get(h, set())) < FEW_PAIRS_FRACTION_OF_DAYS * n_days
+    ]
+    return few, n_days
+
+
+def _rounding_effect(steps: list[GridStep], rounded: ActivityWindow) -> dict[str, Any]:
+    """m-3: hours with 1 - 0.01^(1/12) < P(change) <= 0.32 and the window with the exact value."""
+    probs = _hourly_change_probability(steps)
+    between = [
+        h for h in range(24)
+        if DETECTABILITY_P_CHANGE_EXACT < probs.get(h, 0.0) <= DETECTABILITY_P_CHANGE
+    ]
+    exact = compute_detectability_window(steps, p_change=DETECTABILITY_P_CHANGE_EXACT)
+    return {
+        "hours_between_thresholds": between,
+        "open_local_exact": exact.open_local,
+        "close_local_exact": exact.close_local,
+        "window_changes": (exact.open_local, exact.close_local)
+        != (rounded.open_local, rounded.close_local),
+    }
+
+
+def _q2_load(
+    steps: list[GridStep], window: ActivityWindow, holidays: frozenset[date]
+) -> tuple[int, list[int]]:
+    """(active steps, counts of q2 >= 1/6, >= 1/2, = 1) with ``window`` (D-037 2 diagnostic)."""
+    if window.open_local is None or window.close_local is None:
+        return 0, [0, 0, 0]
+    hours = (window.open_local, window.close_local)
+    mask = q2_active_mask(steps, activity_hours=hours, holidays=holidays)
+    q2 = q2_frozen_series(steps, activity_hours=hours, holidays=holidays)
+    active = [v for v, m in zip(q2, mask, strict=True) if m]
+    return len(active), [sum(1 for v in active if v >= t - _EPS) for _, t in _Q2_LOAD_THRESHOLDS]
+
+
+def _load_fields(n_active: int, counts: list[int]) -> dict[str, Any]:
+    return {"n_active_steps": n_active} | {
+        name: (c / n_active if n_active else None)
+        for (name, _), c in zip(_Q2_LOAD_THRESHOLDS, counts, strict=True)
+    }
+
+
 def compute_group(
     steps_by_guid: dict[str, list[GridStep]],
     metadata_names: dict[str, str | None] | None = None,
@@ -212,14 +296,26 @@ def compute_group(
     quiet_hours: int = DEFAULT_QUIET_HOURS,
     data_range: tuple[date, date] | None = None,
     provisional: bool = True,
+    type_by_guid: Mapping[str, str] | None = None,
+    holidays: frozenset[date] = frozenset(),
+    include_guids: set[str] | None = None,
 ) -> dict[str, Any]:
-    """Build the protocol JSON for the activity-window group (main window + sensitivities)."""
+    """Build the protocol JSON for the activity-window group (main window + sensitivities).
+
+    ``type_by_guid``, ``holidays`` and ``include_guids`` (main-analysis series) only feed the
+    q2 load diagnostic per car-park type (D-037 2); the windows themselves do not use them.
+    """
     per_series: list[dict[str, Any]] = []
+    method = f"quiet_{quiet_hours}h"
+    load: dict[str, dict[str, dict[str, Any]]] = {method: {}, "rule_applied": {}}
     for guid in sorted(steps_by_guid):
         steps = steps_by_guid[guid]
         window = compute_quiet_window(steps, quiet_hours=quiet_hours)
         q6 = compute_quiet_window(steps, quiet_hours=SENSITIVITY_QUIET_HOURS)
         det = compute_detectability_window(steps)
+        identifiable = det.open_local is not None
+        few, n_days = _hours_with_few_pairs(steps)
+        n_active, counts = _q2_load(steps, window, holidays)
         per_series.append({
             "section_guid": guid,
             "name": (metadata_names or {}).get(guid),
@@ -229,23 +325,100 @@ def compute_group(
                 "start_local": window.quiet_start_local,
                 "hours": quiet_hours,
                 "mean_abs_dF_over_K": window.quiet_mean,
+                "tied_starts": list(window.tied_starts),
             },
+            # D-037 2: no detectable hour -> q2 not identifiable -> q2 = 0 in D (main analysis).
+            "q2_identifiable": identifiable,
+            "q2_main_analysis": method if identifiable else "zero",
+            f"q2_load_{method}": _load_fields(n_active, counts),
+            "hours_with_few_pairs": few,
+            "n_days_in_period": n_days,
             "sensitivities": {
-                f"quiet_{SENSITIVITY_QUIET_HOURS}h": _window_fields(q6),
+                f"quiet_{SENSITIVITY_QUIET_HOURS}h": _window_fields(q6)
+                | {"tied_starts": list(q6.tied_starts)},
                 "detectability": {
                     **_window_fields(det),
                     "p_change_threshold": DETECTABILITY_P_CHANGE,
+                    "rounding_effect": _rounding_effect(steps, det),
                 },
+                f"q2_active_{method}": _window_fields(window),
             },
             "n_valid_observations": sum(1 for s in steps if not s.is_empty),
             "span_hours": _series_span(steps),
         })
+        if include_guids is not None and guid not in include_guids:
+            continue
+        kind = (type_by_guid or {}).get(guid, "unknown")
+        for key, zero in ((method, False), ("rule_applied", not identifiable)):
+            acc = load[key].setdefault(kind, {"n_series": 0, "n_active": 0, "counts": [0, 0, 0]})
+            acc["n_series"] += 1
+            acc["n_active"] += n_active
+            if not zero:
+                acc["counts"] = [a + b for a, b in zip(acc["counts"], counts, strict=True)]
+    q2_load_by_type: dict[str, Any] = {
+        key: {
+            kind: {"n_series": acc["n_series"]} | _load_fields(acc["n_active"], acc["counts"])
+            for kind, acc in sorted(by_type.items())
+        }
+        for key, by_type in load.items()
+    }
+    q2_load_by_type["note"] = (
+        f"Main-analysis series per car-park type. Active steps = filled steps inside the {method} "
+        "window and not a holiday (the q2 rule); the same denominator in both blocks. "
+        f"'{method}': q2 with the {method} window in every series; 'rule_applied': q2 = 0 in "
+        "the series where q2 is not identifiable (D-037 2). Thresholds: q2 >= 1/6 (1 h), >= 1/2 "
+        "(3 h), = 1 (6 h)."
+    )
     return {
         "value": per_series,
-        "method": f"quiet_{quiet_hours}h",
+        "method": method,
         "quiet_hours": quiet_hours,
-        "sensitivity_methods": [f"quiet_{SENSITIVITY_QUIET_HOURS}h", "detectability"],
+        "sensitivity_methods": [
+            f"quiet_{SENSITIVITY_QUIET_HOURS}h", "detectability", f"q2_active_{method}",
+        ],
         "series_with_window_24h": [r["section_guid"] for r in per_series if r["window_24h"]],
+        "series_q2_not_identifiable": [
+            r["section_guid"] for r in per_series if not r["q2_identifiable"]
+        ],
+        "q2_identifiability_rule": (
+            "D-037 2: a series whose detectability window is null (no hour with P(change in "
+            f"5 min) > {DETECTABILITY_P_CHANGE}) has q2 not identifiable; in the main analysis q2 "
+            f"= 0 in D there; elsewhere the {method} window. Sensitivity q2_active_{method}: q2 "
+            f"active with the {method} window in every series."
+        ),
+        "q2_load_by_type": q2_load_by_type,
+        "series_with_tied_quiet_starts": [
+            r["section_guid"] for r in per_series if len(r["quiet_block"]["tied_starts"]) > 1
+        ],
+        "tie_rule": (
+            "exactly equal block sums (math.fsum) go to the smallest start hour 0..23; the rule "
+            "is arbitrary (it is not invariant to rotating the origin of the hours) and is kept "
+            "as declared (m-1); the tied starts are listed per series"
+        ),
+        "series_with_hours_with_few_pairs": [  # only where a window exists (it is biased)
+            r["section_guid"] for r in per_series
+            if r["hours_with_few_pairs"] and r["open_local"] is not None
+        ],
+        "few_pairs_rule": (
+            "an hour has few pairs when it has contiguous admissible pairs on fewer than half of "
+            "the local days of the series' period (hours without pairs count as 0 in the profile); "
+            "an error outside --provisional for a series with a window (m-2)"
+        ),
+        "series_affected_by_detectability_rounding": [
+            r["section_guid"] for r in per_series
+            if r["sensitivities"]["detectability"]["rounding_effect"]["hours_between_thresholds"]
+        ],
+        "detectability_threshold_note": (
+            f"{DETECTABILITY_P_CHANGE} is the rounding of 1 - 0.01^(1/12) = "
+            f"{DETECTABILITY_P_CHANGE_EXACT:.4f} (an hour without any change in 12 pairs would "
+            "have probability < 1 % under independence); with discrete P = k/n the rounding can "
+            "change hours whose P lies between both values: listed per series in "
+            "sensitivities.detectability.rounding_effect (m-3)"
+        ),
+        "validity_rule_note": (
+            "validez_series (long frozen runs of a series) uses a fixed 08-22 local window: a "
+            "rule of series VALIDITY, not the q2 activity window of this group (m-8)"
+        ),
         "alternatives_explored": list(ALTERNATIVES_EXPLORED),
         "justification": (
             f"D-036 2. Per-series activity window of q2 = complement of the {quiet_hours} "
