@@ -27,7 +27,7 @@ Two invariants are enforced here rather than left to free DataFrame slicing:
   explicit path:
 
     - ``final_eval=True``: the authorised final evaluation. Logged to ``embargo_access.log``.
-    - ``live_mode=True``: the live service running on sibila during the embargo week. It reads
+    - ``live_mode=True``: the live service running on the capture server during the embargo week. It reads
       only already-published data (causal by nature, ``t = now``), can never read a future
       ``t``, cannot be activated from ``carpark.eval``, and logs to a **separate**
       ``live_access.log`` so the embargo audit log stays proof that no one evaluated early.
