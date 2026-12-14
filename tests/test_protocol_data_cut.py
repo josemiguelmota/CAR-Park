@@ -19,6 +19,7 @@ from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 
@@ -270,3 +271,61 @@ def test_run_protocol_rejects_a_cut_after_development_end(tmp_path: Path) -> Non
     with pytest.raises(SystemExit) as exc:
         _run(db, tmp_path / "out", _DEV_END + timedelta(days=1))
     assert exc.value.code == 2
+
+
+# --------------------------------------------------------------------------------------
+# D-036 2: a 0-24 activity window is an error outside --provisional
+# --------------------------------------------------------------------------------------
+def _force_window_24h(mod: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = mod.horario_actividad.compute_group
+
+    def fake(*args: object, **kwargs: object) -> dict[str, object]:
+        payload: dict[str, Any] = real(*args, **kwargs)
+        for row in payload["value"]:
+            row["open_local"], row["close_local"], row["window_24h"] = 0, 24, True
+        payload["series_with_window_24h"] = [r["section_guid"] for r in payload["value"]]
+        return payload
+
+    monkeypatch.setattr(mod.horario_actividad, "compute_group", fake)
+
+
+def test_window_24h_is_an_error_without_provisional(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    mod = _load_run_protocol()
+    _force_window_24h(mod, monkeypatch)
+    out = tmp_path / "real"
+    with pytest.raises(SystemExit) as exc:
+        mod.main(["--db", str(db), "--out", str(out), "--until", _last_pub().isoformat()])
+    assert exc.value.code == 2
+    assert "0-24" in capsys.readouterr().err
+    assert not (out / "_index.json").exists()  # nothing is registered with an invalid window
+
+
+def test_window_24h_is_only_a_warning_with_provisional(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    mod = _load_run_protocol()
+    _force_window_24h(mod, monkeypatch)
+    out = tmp_path / "prov"
+    mod.main([
+        "--db", str(db), "--out", str(out), "--until", _last_pub().isoformat(), "--provisional",
+    ])
+    index = json.loads((out / "_index.json").read_text(encoding="utf-8"))
+    assert index["warnings"]["window_24h"] == [_SECTION]
+    assert "WARNING" in capsys.readouterr().err
+
+
+def test_valid_windows_pass_without_provisional(tmp_path: Path) -> None:
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    mod = _load_run_protocol()
+    out = tmp_path / "real_ok"
+    mod.main(["--db", str(db), "--out", str(out), "--until", _last_pub().isoformat()])
+    index = json.loads((out / "_index.json").read_text(encoding="utf-8"))
+    assert index["provisional"] is False
+    assert index["warnings"]["window_24h"] == []

@@ -137,6 +137,14 @@ def main(argv: list[str] | None = None) -> None:
     horario = horario_actividad.compute_group(
         bundle.steps_by_guid, _names(bundle.metadata_by_guid), provisional=args.provisional,
     )
+    # D-036 2: a 0-24 activity window is an error in a non-provisional run (nothing is written);
+    # with --provisional it stays a warning (stderr + _index.json).
+    if horario["series_with_window_24h"] and not args.provisional:
+        parser.error(
+            f"{len(horario['series_with_window_24h'])} series have a 0-24 activity window, "
+            "which is not valid (D-036 2): "
+            + ", ".join(horario["series_with_window_24h"])
+        )
     groups_outputs["horario_actividad"] = write_group_output(
         out_dir, "horario_actividad", horario,
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
@@ -235,7 +243,7 @@ def main(argv: list[str] | None = None) -> None:
         **data_cut,
         "provisional": args.provisional,
         "groups": sorted(groups_outputs),
-        # D-035 2a: a 0-24 activity window is not valid; the run must not hide it.
+        # D-036 2: a 0-24 activity window is not valid (error without --provisional).
         "warnings": {"window_24h": horario["series_with_window_24h"]},
     }
     (out_dir / "_index.json").write_text(
@@ -246,7 +254,8 @@ def main(argv: list[str] | None = None) -> None:
     if horario["series_with_window_24h"]:
         print(
             f"WARNING: {len(horario['series_with_window_24h'])} series have a 0-24 activity "
-            "window, which is not valid (D-035 2a): see horario_actividad.json",
+            "window, which is not valid (D-036 2; an error without --provisional): see "
+            "horario_actividad.json",
             file=sys.stderr,
         )
 
