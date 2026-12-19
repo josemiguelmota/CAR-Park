@@ -165,7 +165,7 @@ def test_q1_consecutive_cap_is_120_minutes_not_the_q1_window() -> None:
     cons = nb.compute_group({"g": steps}, obs, inputs)["value"]["q1"]["consecutive_loss"]
     assert nb.Q1_CONSECUTIVE_CAP_STEPS == 24
     assert cons["cap_minutes"] == 120.0
-    assert cons["n_episodes_capped"] == 2
+    assert cons["n_runs_capped"] == 2
     assert cons["levels_steps"] == percentile_levels([float(min(n, 24)) for n in lengths])
 
 

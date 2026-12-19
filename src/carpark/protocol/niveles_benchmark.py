@@ -5,7 +5,9 @@ protocol with the real faults of December". The proposal's initial levels (``sou
 proposal_initial``, :data:`PROPOSAL_REF`) are therefore the default, and only real fault episodes,
 defined beforehand and counted on the main-analysis series of the cut development period (D-032 1,
 8), may adjust them (``source: empirical``, p25/p50/p75/p95 = mild/median/high/extreme, with at
-least :data:`MIN_EPISODES` episodes):
+least :data:`MIN_EPISODES` episodes and strictly increasing levels). For q1 consecutive loss and
+q3 an episode is an EVENT in time (:func:`group_events`): runs of different series that overlap
+in time are one event, so a simultaneous outage of N series counts once (review 2026-12-19 B-1):
 
 * q1, two perturbations (D-036 1). Random loss 5, 10, 20 and 40 % of the steps: proposal levels,
   never fitted (no fitting rule is defined). Consecutive loss 15, 30, 60 and 120 min (3, 6, 12, 24
@@ -48,7 +50,7 @@ import math
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from itertools import combinations, pairwise
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -63,7 +65,6 @@ from carpark.models.quantiles import residual_contract_declaration
 from carpark.protocol.validez_series import VERIFIED_SOURCE_FAILURE_GUIDS
 from carpark.quality.detectors import (
     q1_absence_series,
-    q1_hole_runs,
     q2_frozen_runs,
     q2_frozen_series,
     q3_age_minutes_series,
@@ -89,10 +90,12 @@ __all__ = [
     "Q4_OUT_OF_RANGE_SLOTS",
     "Q4_SIGN_SEED",
     "Q4_TYPES",
+    "Event",
     "LevelInputs",
     "adjusted_levels",
     "combined_faults_spec",
     "compute_group",
+    "group_events",
     "modal_capacity",
     "percentile_levels",
     "q4_design_levels",
@@ -140,8 +143,10 @@ Q3_MIN_LEVEL_MIN = 5  # D-037 7: the proposal's lowest q3 level (the 10 min only
 Q2_DESCRIPTIVE_PERCENTILE = 0.99  # descriptive only: p99 of the active unchanged runs (D-036 3)
 Q4_TYPES = ("underground", "street", "pmr")  # spec: v is averaged by car-park type
 _FITTING_RULE = (
-    f">= {MIN_EPISODES} episodes: p25/p50/p75/p95 of the episode magnitudes (D-032 9, D-036 1); "
-    "fewer: the proposal's initial levels"
+    f">= {MIN_EPISODES} episodes, counted as events in time (runs of different series that "
+    "overlap in time are one event; review 2026-12-19 B-1): p25/p50/p75/p95 of the event "
+    "magnitudes (D-032 9, D-036 1), used only if strictly increasing; fewer events or levels "
+    "not strictly increasing: the proposal's initial levels"
 )
 _Q4_FITTING_RULE = (
     f">= {MIN_EPISODES} episodes in the car-park type: p25/p50/p75/p95 of |dF|/K (D-032 7, D-036 "
@@ -198,39 +203,115 @@ def _named(values: tuple[float, ...]) -> dict[str, float]:
     return {name: value for (name, _), value in zip(_LEVELS, values, strict=True)}
 
 
+def _strictly_increasing(levels: Mapping[str, float | None]) -> bool:
+    values = [levels[name] for name, _ in _LEVELS]
+    return all(a is not None and b is not None and a < b for a, b in pairwise(values))
+
+
 def adjusted_levels(
     magnitudes: list[float], initial: tuple[float, float, float, float]
 ) -> tuple[str, dict[str, float | None]]:
-    """``(source, levels)``: empirical p25/p50/p75/p95 with >= MIN_EPISODES, else the initial."""
+    """``(source, levels)``: empirical p25/p50/p75/p95 with >= MIN_EPISODES episodes AND
+    strictly increasing levels (review 2026-12-19 B-1), else the initial levels."""
     if len(magnitudes) >= MIN_EPISODES:
-        return EMPIRICAL, percentile_levels(magnitudes)
+        empirical = percentile_levels(magnitudes)
+        if _strictly_increasing(empirical):
+            return EMPIRICAL, empirical
     return PROPOSAL_INITIAL, dict(_named(initial))
 
 
-def _q1_value(hole_runs: list[int], cap_steps: int = Q1_CONSECUTIVE_CAP_STEPS) -> dict[str, Any]:
-    """q1: random loss (never fitted) and consecutive loss (adjusted with the hole runs).
+@dataclass(frozen=True)
+class Event:
+    """A fault event in time: the union of overlapping runs of one or more series (B-1)."""
 
-    The consecutive-loss magnitude is capped at 120 min (D-037 6), the largest proposal level.
+    start: datetime
+    end: datetime
+    magnitude: float
+    n_runs: int
+
+
+def group_events(runs: list[tuple[datetime, datetime, float]]) -> list[Event]:
+    """Group runs ``(start, end, magnitude)`` (half-open ``[start, end)``) into events.
+
+    Runs whose intervals overlap (strictly: touching is not overlapping) are chained into one
+    event, whatever their series; the event magnitude is the largest magnitude of its runs.
+    Review 2026-12-19 B-1: a simultaneous outage of N series is one episode, not N.
     """
-    capped_steps = [float(min(n, cap_steps)) for n in hole_runs]
-    source, lv_min = adjusted_levels([n * _STEP_MIN for n in capped_steps], INITIAL_LEVELS[
-        "q1_consecutive"
-    ])
+    events: list[Event] = []
+    for start, end, mag in sorted(runs):
+        if events and start < events[-1].end:
+            last = events[-1]
+            events[-1] = Event(
+                last.start, max(last.end, end), max(last.magnitude, mag), last.n_runs + 1
+            )
+        else:
+            events.append(Event(start, end, mag, 1))
+    return events
+
+
+def _event_fields(runs: list[tuple[datetime, datetime, float]]) -> dict[str, Any]:
+    events = group_events(runs)
+    return {
+        "n_runs": len(runs),
+        "n_episodes": len(events),
+        "episode_unit": "event in time (overlapping runs of any series merged; B-1)",
+        "max_series_per_event": max((e.n_runs for e in events), default=0),
+    }
+
+
+def _hole_runs_with_times(steps: list[GridStep]) -> list[tuple[datetime, datetime, int]]:
+    """``(start, end, n_steps)`` of every maximal run of empty grid steps (same runs as
+    :func:`carpark.quality.detectors.q1_hole_runs`), half-open in time."""
+    runs: list[tuple[datetime, datetime, int]] = []
+    start: datetime | None = None
+    n = 0
+    prev_end: datetime | None = None
+    for step in steps:
+        if step.is_empty:
+            if start is None:
+                start = step.grid_utc
+            n += 1
+            prev_end = step.grid_utc + GRID_STEP
+        elif start is not None and prev_end is not None:
+            runs.append((start, prev_end, n))
+            start, n = None, 0
+    if start is not None and prev_end is not None:
+        runs.append((start, prev_end, n))
+    return runs
+
+
+def _q1_value(
+    hole_runs: list[tuple[datetime, datetime, int]], cap_steps: int = Q1_CONSECUTIVE_CAP_STEPS
+) -> dict[str, Any]:
+    """q1: random loss (never fitted) and consecutive loss (adjusted with the hole events).
+
+    The consecutive-loss magnitude is capped at 120 min (D-037 6), the largest proposal level;
+    episodes are events in time (B-1), magnitude = the longest capped run of the event.
+    """
+    runs = [(a, b, min(n, cap_steps) * _STEP_MIN) for a, b, n in hole_runs]
+    event_mags = [e.magnitude for e in group_events(runs)]
+    initial = INITIAL_LEVELS["q1_consecutive"]
+    source, lv_min = adjusted_levels(event_mags, initial)
+    rejected = (
+        percentile_levels(event_mags)
+        if len(event_mags) >= MIN_EPISODES and source == PROPOSAL_INITIAL else None
+    )
     return {
         "random_loss": {
             "source": PROPOSAL_INITIAL, "unit": "percent_of_steps",
             "levels": _named(Q1_RANDOM_LOSS_PERCENT), "fitting_rule": None,
         },
         "consecutive_loss": {
-            "source": source, "unit": "minutes", "n_episodes": len(hole_runs),
+            "source": source, "unit": "minutes", **_event_fields(runs),
             "levels": lv_min,
+            "empirical_levels_rejected": rejected,
             "levels_steps": {k: None if v is None else v / _STEP_MIN for k, v in lv_min.items()},
             "cap_minutes": cap_steps * _STEP_MIN,
             "cap_rule": (
                 "episode magnitude capped at 120 min (24 steps), the largest proposal level, not "
                 "at the q1 window (D-037 6, modifies D-032 9)"
             ),
-            "n_episodes_capped": sum(1 for n in hole_runs if n > cap_steps),
+            "n_runs_capped": sum(1 for _, _, n in hole_runs if n > cap_steps),
             "fitting_rule": _FITTING_RULE,
         },
     }
@@ -416,23 +497,38 @@ def _origins_declaration(
     }
 
 
-def _q3_episodes(ages: list[float | None]) -> tuple[list[float], int]:
-    """Maximum age of every maximal run of steps older than 10 min; steps without publication."""
-    episodes: list[float] = []
+def _q3_episodes(
+    ages: list[float | None], instants: list[datetime]
+) -> tuple[list[tuple[datetime, datetime, float]], int]:
+    """``(start, end, maximum age)`` of every maximal run of instants older than 10 min (half-open
+    in time, one grid step per instant); and the number of instants without publication."""
+    episodes: list[tuple[datetime, datetime, float]] = []
     current: float | None = None
+    start: datetime | None = None
+    end: datetime | None = None
     n_without = 0
-    for age in ages:
+    for age, t in zip(ages, instants, strict=True):
         if age is None:
             n_without += 1
         if age is not None and age > Q3_EPISODE_MIN_AGE_MIN:
-            current = age if current is None else max(current, age)
+            if current is None:
+                current, start = age, t
+            else:
+                current = max(current, age)
+            end = t + GRID_STEP
             continue
-        if current is not None:
-            episodes.append(current)
+        if current is not None and start is not None and end is not None:
+            episodes.append((start, end, current))
             current = None
-    if current is not None:
-        episodes.append(current)
+    if current is not None and start is not None and end is not None:
+        episodes.append((start, end, current))
     return episodes, n_without
+
+
+def _new_q4_bucket() -> dict[str, Any]:
+    return {
+        "magnitudes": [], "n_small_k": 0, "n_out_of_range": 0, "series": [], "instants": set(),
+    }
 
 
 def compute_group(
@@ -454,13 +550,13 @@ def compute_group(
     q2_no_window: list[str] = []
     days: set[date] = set()
 
-    hole_runs: list[int] = []
+    hole_runs: list[tuple[datetime, datetime, int]] = []
     q2_runs_by_guid: dict[str, list[float]] = {}
     q2_series_by_type: dict[str, list[str]] = {}
-    q3_episode_ages: list[float] = []
+    q3_runs: list[tuple[datetime, datetime, float]] = []
     q3_without_publication = 0
     q4_by_type: dict[str, dict[str, Any]] = {
-        t: {"magnitudes": [], "n_small_k": 0, "n_out_of_range": 0, "series": []} for t in Q4_TYPES
+        t: _new_q4_bucket() for t in Q4_TYPES
     }
     for guid in sorted(steps_by_guid):
         if include_guids is not None and guid not in include_guids:
@@ -471,7 +567,7 @@ def compute_group(
 
         # q1: runs of holes (consecutive loss episodes; capped at the window below).
         step_values["q1"].extend(q1_absence_series(steps, window_min=inputs.q1_window_min))
-        hole_runs.extend(q1_hole_runs(steps))
+        hole_runs.extend(_hole_runs_with_times(steps))
 
         # q2: unchanged runs in the activity window, holidays excluded (descriptive only).
         kind = inputs.type_by_guid.get(guid, "unknown")
@@ -491,14 +587,14 @@ def compute_group(
         observations = observations_by_guid.get(guid, [])
         instants = [s.grid_utc + inputs.emission_offset for s in steps]
         step_values["q3"].extend(q3_delay_series(observations, instants))
-        episodes, n_without = _q3_episodes(q3_age_minutes_series(observations, instants))
-        q3_episode_ages.extend(episodes)  # uncapped here; capped at Q3_CAP_MINUTES below
+        episodes, n_without = _q3_episodes(
+            q3_age_minutes_series(observations, instants), instants
+        )
+        q3_runs.extend(episodes)  # uncapped here; capped at Q3_CAP_MINUTES below
         q3_without_publication += n_without
 
         # q4: q4 = 1 in range, contiguous non-zero jump; per car-park type.
-        bucket = q4_by_type.setdefault(
-            kind, {"magnitudes": [], "n_small_k": 0, "n_out_of_range": 0, "series": []}
-        )
+        bucket = q4_by_type.setdefault(kind, _new_q4_bucket())
         bucket["series"].append(guid)
         k_modal = modal_capacity(steps)
         small_k = k_modal is not None and k_modal <= Q4_OUT_OF_RANGE_MAX_K
@@ -521,6 +617,7 @@ def compute_group(
                 q4_positive_magnitudes.append(mag)
                 if q4_value >= 1.0 and mag > 0.0:
                     bucket["magnitudes"].append(mag)
+                    bucket["instants"].add(step.grid_utc)
                     bucket["n_small_k"] += int(small_k)  # m-5: declared, not removed
 
     pooled = [g for g in sorted(steps_by_guid) if include_guids is None or g in include_guids]
@@ -529,16 +626,21 @@ def compute_group(
         g for g in steps_by_guid if g in VERIFIED_SOURCE_FAILURE_GUIDS and g not in pooled
     )
     all_types = sorted(set(Q4_TYPES) | set(q2_series_by_type))
-    q3_source, q3_levels = adjusted_levels(
-        [min(a, Q3_CAP_MINUTES) for a in q3_episode_ages], INITIAL_LEVELS["q3"]
-    )
+    q3_capped = [(a, b, min(age, Q3_CAP_MINUTES)) for a, b, age in q3_runs]
+    q3_event_mags = [e.magnitude for e in group_events(q3_capped)]
+    q3_source, q3_levels = adjusted_levels(q3_event_mags, INITIAL_LEVELS["q3"])
     value: dict[str, Any] = {
         "q1": _q1_value(hole_runs),
         "q2": _q2_value(len(verified_in_pool), verified_excluded, all_types),
         "q3": {
-            "source": q3_source, "n_episodes": len(q3_episode_ages), "unit": "minutes",
+            "source": q3_source, **_event_fields(q3_capped), "unit": "minutes",
             "levels": q3_levels, "cap_minutes": Q3_CAP_MINUTES,
-            "n_episodes_capped": sum(1 for a in q3_episode_ages if a > Q3_CAP_MINUTES),
+            "empirical_levels_rejected": (
+                percentile_levels(q3_event_mags)
+                if len(q3_event_mags) >= MIN_EPISODES and q3_source == PROPOSAL_INITIAL
+                else None
+            ),
+            "n_runs_capped": sum(1 for _, _, age in q3_runs if age > Q3_CAP_MINUTES),
             "fitting_rule": _FITTING_RULE,
             # D-037 7: the minimum is the proposal's 5 min; the 10 min defines episodes only.
             "minimum_level_minutes": Q3_MIN_LEVEL_MIN,
@@ -568,6 +670,9 @@ def compute_group(
         )
         entry: dict[str, Any] = {
             "n_episodes": len(mags),
+            # B-1 (review 2026-12-19): how many distinct grid instants the episodes fall on
+            # (descriptive; the q4 rule counts steps, not events).
+            "n_distinct_instants": len(bucket["instants"]),
             # m-5: episodes of series with K <= 4 (no in-range injection) enter the pool; counted.
             "n_episodes_from_small_k_series": bucket["n_small_k"],
             "n_out_of_range": bucket["n_out_of_range"],
@@ -633,7 +738,10 @@ def compute_group(
             "research proposal (proposal_ref), adjusted only with real fault episodes of the "
             "main-analysis series of the cut development period, defined before counting (D-032 "
             f"7-9): with at least {MIN_EPISODES} episodes the levels are p25/p50/p75/p95 of their "
-            "magnitudes (source empirical), else the initial levels (source proposal_initial). "
+            "magnitudes (source empirical) if strictly increasing, else the initial levels "
+            "(source proposal_initial); for q1 consecutive loss and q3 the episodes are events in "
+            "time, overlapping runs of any series merged, magnitude = the largest of the event "
+            "(review 2026-12-19 B-1). "
             "q1 random loss 5/10/20/40 % of the steps: never fitted. q1 consecutive loss "
             "15/30/60/120 min (3/6/12/24 steps): episodes = maximal runs of empty grid steps, "
             f"magnitude capped at {Q1_CONSECUTIVE_CAP_STEPS} steps (120 min, D-037 6); 60 and "

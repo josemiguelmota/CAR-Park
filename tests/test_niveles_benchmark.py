@@ -114,7 +114,7 @@ def test_q1_consecutive_loss_twenty_episodes_adjust_with_the_cap() -> None:
     ]
     assert cons["source"] == "empirical"
     assert cons["n_episodes"] == 20
-    assert cons["n_episodes_capped"] == 2
+    assert cons["n_runs_capped"] == 2
     steps_lv = percentile_levels([float(min(n, 24)) for n in lengths])
     assert cons["levels_steps"] == steps_lv
     assert cons["levels"] == {k: v * 5.0 for k, v in steps_lv.items()}
@@ -208,23 +208,24 @@ def test_q3_nineteen_episodes_use_the_proposal_levels() -> None:
     steps = _with_hole_runs([2] * 19)  # two missing publications: one step older than 10 min
     obs, inputs = level_inputs({"g": steps})
     q3 = niveles_benchmark.compute_group({"g": steps}, obs, inputs)["value"]["q3"]
-    assert q3 == {
-        "source": "proposal_initial", "n_episodes": 19, "unit": "minutes",
-        "levels": _levels((5, 15, 30, 60)), "cap_minutes": 60.0, "n_episodes_capped": 0,
-        "fitting_rule": q3["fitting_rule"], "minimum_level_minutes": 5,
-        "episode_threshold_minutes": 10.0, "episode_threshold_note": q3["episode_threshold_note"],
-    }
+    assert q3["source"] == "proposal_initial"
+    assert q3["n_episodes"] == 19 and q3["n_runs"] == 19
+    assert q3["unit"] == "minutes" and q3["levels"] == _levels((5, 15, 30, 60))
+    assert q3["cap_minutes"] == 60.0 and q3["n_runs_capped"] == 0
+    assert q3["minimum_level_minutes"] == 5 and q3["episode_threshold_minutes"] == 10.0
+    assert q3["empirical_levels_rejected"] is None
     assert "20" in q3["fitting_rule"]
 
 
 def test_q3_twenty_episodes_use_the_maximum_age_of_each() -> None:
-    lengths = [2] * 10 + [3] * 10  # max ages 11.4 min and 16.4 min at the emission instant
+    # Max age at the emission instant of a run of L holes: 5 L + 1.4 min (11.4 ... 56.4).
+    lengths = list(range(2, 12)) * 2
     steps = _with_hole_runs(lengths)
     obs, inputs = level_inputs({"g": steps})
     q3 = niveles_benchmark.compute_group({"g": steps}, obs, inputs)["value"]["q3"]
     assert q3["source"] == "empirical"
     assert q3["n_episodes"] == 20
-    ages = [10 + 84 / 60] * 10 + [15 + 84 / 60] * 10
+    ages = [5 * n + 84 / 60 for n in lengths]
     expected = percentile_levels(ages)
     for name in _LEVEL_NAMES:
         assert q3["levels"][name] == pytest.approx(expected[name])
@@ -232,17 +233,19 @@ def test_q3_twenty_episodes_use_the_maximum_age_of_each() -> None:
 
 def test_q3_magnitude_is_capped_at_sixty_minutes() -> None:
     """D-035 3: q3 magnitude capped at 60 min (the q3 scale)."""
-    lengths = [2] * 10 + [20] * 10  # max ages 11.4 min and 101.4 min at the emission instant
+    lengths = list(range(2, 12)) * 2
+    lengths[-1] = 20  # the last run: 101.4 min -> capped at 60
     steps = _with_hole_runs(lengths)
     obs, inputs = level_inputs({"g": steps})
     q3 = niveles_benchmark.compute_group({"g": steps}, obs, inputs)["value"]["q3"]
     assert q3["n_episodes"] == 20
     assert q3["cap_minutes"] == 60.0
-    assert q3["n_episodes_capped"] == 10
-    expected = percentile_levels([10 + 84 / 60] * 10 + [60.0] * 10)
+    assert q3["n_runs_capped"] == 1
+    assert q3["source"] == "empirical"
+    expected = percentile_levels([min(5 * n + 84 / 60, 60.0) for n in lengths])
     for name in _LEVEL_NAMES:
         assert q3["levels"][name] == pytest.approx(expected[name])
-    assert q3["levels"]["extreme"] == 60.0
+    assert 56.4 < q3["levels"]["extreme"] < 60.0
 
 
 def test_one_missing_publication_is_not_a_q3_episode() -> None:
