@@ -62,9 +62,11 @@ def test_tails_are_forced_monotone() -> None:
     assert out[-1] == 90.0  # 50 + 0 < q0.90: forced up to q0.90
 
 
-def test_tails_without_residuals_are_refused() -> None:
-    with pytest.raises(ValueError, match="residual"):
-        complete_quantiles(_DECILES, list(range(1, 10)), residuals=(), median=5.0, capacity=20)
+def test_tails_without_residuals_are_degenerate_not_refused() -> None:
+    # D-038 4: never raise; without residuals q0.05 = q0.10 and q0.95 = q0.90.
+    out = complete_quantiles(_DECILES, list(range(1, 10)), residuals=(), median=5.0, capacity=20)
+    assert out[0] == out[1] == 1.0
+    assert out[-1] == out[-2] == 9.0
 
 
 def test_uncovered_intermediate_level_is_refused() -> None:

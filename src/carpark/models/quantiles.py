@@ -15,15 +15,43 @@ horizon, in slots) to the 19 levels 0.05, 0.10, ..., 0.95:
    the highest one (the linear extrapolation of the tails was discarded, D-037 5);
 5. every value is clipped to [0, K] (K = the capacity in force).
 
-Any other level outside the native range is refused (not covered by D-037 5). Pure function: the
-caller passes the residuals known at the forecast instant (causality is the caller's contract).
+Any other level outside the native range is refused (not covered by D-037 5).
+
+The residuals have a causal contract (D-038 4), enforced by :func:`select_tail_residuals`: only
+residuals of the same model, series and horizon whose target publication was revealed at or before
+the forecast instant t (``revealed_utc`` = ``fetched_utc`` of the target's publication, D-022), the
+last :data:`RESIDUAL_WINDOW` = 288 of them, at least :data:`RESIDUAL_MIN` = 36. Cold start: the
+residuals of the same model, car-park type and horizon pooled over the series (same filter and
+window); if there are still fewer than 36, the tails are degenerate (q0.05 = q0.10, q0.95 = q0.90).
+``tail_source`` records which of ``native``, ``series``, ``type_horizon`` or ``degenerate`` was
+used. When 0.5 is native, the median used for the tails is the rearranged native 0.5 (D-037 review
+m-3), not the value passed. :func:`forecast_quantiles`, the replay/live entry point, never raises:
+unusable inputs give ``values = None`` with the reason in ``error`` (D-038 4).
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import math
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
 
-__all__ = ["SPEC_QUANTILE_LEVELS", "complete_quantiles"]
+__all__ = [
+    "RESIDUAL_MIN",
+    "RESIDUAL_WINDOW",
+    "SPEC_QUANTILE_LEVELS",
+    "QuantileForecast",
+    "RevealedResidual",
+    "TailResiduals",
+    "complete_quantiles",
+    "forecast_quantiles",
+    "residual_contract_declaration",
+    "select_tail_residuals",
+]
+
+RESIDUAL_WINDOW = 288  # D-038 4: the last 288 revealed residuals
+RESIDUAL_MIN = 36  # D-038 4: minimum (the proposal's n_min)
 
 SPEC_QUANTILE_LEVELS: tuple[float, ...] = tuple(round(0.05 * i, 2) for i in range(1, 20))
 _TAILS = (0.05, 0.95)
@@ -80,15 +108,168 @@ def complete_quantiles(
 
     missing = [p for p in _TAILS if p not in out]
     if missing:
-        if not residuals:
-            raise ValueError(
-                f"levels {missing} are not native: recent residuals are needed (D-037 5)"
-            )
         covered = sorted(out)
+        mid_idx = _native_index(levels, 0.5)
+        centre = values[mid_idx] if mid_idx is not None else median  # m-3: rearranged median
+        finite = [r for r in residuals if math.isfinite(r)]
         if 0.05 in missing:
-            tail = median + _empirical_quantile(residuals, 0.05)
+            # D-038 4: without residuals the tail is degenerate (q0.05 = the lowest covered).
+            tail = centre + _empirical_quantile(finite, 0.05) if finite else math.inf
             out[0.05] = min(tail, out[covered[0]])
         if 0.95 in missing:
-            tail = median + _empirical_quantile(residuals, 0.95)
+            tail = centre + _empirical_quantile(finite, 0.95) if finite else -math.inf
             out[0.95] = max(tail, out[covered[-1]])
     return tuple(min(max(out[p], 0.0), float(capacity)) for p in SPEC_QUANTILE_LEVELS)
+
+
+@dataclass(frozen=True)
+class RevealedResidual:
+    """One residual ``observed - median`` (slots) of a past forecast and when it was revealed.
+
+    ``revealed_utc`` is the ``fetched_utc`` of the target step's publication (D-022: a loss is
+    known only after t + h, when the system has the target).
+    """
+
+    model: str
+    series: str
+    car_park_type: str
+    horizon_min: int
+    target_utc: datetime
+    revealed_utc: datetime
+    value: float
+
+
+@dataclass(frozen=True)
+class TailResiduals:
+    """The residuals chosen for the tails and their origin (``series``, ``type_horizon``,
+    ``degenerate``)."""
+
+    values: tuple[float, ...]
+    source: str
+
+
+@dataclass(frozen=True)
+class QuantileForecast:
+    """Output of :func:`forecast_quantiles`: 19 values or ``None`` with ``error``."""
+
+    values: tuple[float, ...] | None
+    tail_source: str | None
+    n_residuals: int
+    error: str | None = None
+
+
+def _require_aware(t: datetime) -> None:
+    if t.tzinfo is None or t.utcoffset() is None:
+        raise ValueError(f"t must be timezone-aware, got {t!r}")
+
+
+def _last_revealed(candidates: Iterable[RevealedResidual], t: datetime) -> tuple[float, ...]:
+    """Values of the last RESIDUAL_WINDOW finite residuals revealed at or before ``t``.
+
+    The order is a total order on the residuals (reveal time, target time, series), so the result
+    does not depend on the order of the pool.
+    """
+    known = sorted(
+        (r for r in candidates if r.revealed_utc <= t and math.isfinite(r.value)),
+        key=lambda r: (r.revealed_utc, r.target_utc, r.series, r.value),
+    )
+    return tuple(r.value for r in known[-RESIDUAL_WINDOW:])
+
+
+def select_tail_residuals(
+    pool: Iterable[RevealedResidual],
+    *,
+    model: str,
+    series: str,
+    car_park_type: str,
+    horizon_min: int,
+    t: datetime,
+) -> TailResiduals:
+    """Residuals for the tails of a forecast made at ``t`` (D-038 4; see the module docstring)."""
+    _require_aware(t)
+    same = [r for r in pool if r.model == model and r.horizon_min == horizon_min]
+    own = _last_revealed((r for r in same if r.series == series), t)
+    if len(own) >= RESIDUAL_MIN:
+        return TailResiduals(own, "series")
+    pooled = _last_revealed((r for r in same if r.car_park_type == car_park_type), t)
+    if len(pooled) >= RESIDUAL_MIN:
+        return TailResiduals(pooled, "type_horizon")
+    return TailResiduals((), "degenerate")
+
+
+def _input_error(
+    native_levels: Sequence[float], native_values: Sequence[float], median: float | None,
+    capacity: float,
+) -> str | None:
+    if not native_levels or len(native_levels) != len(native_values):
+        return "native_levels and native_values must be non-empty and of equal length"
+    if not all(math.isfinite(float(v)) for v in (*native_levels, *native_values)):
+        return "non-finite native quantile"
+    if median is not None and not math.isfinite(median):
+        return "non-finite median"
+    if not math.isfinite(capacity) or capacity <= 0:
+        return f"capacity must be finite and > 0, got {capacity}"
+    return None
+
+
+def forecast_quantiles(
+    native_levels: Sequence[float],
+    native_values: Sequence[float],
+    *,
+    pool: Iterable[RevealedResidual],
+    capacity: float,
+    model: str,
+    series: str,
+    car_park_type: str,
+    horizon_min: int,
+    t: datetime,
+    median: float | None = None,
+) -> QuantileForecast:
+    """The 19 quantiles of one forecast made at ``t`` with causal tails; never raises (D-038 4).
+
+    ``median`` is needed only when 0.5 is not a native level; otherwise the rearranged native 0.5
+    is used.
+    """
+    try:
+        error = _input_error(native_levels, native_values, median, capacity)
+        if error is not None:
+            return QuantileForecast(None, None, 0, error)
+        levels = [float(x) for x in native_levels]
+        tails_native = all(_native_index(levels, p) is not None for p in _TAILS)
+        if tails_native:
+            tails = TailResiduals((), "native")
+        else:
+            tails = select_tail_residuals(
+                pool, model=model, series=series, car_park_type=car_park_type,
+                horizon_min=horizon_min, t=t,
+            )
+        if median is None and _native_index(levels, 0.5) is None and tails.values:
+            return QuantileForecast(None, None, 0, "0.5 is not native and no median was given")
+        values = complete_quantiles(
+            levels, native_values, residuals=tails.values,
+            median=0.0 if median is None else median, capacity=capacity,
+        )
+        return QuantileForecast(values, tails.source, len(tails.values))
+    except (ValueError, TypeError, ArithmeticError) as exc:  # D-038 4: never raise in replay/live
+        return QuantileForecast(None, None, 0, f"{type(exc).__name__}: {exc}")
+
+
+def residual_contract_declaration() -> dict[str, Any]:
+    """Registrable declaration of the residual contract (protocol output; D-038 4)."""
+    return {
+        "residuals": (
+            "observed - median (slots) of the same model, series and horizon, revealed at or "
+            "before the forecast instant t (revealed = fetched_utc of the target's publication)"
+        ),
+        "window": RESIDUAL_WINDOW,
+        "minimum": RESIDUAL_MIN,
+        "cold_start": (
+            "the same model, car-park type and horizon pooled over the series, same filter and "
+            "window; if still fewer than the minimum: q0.05 = q0.10 and q0.95 = q0.90"
+        ),
+        "tail_source_values": ["native", "series", "type_horizon", "degenerate"],
+        "crossing_native_quantiles": "rearranged (monotone rearrangement); the median used for "
+        "the tails is the rearranged native 0.5",
+        "never_raises": "forecast_quantiles returns values = None with the reason instead",
+        "ref": "D-038 4; D-037 5",
+    }
