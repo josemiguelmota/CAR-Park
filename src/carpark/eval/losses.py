@@ -22,6 +22,7 @@ __all__ = [
     "mae_normalized_with_mask",
     "mse_normalized",
     "mse_normalized_with_mask",
+    "observed_free_event",
     "out_of_range_mask",
     "per_step_absolute_error",
 ]
@@ -51,12 +52,23 @@ def out_of_range_mask(
     y_true: _ArrayLike,
     k: _ArrayLike,
 ) -> NDArray[np.bool_]:
-    """D-027: steps with F<0 or F>K (out of physical range). Spec rule 9: never silently clip."""
+    """D-027 / D-043: steps with F<0 or F>K (out of physical range). Rule 9: never clip."""
     yt = _as_array(y_true)
     kk = _as_array(k)
     with np.errstate(invalid="ignore"):
         mask: NDArray[np.bool_] = (yt < 0.0) | (yt > kk)
     return mask
+
+
+def observed_free_event(free: float | None) -> bool | None:
+    """Observed outcome of P_free = P(F >= 1) (spec §"Calibración"): ``F >= 1``.
+
+    D-027: ``F < 0`` counts as "no free slot"; D-043: ``F > K`` counts as "a free slot". Both
+    follow from ``F >= 1`` with no clipping (rule 9). ``None`` (no observation) gives ``None``.
+    """
+    if free is None:
+        return None
+    return bool(free >= 1)
 
 
 def _safe_nanmean(x: NDArray[np.float64]) -> float:
@@ -95,7 +107,7 @@ def mae_normalized_with_mask(
     y_hat: _ArrayLike,
     k: _ArrayLike,
 ) -> tuple[float, float, int]:
-    """D-027 option (b): MAE excluding F<0 or F>K steps.
+    """D-027 option (b), extended to F>K by D-043: MAE excluding F<0 or F>K steps.
 
     Returns ``(mae_main, mae_sensitivity, n_excluded)`` where ``mae_main`` drops out-of-range
     steps (principal loss) and ``mae_sensitivity`` keeps them (option a, reported for comparison).
