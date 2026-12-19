@@ -255,6 +255,17 @@ def main(argv: list[str] | None = None) -> None:
         **data_cut,
         "provisional": args.provisional,
         "groups": sorted(groups_outputs),
+        # Review 2026-12-19 M-2: the registered (frozen) list of q2 = 0 series and its border;
+        # details per series in horario_actividad.json (q2_zero_series_frozen).
+        "q2_zero_series_frozen": {
+            "section_guids": horario["q2_zero_series_frozen"]["section_guids"],
+            "borderline_series": horario["q2_zero_series_frozen"]["borderline_series"],
+            "threshold": horario["q2_zero_series_frozen"]["threshold"],
+            "max_p_change_by_series": {
+                r["section_guid"]: r["max_p_change"]
+                for r in horario["q2_zero_series_frozen"]["series"]
+            },
+        },
         # D-036 2: a 0-24 activity window is not valid (error without --provisional).
         "warnings": {
             "window_24h": horario["series_with_window_24h"],

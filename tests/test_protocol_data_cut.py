@@ -391,3 +391,23 @@ def test_run_protocol_feeds_types_to_the_q2_load_and_declares_identifiability(
     assert horario["series_q2_not_identifiable"] == []
     index: Any = out["_index"]
     assert index["warnings"]["hours_with_few_pairs"] == []
+
+
+def test_run_protocol_writes_the_frozen_q2_zero_list(tmp_path: Path) -> None:
+    """Review 2026-12-19 M-2: the frozen list of q2 = 0 series (with max_p_change, threshold and
+    borderline flags) is in horario_actividad.json and summarised in _index.json."""
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    res = _run(db, tmp_path / "out", _last_pub())
+    block = res["horario_actividad"]["q2_zero_series_frozen"]  # type: ignore[index]
+    assert block["threshold"] == 0.32
+    assert "not recomputed" in block["freeze_rule"]
+    summary = res["_index"]["q2_zero_series_frozen"]  # type: ignore[index]
+    assert summary == {
+        "section_guids": block["section_guids"],
+        "borderline_series": block["borderline_series"],
+        "threshold": 0.32,
+        "max_p_change_by_series": {
+            r["section_guid"]: r["max_p_change"] for r in block["series"]
+        },
+    }

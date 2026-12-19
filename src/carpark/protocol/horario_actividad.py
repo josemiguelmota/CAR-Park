@@ -32,7 +32,13 @@ Registered sensitivities, computed in the same output (D-036 2):
 q2 identifiability (D-037 2): a series whose detectability window is ``null`` has q2 not
 identifiable; in the main analysis q2 = 0 in D there (``q2_main_analysis: "zero"``), elsewhere the
 quiet_8h window applies. Registered sensitivity ``q2_active_quiet_8h``: q2 active with the quiet_8h
-window in every series. The output gives, per car-park type (main-analysis series), the fraction
+window in every series. The list of main-analysis series with q2 = 0 is FROZEN at the registered
+run (``q2_zero_series_frozen``, review 2026-12-19 M-2): it is not recomputed with later data (live,
+protocol B, LOLO/LOTO); each series carries its ``max_p_change``, the counts behind it and the
+binomial standard error sqrt(p (1 - p) / n) at that hour, and a series of either side within one
+standard error of the threshold is declared BORDERLINE (its other classification is covered by the
+sensitivity ``q2_active_quiet_8h``). The threshold does not move. The output gives, per car-park
+type (main-analysis series), the fraction
 of active steps with q2 >= 1/6 (1 h), >= 1/2 (3 h) and = 1 (6 h), with quiet_8h everywhere and
 with the rule applied.
 
@@ -149,14 +155,19 @@ def _hourly_mean_profile(steps: list[GridStep]) -> dict[int, float]:
     return {h: totals[h] / counts[h] for h in sorted(totals)}
 
 
-def _hourly_change_probability(steps: list[GridStep]) -> dict[int, float]:
-    """P(dF != 0) per local Madrid hour over the contiguous admissible pairs."""
+def _hourly_change_counts(steps: list[GridStep]) -> dict[int, tuple[int, int]]:
+    """``hour -> (changes, pairs)`` per local Madrid hour over the contiguous admissible pairs."""
     changes: dict[int, int] = {}
     counts: dict[int, int] = {}
     for hour, _, changed in _contiguous_pairs(steps):
         changes[hour] = changes.get(hour, 0) + int(changed)
         counts[hour] = counts.get(hour, 0) + 1
-    return {h: changes[h] / counts[h] for h in sorted(counts)}
+    return {h: (changes[h], counts[h]) for h in sorted(counts)}
+
+
+def _hourly_change_probability(steps: list[GridStep]) -> dict[int, float]:
+    """P(dF != 0) per local Madrid hour over the contiguous admissible pairs."""
+    return {h: c / n for h, (c, n) in _hourly_change_counts(steps).items()}
 
 
 def max_p_change(steps: list[GridStep]) -> tuple[float | None, int | None]:
@@ -166,6 +177,65 @@ def max_p_change(steps: list[GridStep]) -> tuple[float | None, int | None]:
         return None, None
     hour = max(sorted(probs), key=lambda h: probs[h])
     return probs[hour], hour
+
+
+def _q2_border_row(
+    guid: str, name: str | None, identifiable: bool, steps: list[GridStep]
+) -> dict[str, Any] | None:
+    """Margin of a series to the detectability threshold at its max hour (review M-2)."""
+    counts = _hourly_change_counts(steps)
+    if not counts:
+        return None
+    hour = max(sorted(counts), key=lambda h: counts[h][0] / counts[h][1])
+    changes, pairs = counts[hour]
+    p = changes / pairs
+    se = math.sqrt(p * (1.0 - p) / pairs)
+    distance = DETECTABILITY_P_CHANGE - p
+    not_detectable_max = math.floor(DETECTABILITY_P_CHANGE * pairs)  # k/n <= threshold
+    return {
+        "section_guid": guid,
+        "name": name,
+        "q2_identifiable": identifiable,
+        "max_p_change": p,
+        "max_p_change_hour_local": hour,
+        "n_changes_at_hour": changes,
+        "n_pairs_at_hour": pairs,
+        "standard_error": se,
+        "distance_to_threshold": distance,
+        "borderline": abs(distance) < se,
+        "n_changes_to_cross": not_detectable_max + 1,
+        "max_changes_not_detectable": not_detectable_max,
+    }
+
+
+def _q2_zero_frozen(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The registered (frozen) list of series with q2 = 0 and the borderline cases (M-2)."""
+    zero = [r for r in rows if not r["q2_identifiable"]]
+    borderline_identifiable = [r for r in rows if r["q2_identifiable"] and r["borderline"]]
+    return {
+        "section_guids": [r["section_guid"] for r in zero],
+        "series": zero,
+        "borderline_series": sorted(r["section_guid"] for r in rows if r["borderline"]),
+        "borderline_identifiable": borderline_identifiable,
+        "threshold": DETECTABILITY_P_CHANGE,
+        "threshold_exact": DETECTABILITY_P_CHANGE_EXACT,
+        "borderline_rule": (
+            "a main-analysis series is borderline when |max_p_change - threshold| is less than "
+            "one standard error sqrt(p (1 - p) / n) of p = changes / pairs at its max hour "
+            "(binomial); the maximum of 24 hourly proportions is biased upwards, so the border is "
+            "declared, not used to move the threshold"
+        ),
+        "freeze_rule": (
+            "the list of section_guid with q2 = 0 is the one of the registered protocol run and is "
+            "not recomputed with later data: not in the live prediction, not in protocol B, not "
+            "in LOLO or LOTO"
+        ),
+        "borderline_sensitivity": (
+            "the registered sensitivity q2_active_quiet_8h (q2 active with the quiet_8h window in "
+            "every series) covers the other classification of every borderline series"
+        ),
+        "ref": "D-037 2; review 2026-12-19 M-2",
+    }
 
 
 def _complement(block_start: int, block_hours: int) -> tuple[int, int]:
@@ -319,6 +389,7 @@ def compute_group(
     method = f"quiet_{quiet_hours}h"
     load: dict[str, dict[str, dict[str, Any]]] = {method: {}, "rule_applied": {}}
     max_p_by_series: dict[str, float | None] = {}
+    border_rows: list[dict[str, Any]] = []
     for guid in sorted(steps_by_guid):
         steps = steps_by_guid[guid]
         window = compute_quiet_window(steps, quiet_hours=quiet_hours)
@@ -364,6 +435,14 @@ def compute_group(
         })
         if include_guids is not None and guid not in include_guids:
             continue
+        border = _q2_border_row(guid, (metadata_names or {}).get(guid), identifiable, steps)
+        if border is not None:
+            border_rows.append(border)
+        elif not identifiable:  # no pairs at all: q2 = 0, no margin to report
+            border_rows.append({
+                "section_guid": guid, "name": (metadata_names or {}).get(guid),
+                "q2_identifiable": False, "max_p_change": None, "borderline": False,
+            })
         kind = (type_by_guid or {}).get(guid, "unknown")
         for key, zero in ((method, False), ("rule_applied", not identifiable)):
             acc = load[key].setdefault(kind, {"n_series": 0, "n_active": 0, "counts": [0, 0, 0]})
@@ -397,6 +476,7 @@ def compute_group(
         "series_q2_not_identifiable": [
             r["section_guid"] for r in per_series if not r["q2_identifiable"]
         ],
+        "q2_zero_series_frozen": _q2_zero_frozen(border_rows),
         "q2_identifiability_rule": (
             "D-037 2: a series whose detectability window is null (no hour with P(change in "
             f"5 min) > {DETECTABILITY_P_CHANGE}) has q2 not identifiable; in the main analysis q2 "
