@@ -79,5 +79,18 @@ def test_declaration() -> None:
     assert d["rtol"] == 1e-5
     assert d["identical_setup_fields"] == ["batch_mode", "context_steps", "dtype", "model_revision"]
     assert "recomputed" in d["on_failure"]
-    assert d["sample_size"] is None and "pending" in d["sample_size_note"]
+    assert d["sample_size"] == cr.REUSE_SAMPLE_SIZE == 33
+    assert d["sample_seed"] == cr.REUSE_SAMPLE_SEED == 20261219
+    assert "pending" not in d["sample_size_note"]
     assert d["ref"].startswith("D-038 5")
+
+
+def test_reuse_sample_is_drawn_from_the_v_origins_and_is_deterministic() -> None:
+    from carpark.degrade.vulnerability import v_estimation_origins
+
+    sample = cr.reuse_sample()
+    assert len(sample) == cr.REUSE_SAMPLE_SIZE
+    assert set(sample) <= set(v_estimation_origins())
+    assert sample == sorted(sample) == cr.reuse_sample()
+    # A different seed draws a different sample (the seed is what fixes it).
+    assert cr.sample_origins(v_estimation_origins(), 33, seed=1) != sample

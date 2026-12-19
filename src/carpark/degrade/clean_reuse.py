@@ -7,9 +7,13 @@ replay (the models are deterministic) only when:
    (:class:`ForecastSetup`, :func:`setup_mismatches`);
 2. a seeded sample of origins (:func:`sample_origins`) recomputed in the benchmark matches the
    replay within the relative tolerance :data:`REUSE_RTOL` = 1e-5 at every quantile
-   (:func:`forecasts_match`).
+   (:func:`forecasts_match`). The sample (:func:`reuse_sample`) is :data:`REUSE_SAMPLE_SIZE` = 33
+   origins (as many as local days in the v window, so the check costs about one day of origins)
+   drawn from the v-estimation origins with :data:`REUSE_SAMPLE_SEED` = 20261219, the registered
+   origin seed; each sampled origin is checked for every model, series, horizon and quantile.
 
-Otherwise the clean forecast is recomputed in the benchmark (one forecast more per 26 perturbed ones).
+Otherwise the clean forecast is recomputed in the benchmark (one forecast more per 26 perturbed
+ones).
 This module is the registrable specification and its check; the real run comes with the benchmark.
 """
 
@@ -22,17 +26,27 @@ from dataclasses import dataclass, fields
 from datetime import datetime
 from typing import Any
 
+from carpark.degrade.origins import BENCHMARK_ORIGIN_SEED
+from carpark.degrade.vulnerability import V_ORIGINS_END, V_ORIGINS_START, v_estimation_origins
+
 __all__ = [
     "REUSE_RTOL",
+    "REUSE_SAMPLE_SEED",
+    "REUSE_SAMPLE_SIZE",
     "ForecastSetup",
     "check_clean_reuse",
     "clean_reuse_declaration",
     "forecasts_match",
+    "reuse_sample",
     "sample_origins",
     "setup_mismatches",
 ]
 
 REUSE_RTOL = 1e-5  # D-038 5
+# Sample of the check: one origin per local day of the v window on average (6 Dec - 7 Jan = 33
+# days), drawn with the registered origin seed (D-038 6).
+REUSE_SAMPLE_SIZE = (V_ORIGINS_END.date() - V_ORIGINS_START.date()).days
+REUSE_SAMPLE_SEED = BENCHMARK_ORIGIN_SEED
 
 
 @dataclass(frozen=True)
@@ -61,6 +75,11 @@ def sample_origins(origins: Sequence[datetime], n: int, *, seed: int) -> list[da
     if n >= len(pool):
         return pool
     return sorted(random.Random(seed).sample(pool, n))
+
+
+def reuse_sample() -> list[datetime]:
+    """The registered sample of origins (UTC, sorted) at which the clean forecast is recomputed."""
+    return sample_origins(v_estimation_origins(), REUSE_SAMPLE_SIZE, seed=REUSE_SAMPLE_SEED)
 
 
 def _relative_difference(a: float, b: float) -> float:
@@ -116,8 +135,14 @@ def clean_reuse_declaration() -> dict[str, Any]:
         "rtol": REUSE_RTOL,
         "tolerance_definition": "|replay - recomputed| <= rtol * max(|replay|, |recomputed|)",
         "on_failure": "the clean forecast is recomputed in the benchmark for every origin",
-        "sample_size": None,
-        "sample_size_note": "pending: the sample size and its seed are not fixed by D-038 5",
+        "sample_size": REUSE_SAMPLE_SIZE,
+        "sample_seed": REUSE_SAMPLE_SEED,
+        "sample_size_note": (
+            "origins drawn without replacement from the v-estimation origins (6 Dec - 7 Jan, "
+            "Madrid) with the registered origin seed; as many as local days in that window; each "
+            "sampled origin is checked for every model, series, horizon and quantile"
+        ),
+        "sample_origins_utc": [t.isoformat() for t in reuse_sample()],
         "cost_note": "the 72 days of the ordinary period are only a cost bound (D-038 5)",
         "ref": "D-038 5; D-037 review m-5",
     }
