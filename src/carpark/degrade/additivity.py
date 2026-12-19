@@ -9,12 +9,14 @@ Two diagnostics, both from the same paired loss differences of the degradation b
 
 Per model, an interaction exceeds the threshold when ``|I| > max(0.25 * sum |terms|, floor)``
 (terms = v_a, v_b in s; the v_j(q_j) in D); ``floor`` is the absolute floor of D-038 3 in loss
-units: (Delta_NI / 2) x the model's mean clean loss on the same car-park type and origins
-(:func:`absolute_floor`; review 2026-12-19 M-3: Delta_NI is a relative difference of cumulative
-loss, I is an absolute difference of MAE normalised by K). It counts when its 95 % CI also
-excludes 0. A pair x type is large when it counts in at least half of the models (D-037 1). One
-large pair x type (or input in D) is enough for the 'maximum' variant of D to enter the ablation
-(D-038 3).
+units: (Delta_NI / 2) x the model's mean clean loss on the same car-park type, origins and
+horizons, with the same aggregation as I and v (:func:`absolute_floor`; review 2026-12-19 M-3:
+Delta_NI is a relative difference of cumulative loss, I is an absolute difference of MAE
+normalised by K; m-5: when I and v are per horizon, the floor is per horizon too; when pooled over
+the horizons, the mean clean loss is pooled over the same horizons with the same weights). It
+counts when its 95 % CI also excludes 0. A pair x type is large when it counts in at least half
+of the models (D-037 1). One large pair x type (or input in D) is enough for the 'maximum'
+variant of D to enter the ablation (D-038 3).
 """
 
 from __future__ import annotations
@@ -46,7 +48,8 @@ INTERACTION_MIN_FRACTION_OF_MODELS = 0.5  # D-037 1
 @dataclass(frozen=True)
 class ModelInteraction:
     """One model's interaction estimate, its 95 % CI, the additive terms it is compared with and
-    the model's mean clean loss l_m(X, Y) on the same car-park type and origins (MAE / K)."""
+    the model's mean clean loss l_m(X, Y) on the same car-park type, origins and horizons, with
+    the same aggregation as the interaction (MAE / K; review m-5)."""
 
     interaction: float
     ci_low: float
@@ -133,8 +136,15 @@ def additivity_declaration() -> dict[str, Any]:
         ),
         "absolute_floor": (
             "(Delta_NI / 2) x the model's mean clean loss l_m(X, Y) (MAE / K) on the same "
-            "car-park type and origins (D-038 3; units corrected by review 2026-12-19 M-3: "
-            "Delta_NI is a relative difference of cumulative loss, I is absolute)"
+            "car-park type, origins and horizons as I (D-038 3; units corrected by review "
+            "2026-12-19 M-3: Delta_NI is a relative difference of cumulative loss, I is absolute)"
+        ),
+        "floor_aggregation": (
+            "the mean clean loss of the floor is computed on the same car-park type, origins and "
+            "horizons, and with the same aggregation, as I and v: per horizon when I and v are "
+            "estimated per horizon (spec §5: 'also by horizon if there are enough data'), pooled "
+            "over the same horizons with the same weights when they are pooled (review "
+            "2026-12-19 m-5)"
         ),
         "trigger": (
             "any pair x car-park type large (6 pairs x 3 types = 18 checks, no multiplicity "

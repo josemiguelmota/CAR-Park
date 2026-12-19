@@ -141,3 +141,15 @@ def test_declaration_states_the_floor_units() -> None:
     d = ad.additivity_declaration()
     assert "mean clean loss" in d["absolute_floor"]
     assert "M-3" in d["absolute_floor"]
+
+
+# ---------------------------------------------------------------------------- review m-5
+def test_declaration_states_that_the_floor_is_aggregated_as_i_and_v() -> None:
+    """The mean clean loss of the floor uses the same type, origins, HORIZONS and aggregation as
+    I and v (spec: "si hay datos suficientes, también por horizonte")."""
+    d = ad.additivity_declaration()
+    assert "horizon" in d["absolute_floor"]
+    agg = d["floor_aggregation"]
+    assert "same car-park type, origins and horizons" in agg
+    assert "per horizon" in agg and "pooled" in agg
+    assert "horizon" in (ad.__doc__ or "")
