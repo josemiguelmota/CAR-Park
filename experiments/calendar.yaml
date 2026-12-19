@@ -4,8 +4,8 @@
 #
 # Verification status (checked 2026-12-06 against the sources named in each entry):
 #   verified: true  -> the date was read in the official source given in `source_url`.
-#   verified: false -> no official source available yet; `note` says why. The author must close
-#                      these before the protocol is registered (20 Dec).
+#   verified: false -> no official source available yet; `note` says why. `source: "author"`
+#                      marks dates stated by the author from local knowledge (2026-12-19).
 # The calendar is FROZEN with the protocol (20 Dec); anything added after seeing results is a
 # deviation (new DECISIONES entry).
 #
@@ -37,11 +37,11 @@ _templates:
     source_url: "https://www.festivaldejerez.es/"
     note: "Organiser's official site (a project of the Ayuntamiento de Jerez); jerez.es still shows the 2026 edition only. Days 2027-02-19..22 fall in the embargoed final week."
   carnaval: &carnaval
-    name: "Carnaval de Jerez 2027 (estimated Saturday-Tuesday)"
+    name: "Carnaval de Jerez 2027"
     scope: local
     verified: false
-    source: "estimate"
-    note: "No official 2027 dates on jerez.es as of 2026-12-06 (grandeseventos page shows only the 2026 edition, 13-15 Feb 2026). Estimate: Shrove Tuesday 2027-02-09 (Easter 2027-03-28, Ash Wednesday 2027-02-10), Saturday to Tuesday. Replace with the official programme or keep unverified."
+    source: "author"
+    note: "Carnaval de Jerez 2027, 4 to 14 Feb 2027: stated by the author (local knowledge), 2026-12-19; official programme pending. Replaces the 6-9 Feb estimate of 2026-12-06. The author notes that the regional reference carnival is Cadiz, next to Jerez."
 
 # Public holidays (BOJA). 2026: Decreto 101/2025; 2027: Decreto 84/2026.
 holidays:
@@ -120,16 +120,15 @@ school_holidays:
   - {<<: *school_navidad, date: 2027-01-08}
 
 # Municipal events. Zambombas: official period 2026-11-20..2026-12-25 (listed from 2026-12-05).
-# Festival de Jerez: 2027-02-19..2027-03-06. Carnaval: estimate only. Cabalgata: date not yet
-# published for 2027.
+# Festival de Jerez: 2027-02-19..2027-03-06. Carnaval 2027-02-04..14 and Cabalgata 2027-01-05
+# 16:00: stated by the author on 2026-12-19 (unverified until the official programme).
 events:
   - date: 2027-01-05
     name: "Cabalgata de Reyes"
     scope: local
     verified: false
-    source: "jerez.es"
-    source_url: "https://www.jerez.es/navidad"
-    note: "jerez.es/navidad shows a 'Cabalgata 2027' poster and the volunteer call but no parade date as of 2026-12-06; 5 Jan is the tradition (2026 edition ran on 5 Jan). Verify when the Ayuntamiento publishes the programme (late Dec)."
+    source: "author"
+    note: "Parade starts at 16:00 local time (Europe/Madrid); the schema has no time field. Date and time: stated by the author (local knowledge), 2026-12-19; official programme pending (jerez.es/navidad showed no date on 2026-12-06)."
 
   - {<<: *zambombas, date: 2026-12-05}
   - {<<: *zambombas, date: 2026-12-06}
@@ -153,10 +152,17 @@ events:
   - {<<: *zambombas, date: 2026-12-24}
   - {<<: *zambombas, date: 2026-12-25}
 
+  - {<<: *carnaval, date: 2027-02-04}
+  - {<<: *carnaval, date: 2027-02-05}
   - {<<: *carnaval, date: 2027-02-06}
   - {<<: *carnaval, date: 2027-02-07}
   - {<<: *carnaval, date: 2027-02-08}
   - {<<: *carnaval, date: 2027-02-09}
+  - {<<: *carnaval, date: 2027-02-10}
+  - {<<: *carnaval, date: 2027-02-11}
+  - {<<: *carnaval, date: 2027-02-12}
+  - {<<: *carnaval, date: 2027-02-13}
+  - {<<: *carnaval, date: 2027-02-14}
 
   - {<<: *festival, date: 2027-02-19}
   - {<<: *festival, date: 2027-02-20}

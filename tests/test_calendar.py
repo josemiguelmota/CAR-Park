@@ -87,3 +87,24 @@ def test_empty_sections_ok(tmp_path: Path) -> None:
     empty = tmp_path / "calendar.yaml"
     empty.write_text("holidays: []\nevents: []\n", encoding="utf-8")
     assert load_calendar(empty) == []
+
+
+_AUTHOR_NOTE = "stated by the author (local knowledge), 2026-12-19; official programme pending"
+
+
+def test_cabalgata_and_carnaval_stated_by_the_author() -> None:
+    """Author, 19 Dec 2026: Cabalgata on 5 Jan 2027 at 16:00 local; Carnaval de Jerez 4-14 Feb
+    2027. Unverified (no official programme yet); the source is the author."""
+    entries = load_calendar()
+    (cabalgata,) = [e for e in entries if e.name == "Cabalgata de Reyes"]
+    assert cabalgata.day == date(2027, 1, 5) and cabalgata.category == "event"
+    assert cabalgata.source == "author" and not cabalgata.verified
+    assert cabalgata.note is not None and _AUTHOR_NOTE in cabalgata.note
+    assert "16:00" in cabalgata.note  # the schema has no time field: the start time is in the note
+    carnaval = sorted(e.day for e in entries if e.name.startswith("Carnaval de Jerez"))
+    expected = [date(2027, 2, d) for d in range(4, 15)]
+    assert carnaval == expected  # one entry per day, no estimate left over
+    for e in entries:
+        if e.name.startswith("Carnaval de Jerez"):
+            assert e.source == "author" and not e.verified and e.category == "event"
+            assert e.note is not None and _AUTHOR_NOTE in e.note
