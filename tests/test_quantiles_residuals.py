@@ -42,11 +42,12 @@ def _res(
     kind: str = "underground",
     h: int = 30,
     reveal_delay: timedelta = timedelta(seconds=61),
+    k: float = 100.0,
 ) -> RevealedResidual:
     target = _T0 + i * _STEP
     return RevealedResidual(
         model=model, series=series, car_park_type=kind, horizon_min=h,
-        target_utc=target, revealed_utc=target + reveal_delay, value=value,
+        target_utc=target, revealed_utc=target + reveal_delay, value=value, capacity=k,
     )
 
 
@@ -70,7 +71,7 @@ def test_only_same_model_series_horizon_revealed_by_t() -> None:
     t = own[49].revealed_utc  # 50 revealed at t (inclusive)
     sel = select_tail_residuals(
         own + noise, model="timesfm", series="a", car_park_type="underground",
-        horizon_min=30, t=t,
+        capacity=100.0, horizon_min=30, t=t,
     )
     assert sel.source == "series"
     assert sel.values == tuple(r.value for r in own[:50])
@@ -82,7 +83,7 @@ def test_revealed_after_t_is_excluded_even_if_target_before_t() -> None:
     t = own[59].target_utc + timedelta(minutes=1)
     sel = select_tail_residuals(
         own[:40] + late, model="timesfm", series="a", car_park_type="underground",
-        horizon_min=30, t=t,
+        capacity=100.0, horizon_min=30, t=t,
     )
     assert sel.values == tuple(r.value for r in own[:40])
 
@@ -92,7 +93,7 @@ def test_window_keeps_the_last_288_revealed() -> None:
     t = own[-1].revealed_utc
     sel = select_tail_residuals(
         list(reversed(own)), model="timesfm", series="a", car_park_type="underground",
-        horizon_min=30, t=t,
+        capacity=100.0, horizon_min=30, t=t,
     )
     assert len(sel.values) == RESIDUAL_WINDOW
     assert sel.values == tuple(r.value for r in own[-RESIDUAL_WINDOW:])
@@ -105,14 +106,14 @@ def test_cold_start_pools_type_and_horizon_then_degenerates() -> None:
     t = _T0 + timedelta(days=1)
     sel = select_tail_residuals(
         own + same_type + other_type, model="timesfm", series="a",
-        car_park_type="underground", horizon_min=30, t=t,
+        capacity=100.0, car_park_type="underground", horizon_min=30, t=t,
     )
     assert sel.source == "type_horizon"
     assert sorted(sel.values) == sorted(r.value for r in own + same_type)
 
     sel2 = select_tail_residuals(
         own + other_type, model="timesfm", series="a", car_park_type="underground",
-        horizon_min=30, t=t,
+        capacity=100.0, horizon_min=30, t=t,
     )
     assert sel2.source == "degenerate"
     assert sel2.values == ()
@@ -122,12 +123,12 @@ def test_exactly_36_own_residuals_is_enough() -> None:
     own = _pool(RESIDUAL_MIN)
     sel = select_tail_residuals(
         own, model="timesfm", series="a", car_park_type="underground", horizon_min=30,
-        t=own[-1].revealed_utc,
+        capacity=100.0, t=own[-1].revealed_utc,
     )
     assert sel.source == "series"
     sel35 = select_tail_residuals(
         own, model="timesfm", series="a", car_park_type="underground", horizon_min=30,
-        t=own[-2].revealed_utc,
+        capacity=100.0, t=own[-2].revealed_utc,
     )
     assert sel35.source == "degenerate"
 
@@ -137,16 +138,69 @@ def test_non_finite_residuals_are_ignored() -> None:
     bad = [_res(100 + i, float("nan")) for i in range(5)]
     sel = select_tail_residuals(
         own + bad, model="timesfm", series="a", car_park_type="underground", horizon_min=30,
-        t=_T0 + timedelta(days=2),
+        capacity=100.0, t=_T0 + timedelta(days=2),
     )
     assert sel.values == tuple(r.value for r in own)
+    assert sel.n_discarded == 5
+
+
+# ---------------------------------------------------------------------------- review m-3
+def test_a_malformed_residual_is_discarded_and_counted_not_fatal() -> None:
+    own = _pool(40)
+    naive = replace(own[0], revealed_utc=own[0].revealed_utc.replace(tzinfo=None))
+    naive_target = replace(own[1], target_utc=own[1].target_utc.replace(tzinfo=None))
+    bad_k = replace(own[2], capacity=0.0)
+    inf_k = replace(own[3], capacity=float("inf"))
+    pool = [naive, naive_target, bad_k, inf_k, *own[4:]]
+    t = _T0 + timedelta(days=2)
+    kw = dict(model="timesfm", series="a", car_park_type="underground", horizon_min=30, t=t)
+    sel = select_tail_residuals(pool, capacity=100.0, **kw)  # type: ignore[arg-type]
+    assert sel.n_discarded == 4
+    assert sel.values == tuple(r.value for r in own[4:])  # 36 left: still the series
+    assert sel.source == "series"
+    res = forecast_quantiles(_DECILES, list(range(1, 10)), pool=pool, capacity=100, **kw)  # type: ignore[arg-type]
+    assert res.values is not None and res.error is None
+    assert res.n_residuals_discarded == 4 and res.tail_source == "series"
+
+
+def test_malformed_residuals_of_other_models_or_horizons_are_not_counted() -> None:
+    other = replace(_res(0, 1.0, model="chronos2"), revealed_utc=_T0.replace(tzinfo=None))
+    sel = select_tail_residuals(
+        [other], capacity=100.0, model="timesfm", series="a", car_park_type="underground",
+        horizon_min=30, t=_T0 + timedelta(days=1),
+    )
+    assert sel.n_discarded == 0 and sel.source == "degenerate"
+
+
+# ---------------------------------------------------------------------------- review m-2
+def test_residuals_are_rescaled_by_the_capacity_in_force() -> None:
+    """Residuals are normalised by the K at their target and rescaled with the current K, so a
+    K = 1 PMR never gets the tails of a K = 10 one in slots (cold start by type)."""
+    own = _pool(5, series="a", kind="pmr", k=1.0)
+    big = [_res(10 + i, 5.0, series="b", kind="pmr", k=10.0) for i in range(40)]
+    sel = select_tail_residuals(
+        own + big, capacity=1.0, model="timesfm", series="a", car_park_type="pmr",
+        horizon_min=30, t=_T0 + timedelta(days=1),
+    )
+    assert sel.source == "type_horizon"
+    assert sorted(sel.values) == sorted([r.value for r in own] + [0.5] * 40)
+
+
+def test_own_residuals_with_a_k_change_are_rescaled_and_equal_k_is_bit_exact() -> None:
+    old = [_res(i, 0.3 * i, k=40.0) for i in range(20)]
+    new = [_res(20 + i, 0.7 * i, k=50.0) for i in range(20)]
+    sel = select_tail_residuals(
+        old + new, capacity=50.0, model="timesfm", series="a", car_park_type="underground",
+        horizon_min=30, t=_T0 + timedelta(days=1),
+    )
+    assert sel.values == tuple([r.value / 40.0 * 50.0 for r in old] + [r.value for r in new])
 
 
 def test_naive_t_is_refused_by_the_selector() -> None:
     with pytest.raises(ValueError, match="aware"):
         select_tail_residuals(
             [], model="m", series="a", car_park_type="pmr", horizon_min=5,
-            t=datetime(2026, 12, 10),  # noqa: DTZ001
+            capacity=100.0, t=datetime(2026, 12, 10),  # noqa: DTZ001
         )
 
 

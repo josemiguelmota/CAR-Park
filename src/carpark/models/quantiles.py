@@ -25,8 +25,18 @@ residuals of the same model, car-park type and horizon pooled over the series (s
 window); if there are still fewer than 36, the tails are degenerate (q0.05 = q0.10, q0.95 = q0.90).
 ``tail_source`` records which of ``native``, ``series``, ``type_horizon`` or ``degenerate`` was
 used. When 0.5 is native, the median used for the tails is the rearranged native 0.5 (D-037 review
-m-3), not the value passed. :func:`forecast_quantiles`, the replay/live entry point, never raises:
-unusable inputs give ``values = None`` with the reason in ``error`` (D-038 4).
+m-3), not the value passed.
+
+Each residual carries the capacity K in force at its target; it is normalised by that K and
+rescaled with the K of the forecast (``r * K_now / K_target``; exactly ``r`` when both are equal),
+so the cold start by type never mixes slots of series with different K and a change of K in a
+series is followed (review 2026-12-19 m-2; the project rule "normalise with the K in force").
+
+A malformed residual (naive ``target_utc`` or ``revealed_utc``, non-finite value, non-finite or
+non-positive K) of the same model and horizon is discarded and counted (``n_discarded``), never
+fatal to the forecast (review 2026-12-19 m-3). :func:`forecast_quantiles`, the replay/live entry
+point, never raises: unusable inputs give ``values = None`` with the reason in ``error`` (D-038
+4); ``values = None`` counts as UNAVAILABILITY of the forecast, not as abstention.
 """
 
 from __future__ import annotations
@@ -137,15 +147,17 @@ class RevealedResidual:
     target_utc: datetime
     revealed_utc: datetime
     value: float
+    capacity: float  # K in force at the target (review 2026-12-19 m-2)
 
 
 @dataclass(frozen=True)
 class TailResiduals:
-    """The residuals chosen for the tails and their origin (``series``, ``type_horizon``,
-    ``degenerate``)."""
+    """The residuals chosen for the tails (in slots of the forecast's K), their origin
+    (``series``, ``type_horizon``, ``degenerate``) and how many malformed ones were discarded."""
 
     values: tuple[float, ...]
     source: str
+    n_discarded: int = 0
 
 
 @dataclass(frozen=True)
@@ -156,6 +168,7 @@ class QuantileForecast:
     tail_source: str | None
     n_residuals: int
     error: str | None = None
+    n_residuals_discarded: int = 0
 
 
 def _require_aware(t: datetime) -> None:
@@ -163,17 +176,40 @@ def _require_aware(t: datetime) -> None:
         raise ValueError(f"t must be timezone-aware, got {t!r}")
 
 
-def _last_revealed(candidates: Iterable[RevealedResidual], t: datetime) -> tuple[float, ...]:
-    """Values of the last RESIDUAL_WINDOW finite residuals revealed at or before ``t``.
+def _is_aware(t: object) -> bool:
+    return isinstance(t, datetime) and t.tzinfo is not None and t.utcoffset() is not None
 
-    The order is a total order on the residuals (reveal time, target time, series), so the result
-    does not depend on the order of the pool.
+
+def _well_formed(r: RevealedResidual) -> bool:
+    """Aware instants, finite value, finite K > 0 (review m-3)."""
+    try:
+        return (
+            _is_aware(r.target_utc) and _is_aware(r.revealed_utc)
+            and math.isfinite(r.value) and math.isfinite(r.capacity) and r.capacity > 0
+        )
+    except TypeError:
+        return False
+
+
+def _rescaled(r: RevealedResidual, capacity: float) -> float:
+    """The residual in slots of ``capacity``: ``r / K_target * K_now`` (exact when equal; m-2)."""
+    return r.value if r.capacity == capacity else r.value / r.capacity * capacity
+
+
+def _last_revealed(
+    candidates: Iterable[RevealedResidual], t: datetime, capacity: float
+) -> tuple[float, ...]:
+    """Rescaled values of the last RESIDUAL_WINDOW (well-formed) residuals revealed at or before
+    ``t``.
+
+    The order is a total order on the residuals (reveal time, target time, series, value, K), so
+    the result does not depend on the order of the pool.
     """
     known = sorted(
-        (r for r in candidates if r.revealed_utc <= t and math.isfinite(r.value)),
-        key=lambda r: (r.revealed_utc, r.target_utc, r.series, r.value),
+        (r for r in candidates if r.revealed_utc <= t),
+        key=lambda r: (r.revealed_utc, r.target_utc, r.series, r.value, r.capacity),
     )
-    return tuple(r.value for r in known[-RESIDUAL_WINDOW:])
+    return tuple(_rescaled(r, capacity) for r in known[-RESIDUAL_WINDOW:])
 
 
 def select_tail_residuals(
@@ -184,17 +220,23 @@ def select_tail_residuals(
     car_park_type: str,
     horizon_min: int,
     t: datetime,
+    capacity: float,
 ) -> TailResiduals:
-    """Residuals for the tails of a forecast made at ``t`` (D-038 4; see the module docstring)."""
+    """Residuals for the tails of a forecast made at ``t`` with capacity ``capacity`` (the K in
+    force), in its slots (D-038 4; review m-2, m-3; see the module docstring)."""
     _require_aware(t)
-    same = [r for r in pool if r.model == model and r.horizon_min == horizon_min]
-    own = _last_revealed((r for r in same if r.series == series), t)
+    if not math.isfinite(capacity) or capacity <= 0:
+        raise ValueError(f"capacity must be finite and > 0, got {capacity}")
+    candidates = [r for r in pool if r.model == model and r.horizon_min == horizon_min]
+    same = [r for r in candidates if _well_formed(r)]
+    n_bad = len(candidates) - len(same)
+    own = _last_revealed((r for r in same if r.series == series), t, capacity)
     if len(own) >= RESIDUAL_MIN:
-        return TailResiduals(own, "series")
-    pooled = _last_revealed((r for r in same if r.car_park_type == car_park_type), t)
+        return TailResiduals(own, "series", n_bad)
+    pooled = _last_revealed((r for r in same if r.car_park_type == car_park_type), t, capacity)
     if len(pooled) >= RESIDUAL_MIN:
-        return TailResiduals(pooled, "type_horizon")
-    return TailResiduals((), "degenerate")
+        return TailResiduals(pooled, "type_horizon", n_bad)
+    return TailResiduals((), "degenerate", n_bad)
 
 
 def _input_error(
@@ -241,15 +283,20 @@ def forecast_quantiles(
         else:
             tails = select_tail_residuals(
                 pool, model=model, series=series, car_park_type=car_park_type,
-                horizon_min=horizon_min, t=t,
+                horizon_min=horizon_min, t=t, capacity=capacity,
             )
         if median is None and _native_index(levels, 0.5) is None and tails.values:
-            return QuantileForecast(None, None, 0, "0.5 is not native and no median was given")
+            return QuantileForecast(
+                None, None, 0, "0.5 is not native and no median was given",
+                n_residuals_discarded=tails.n_discarded,
+            )
         values = complete_quantiles(
             levels, native_values, residuals=tails.values,
             median=0.0 if median is None else median, capacity=capacity,
         )
-        return QuantileForecast(values, tails.source, len(tails.values))
+        return QuantileForecast(
+            values, tails.source, len(tails.values), n_residuals_discarded=tails.n_discarded
+        )
     except (ValueError, TypeError, ArithmeticError) as exc:  # D-038 4: never raise in replay/live
         return QuantileForecast(None, None, 0, f"{type(exc).__name__}: {exc}")
 
@@ -268,6 +315,20 @@ def residual_contract_declaration() -> dict[str, Any]:
             "window; if still fewer than the minimum: q0.05 = q0.10 and q0.95 = q0.90"
         ),
         "tail_source_values": ["native", "series", "type_horizon", "degenerate"],
+        "capacity_normalisation": (
+            "each residual is divided by the K in force at its target and multiplied by the K of "
+            "the forecast (identity when equal), in the series and in the cold start by type: "
+            "no slots of series with different K are mixed (review 2026-12-19 m-2)"
+        ),
+        "malformed_residuals": (
+            "a residual of the same model and horizon with a naive instant, a non-finite value or "
+            "a non-finite or non-positive K is discarded and counted (n_residuals_discarded); it "
+            "never voids the forecast (review 2026-12-19 m-3)"
+        ),
+        "values_none": (
+            "values = None (unusable inputs) counts as unavailability of the forecast, not as "
+            "abstention"
+        ),
         "crossing_native_quantiles": "rearranged (monotone rearrangement); the median used for "
         "the tails is the rearranged native 0.5",
         "never_raises": "forecast_quantiles returns values = None with the reason instead",
