@@ -200,7 +200,7 @@ def compute_group(
             "no_data": no_data,
             "exclusion_reasons": reasons,
             "excluded_from_main": bool(reasons),
-            "q2_identifiable": not no_change,
+            "has_change_in_development": not no_change,  # D-038 6 (was q2_identifiable)
             "q2": Q2_NOT_IDENTIFIABLE if no_change else "detector (activity window)",
             "candidate_for_verification": is_candidate,
         })
@@ -230,8 +230,9 @@ def compute_group(
             "series validity, not the q2 activity window (the per-series quiet_8h window of "
             "horario_actividad)"
         ),
-        "q2_identifiable_note": (
-            "q2_identifiable here only marks the no-change series (D-032 10: q2 identically 0); "
+        "has_change_in_development_note": (
+            "has_change_in_development (renamed from q2_identifiable, D-038 6) only marks the "
+            "no-change series (D-032 10: q2 identically 0); "
             "the q2 identifiability of the main analysis (detectability window null -> q2 = 0 "
             "in D) is in horario_actividad (D-037 2)"
         ),

@@ -62,6 +62,7 @@ __all__ = [
     "compute_detectability_window",
     "compute_group",
     "compute_quiet_window",
+    "max_p_change",
 ]
 
 _MADRID = ZoneInfo("Europe/Madrid")
@@ -156,6 +157,15 @@ def _hourly_change_probability(steps: list[GridStep]) -> dict[int, float]:
         changes[hour] = changes.get(hour, 0) + int(changed)
         counts[hour] = counts.get(hour, 0) + 1
     return {h: changes[h] / counts[h] for h in sorted(counts)}
+
+
+def max_p_change(steps: list[GridStep]) -> tuple[float | None, int | None]:
+    """Largest hourly P(change in 5 min) and its local hour (ties: the earliest); None if none."""
+    probs = _hourly_change_probability(steps)
+    if not probs:
+        return None, None
+    hour = max(sorted(probs), key=lambda h: probs[h])
+    return probs[hour], hour
 
 
 def _complement(block_start: int, block_hours: int) -> tuple[int, int]:
@@ -308,12 +318,15 @@ def compute_group(
     per_series: list[dict[str, Any]] = []
     method = f"quiet_{quiet_hours}h"
     load: dict[str, dict[str, dict[str, Any]]] = {method: {}, "rule_applied": {}}
+    max_p_by_series: dict[str, float | None] = {}
     for guid in sorted(steps_by_guid):
         steps = steps_by_guid[guid]
         window = compute_quiet_window(steps, quiet_hours=quiet_hours)
         q6 = compute_quiet_window(steps, quiet_hours=SENSITIVITY_QUIET_HOURS)
         det = compute_detectability_window(steps)
         identifiable = det.open_local is not None
+        max_p, max_p_hour = max_p_change(steps)
+        max_p_by_series[guid] = max_p
         few, n_days = _hours_with_few_pairs(steps)
         n_active, counts = _q2_load(steps, window, holidays)
         per_series.append({
@@ -339,6 +352,9 @@ def compute_group(
                 "detectability": {
                     **_window_fields(det),
                     "p_change_threshold": DETECTABILITY_P_CHANGE,
+                    # D-038 minor (D-037 review m-2): margin to the threshold, per series.
+                    "max_p_change": max_p,
+                    "max_p_change_hour_local": max_p_hour,
                     "rounding_effect": _rounding_effect(steps, det),
                 },
                 f"q2_active_{method}": _window_fields(window),
@@ -377,6 +393,7 @@ def compute_group(
             f"quiet_{SENSITIVITY_QUIET_HOURS}h", "detectability", f"q2_active_{method}",
         ],
         "series_with_window_24h": [r["section_guid"] for r in per_series if r["window_24h"]],
+        "max_p_change_by_series": max_p_by_series,
         "series_q2_not_identifiable": [
             r["section_guid"] for r in per_series if not r["q2_identifiable"]
         ],

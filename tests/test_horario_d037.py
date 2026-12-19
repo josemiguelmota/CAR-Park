@@ -206,3 +206,24 @@ def test_validity_rule_of_validez_series_is_declared_apart() -> None:
     payload = ha.compute_group({"b": _busy()})
     note = payload["validity_rule_note"]
     assert "08-22" in note and "validez_series" in note and "not the q2" in note
+
+
+# ---------------------------------------------------------------------------- D-038 minor
+def test_max_p_change_per_series_shows_the_margin_to_the_threshold() -> None:
+    payload = ha.compute_group({"rare": _rare(), "busy": _busy()})
+    rows = {r["section_guid"]: r for r in payload["value"]}
+    rare = rows["rare"]["sensitivities"]["detectability"]
+    busy = rows["busy"]["sensitivities"]["detectability"]
+    assert rare["max_p_change"] == pytest.approx(0.25, abs=0.02)
+    assert rare["max_p_change"] <= ha.DETECTABILITY_P_CHANGE
+    assert busy["max_p_change"] == pytest.approx(1.0)
+    assert busy["max_p_change_hour_local"] in range(9, 22)
+    assert payload["max_p_change_by_series"] == {
+        "busy": busy["max_p_change"], "rare": rare["max_p_change"],
+    }
+
+
+def test_max_p_change_is_none_without_pairs() -> None:
+    payload = ha.compute_group({"empty": [_step(_START + i * GRID_STEP, None) for i in range(5)]})
+    det = payload["value"][0]["sensitivities"]["detectability"]
+    assert det["max_p_change"] is None and det["max_p_change_hour_local"] is None
