@@ -5,7 +5,8 @@ The clean forecast of an origin is reused from the replay only when the setup is
 matches the replay within ``rtol`` = 1e-5 plus ``atol`` = 1e-6 x K; otherwise it is recomputed.
 The sample (review 2026-12-19 M-1) is one origin per local Madrid day of the v window, drawn with
 the seed 20261219 inside the day, plus boundary origins fixed by rule (first origin after the data
-start, first with a full context, around every hole event and every change of K).
+start, first with a full context, and every origin whose context of 2048 steps contains an
+empty step or a change of K).
 """
 
 from __future__ import annotations
@@ -170,25 +171,67 @@ def test_boundary_first_origin_after_data_start_and_first_full_context() -> None
     assert cr.REUSE_CONTEXT_STEPS == 2048
 
 
-def test_boundary_around_every_hole_event_and_k_change() -> None:
+_CTX = cr.REUSE_CONTEXT_STEPS * timedelta(minutes=5)
+
+
+def test_boundary_every_origin_whose_context_holds_an_empty_step_or_a_k_change() -> None:
+    """Literal rule of the reviewer (review 2026-12-19 M-1): EVERY origin whose context of 2048
+    steps ``[o - 2048 x 5 min, o)`` contains an empty step or a change of K, not only the two
+    origins around each event."""
     from carpark.degrade.vulnerability import v_window_origins
 
     origins = v_window_origins()
-    a = datetime(2026, 12, 16, 9, 2, tzinfo=UTC).replace(minute=0)
+    a = datetime(2026, 12, 16, 9, 0, tzinfo=UTC)
     b = a + timedelta(hours=3)
     c = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
     got = dict(
         cr.boundary_origins(data_start_utc=None, empty_events=[(a, b)], k_change_utc=[c])
     )
-    in_hole = next(t for t in origins if t > a)
-    after_hole = next(t for t in origins if t > b)
-    after_k = next(t for t in origins if t > c)
-    assert got == {
-        in_hole: ["first_origin_after_hole_start"],
-        after_hole: ["first_origin_after_hole_end"],
-        after_k: ["first_origin_after_capacity_change"],
-    }
-    assert a < in_hole <= b < after_hole
+    with_hole = [o for o in origins if a < o and b > o - _CTX]
+    with_k = [o for o in origins if o - _CTX < c < o]
+    assert with_hole and with_k
+    assert sorted(got) == sorted(set(with_hole) | set(with_k))
+    for o in with_hole:
+        assert "context_contains_empty_step" in got[o]
+    for o in with_k:
+        assert "context_contains_capacity_change" in got[o]
+    # the first origin after the hole start and the last one whose context still reaches the hole
+    assert with_hole[0] == next(o for o in origins if o > a)
+    assert with_hole[-1] - _CTX < b <= next(o for o in origins if o > with_hole[-1]) - _CTX
+    # ~7.1 days of hourly origins: far more than the two origins around the event
+    assert len(with_hole) > 150
+
+
+def test_boundary_context_edges_are_half_open() -> None:
+    from carpark.degrade.vulnerability import v_window_origins
+
+    origins = v_window_origins()
+    o = origins[400]
+    # a hole that ends exactly where the context starts is outside it; one step later, inside
+    edge = o - _CTX
+    got = dict(cr.boundary_origins(
+        data_start_utc=None, empty_events=[(edge - timedelta(minutes=5), edge)], k_change_utc=[]
+    ))
+    assert o not in got
+    got = dict(cr.boundary_origins(
+        data_start_utc=None, empty_events=[(edge, edge + timedelta(minutes=5))], k_change_utc=[]
+    ))
+    assert got[o] == ["context_contains_empty_step"]
+    # a hole starting at the origin itself is not in its context
+    got = dict(cr.boundary_origins(
+        data_start_utc=None, empty_events=[(o, o + timedelta(minutes=5))], k_change_utc=[]
+    ))
+    assert o not in got
+    # a change of K at the first step of the context is not crossed (old K is outside); at o
+    # itself it is not in the context either
+    for c in (edge, o):
+        assert o not in dict(
+            cr.boundary_origins(data_start_utc=None, empty_events=[], k_change_utc=[c])
+        )
+    got = dict(cr.boundary_origins(
+        data_start_utc=None, empty_events=[], k_change_utc=[edge + timedelta(minutes=5)]
+    ))
+    assert got[o] == ["context_contains_capacity_change"]
 
 
 def test_boundary_ignores_events_outside_the_window_and_merges_reasons() -> None:
@@ -198,13 +241,10 @@ def test_boundary_ignores_events_outside_the_window_and_merges_reasons() -> None
     ) == []
     a = datetime(2026, 12, 16, 9, 0, tzinfo=UTC)
     hole = [(a, a + timedelta(minutes=5))]
-    got = dict(cr.boundary_origins(data_start_utc=None, empty_events=hole, k_change_utc=[a]))
-    # one origin closes the hole and crosses the change: one entry, every reason listed (sorted)
-    assert len(got) == 1
-    (reasons,) = got.values()
-    assert reasons == [
-        "first_origin_after_capacity_change", "first_origin_after_hole_end",
-        "first_origin_after_hole_start",
+    got = dict(cr.boundary_origins(data_start_utc=_T_DATA, empty_events=hole, k_change_utc=[a]))
+    first_after = next(t for t in got if t > a)
+    assert got[first_after] == [
+        "context_contains_capacity_change", "context_contains_empty_step",
     ]
 
 

@@ -21,13 +21,13 @@ result, in two parts:
   registered seed :data:`REUSE_SAMPLE_SEED` = 20261219; it reads no data;
 * boundary (:func:`boundary_origins`), from the main-analysis series of the data: the first origin
   after the data start (shortest context), the first whose context of :data:`REUSE_CONTEXT_STEPS`
-  = 2048 steps lies entirely after the data start (first full context), and, for every event of
-  empty grid steps (runs of any series merged in time, as the q1 events of ``niveles_benchmark``)
-  ``[a, b)``, the first origin after ``a`` (the hole is the tail of the context) and the first
-  after ``b`` (the hole is just behind); for every change of K at ``c``, the first origin after
-  ``c`` (the context crosses the change). Only origins of the v window; one origin may carry
-  several reasons. The boundary list depends on the data available at the run: the rule is
-  registered, and it is re-applied on the data of the whole window when the benchmark runs.
+  = 2048 steps lies entirely after the data start (first full context), and EVERY origin ``o``
+  whose context ``[o - 2048 x 5 min, o)`` contains an empty grid step of an event (runs of any
+  series merged in time, as the q1 events of ``niveles_benchmark``) or a change of K (the literal
+  rule of the reviewer, review 2026-12-19 M-1; it replaced on 19 Dec the narrower "two origins
+  around each event"). Only origins of the v window; one origin may carry several reasons. The
+  boundary list depends on the data available at the run: the rule is registered, and it is
+  re-applied on the data of the whole window when the benchmark runs.
 
 Otherwise the clean forecast is recomputed in the benchmark (one forecast more per 26 perturbed
 ones).
@@ -75,9 +75,8 @@ REUSE_CONTEXT_STEPS = 2048
 _MADRID = ZoneInfo("Europe/Madrid")
 FIRST_AFTER_DATA_START = "first_origin_after_data_start"
 FIRST_FULL_CONTEXT = "first_origin_with_full_context"
-AFTER_HOLE_START = "first_origin_after_hole_start"
-AFTER_HOLE_END = "first_origin_after_hole_end"
-AFTER_K_CHANGE = "first_origin_after_capacity_change"
+CONTEXT_HAS_EMPTY_STEP = "context_contains_empty_step"
+CONTEXT_HAS_K_CHANGE = "context_contains_capacity_change"
 
 
 @dataclass(frozen=True)
@@ -143,25 +142,39 @@ def boundary_origins(
     ``data_start_utc``: first grid instant of the data (``None``: no data-start cases);
     ``empty_events``: half-open ``[start, end)`` events of empty grid steps; ``k_change_utc``: the
     grid instants of the first step with a new K. Only origins of the v window.
+
+    The context of origin ``o`` is the half-open ``[o - context_steps x 5 min, o)``. It contains a
+    hole ``[a, b)`` when ``a < o`` and ``b > o - context``; it contains a change of K at ``c`` when
+    both the last old-K step ``c - 5 min`` and ``c`` are in it, i.e. ``o - context < c < o``.
     """
     origins = v_window_origins()
     reasons: dict[datetime, set[str]] = {}
+    context = context_steps * GRID_STEP
 
-    def first_after(t: datetime, reason: str, *, inclusive: bool = False) -> None:
+    def _check(t: datetime) -> None:
         if t.tzinfo is None:
             raise ValueError(f"instants must be timezone-aware, got {t!r}")
+
+    def first_after(t: datetime, reason: str, *, inclusive: bool = False) -> None:
+        _check(t)
         hit = next((o for o in origins if (o >= t if inclusive else o > t)), None)
         if hit is not None:
             reasons.setdefault(hit, set()).add(reason)
 
     if data_start_utc is not None:
         first_after(data_start_utc, FIRST_AFTER_DATA_START)
-        first_after(data_start_utc + context_steps * GRID_STEP, FIRST_FULL_CONTEXT, inclusive=True)
+        first_after(data_start_utc + context, FIRST_FULL_CONTEXT, inclusive=True)
     for start, end in empty_events:
-        first_after(start, AFTER_HOLE_START)
-        first_after(end, AFTER_HOLE_END)
+        _check(start)
+        _check(end)
+        for o in origins:
+            if start < o and end > o - context:
+                reasons.setdefault(o, set()).add(CONTEXT_HAS_EMPTY_STEP)
     for change in k_change_utc:
-        first_after(change, AFTER_K_CHANGE)
+        _check(change)
+        for o in origins:
+            if o - context < change < o:
+                reasons.setdefault(o, set()).add(CONTEXT_HAS_K_CHANGE)
     return [(t, sorted(r)) for t, r in sorted(reasons.items())]
 
 
@@ -276,11 +289,12 @@ def clean_reuse_declaration(
         "boundary_rule": (
             "plus, on the main-analysis series: the first origin after the data start (shortest "
             f"context); the first origin whose context of {REUSE_CONTEXT_STEPS} steps lies after "
-            "the data start (first full context); for every event of empty grid steps [a, b) "
-            "(hole runs of any series merged in time, as the q1 events) the first origin after a "
-            "and the first after b; for every change of the capacity K at c, the first origin "
-            "after c. Only origins of the v window; fixed before any result; re-applied on the "
-            "data of the whole window when the benchmark runs"
+            "the data start (first full context); and every origin o whose context "
+            f"[o - {REUSE_CONTEXT_STEPS} x 5 min, o) contains an empty grid step of an event "
+            "(hole runs of any series merged in time, as the q1 events) or a change of the "
+            "capacity K (literal rule of review 2026-12-19 M-1). Only origins of the v window; "
+            "fixed before any result; re-applied on the data of the whole window when the "
+            "benchmark runs"
         ),
         "context_steps": REUSE_CONTEXT_STEPS,
         "n_daily_origins": len(daily),
@@ -291,5 +305,5 @@ def clean_reuse_declaration(
         "boundary_data_start_utc": None if data_start_utc is None else data_start_utc.isoformat(),
         "sample_origins_utc": [t.isoformat() for t in sample],
         "cost_note": "the 72 days of the ordinary period are only a cost bound (D-038 5)",
-        "ref": "D-038 5; D-037 review m-5; review 2026-12-19 M-1, m-6",
+        "ref": "D-038 5; D-037 review m-5; review 2026-12-19 M-1 (literal boundary rule), m-6",
     }

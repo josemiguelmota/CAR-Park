@@ -67,8 +67,7 @@ def test_clean_reuse_sample_uses_holes_and_k_changes_of_the_main_series() -> Non
     reasons = {x for _, r in expected for x in r}
     assert reasons == {
         "first_origin_after_data_start", "first_origin_with_full_context",
-        "first_origin_after_hole_start", "first_origin_after_hole_end",
-        "first_origin_after_capacity_change",
+        "context_contains_empty_step", "context_contains_capacity_change",
     }
     assert reuse["boundary_data_start_utc"] == _START.isoformat()
     # the hole of the excluded series is not a boundary case
