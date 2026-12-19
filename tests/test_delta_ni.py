@@ -33,8 +33,12 @@ def test_complete_days_are_whole_local_days_inside_the_data() -> None:
     days, excluded = dn.complete_days(start, cut)
     assert days == [date(2026, 12, d) for d in range(7, 19)]
     assert excluded == {date(2026, 12, 6): "starts before the first datum (00:37 local)"}
-    # a cut one second earlier makes 18 Dec incomplete
-    days2, excluded2 = dn.complete_days(start, cut - timedelta(seconds=1))
+    # the real cut is the last capture attempt (23:59:02 local): the last step of 18 Dec
+    # (23:55-24:00) started before it, so 18 Dec is complete
+    real_cut = datetime(2026, 12, 18, 22, 59, 2, tzinfo=UTC)
+    assert dn.complete_days(start, real_cut)[0] == days
+    # a cut at the start of the last step (23:55 local) leaves that step out: 18 Dec incomplete
+    days2, excluded2 = dn.complete_days(start, datetime(2026, 12, 18, 22, 55, tzinfo=UTC))
     assert days2[-1] == date(2026, 12, 17)
     assert date(2026, 12, 18) in excluded2
     with pytest.raises(ValueError):

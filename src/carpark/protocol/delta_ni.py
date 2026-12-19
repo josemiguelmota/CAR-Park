@@ -5,9 +5,9 @@ Spec rule: Delta_NI is half of the weekly variability of B8's cumulative loss in
 period, capped at 2 %. The development period (6-18 Dec) has no two full weeks, so D-048 estimates
 the weekly variability with a block bootstrap of 1-day blocks:
 
-1. **Days.** Only COMPLETE local Madrid days count: a day whose whole span ``[00:00, 24:00)`` local
-   lies inside ``[first datum, data cut]`` (:func:`complete_days`). With the 19 Dec base this
-   drops 6 Dec (the first datum is at 00:37 local) and keeps 7-18 Dec (12 days). A day with an
+1. **Days.** Only COMPLETE local Madrid days count: a day that starts at or after the first datum
+   and whose last grid step starts before the data cut (:func:`complete_days`). With the 19 Dec
+   base this drops 6 Dec (the first datum is at 00:35 local) and keeps 7-18 Dec (12 days). A day with an
    incident (16 Dec, DNS outage, D-039) is a real day and is kept: its unscored steps simply add
    no loss.
 2. **Daily loss.** Each revealed loss (MAE normalised by the K in force, D-022, out-of-range
@@ -39,6 +39,8 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 from numpy.typing import NDArray
+
+from carpark.data.grid import GRID_STEP
 
 __all__ = [
     "DELTA_NI_CAP",
@@ -86,8 +88,10 @@ def complete_days(
 ) -> tuple[list[date], dict[date, str]]:
     """Complete local Madrid days inside ``[data_start, data_cut]`` and the excluded edge days.
 
-    A day is complete when ``[00:00, next 00:00)`` local lies inside the data span. Returns the
-    sorted complete days and ``{excluded day: reason}`` for the partial first and last days.
+    A day is complete when it starts at or after the first datum and its last 5-minute step
+    (``23:55``-``24:00`` local) starts before the data cut, i.e. every grid step of the day lies in
+    the data span (the cut is the last capture attempt, 23:59:02 local on 18 Dec, D-032 H-1).
+    Returns the sorted complete days and ``{excluded day: reason}`` for the partial edge days.
     """
     start, cut = _aware(data_start_utc), _aware(data_cut_utc)
     first = start.astimezone(_MADRID).date()
@@ -100,8 +104,11 @@ def complete_days(
             excluded[d] = (
                 f"starts before the first datum ({start.astimezone(_MADRID):%H:%M} local)"
             )
-        elif hi > cut:
-            excluded[d] = f"ends after the data cut ({cut.astimezone(_MADRID):%H:%M} local)"
+        elif hi - GRID_STEP >= cut:
+            excluded[d] = (
+                f"its last step starts at or after the data cut "
+                f"({cut.astimezone(_MADRID):%H:%M:%S} local)"
+            )
         else:
             days.append(d)
         d += timedelta(days=1)
@@ -259,8 +266,8 @@ def compute_delta_ni(
             "used": [d.isoformat() for d in days],
             "excluded": {d.isoformat(): r for d, r in sorted(excluded.items())},
             "rule": (
-                "a local Madrid day counts when its whole span [00:00, 24:00) lies inside "
-                "[first datum, data cut]; days with incidents (16 Dec, DNS outage, D-039) are "
+                "a local Madrid day counts when it starts at or after the first datum and its "
+                "last 5-minute step starts before the data cut; days with incidents (16 Dec, DNS outage, D-039) are "
                 "real days and are kept"
             ),
         },
