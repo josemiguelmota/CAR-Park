@@ -7,9 +7,9 @@ the weekly variability with a block bootstrap of 1-day blocks:
 
 1. **Days.** Only COMPLETE local Madrid days count: a day that starts at or after the first datum
    and whose last grid step starts before the data cut (:func:`complete_days`). With the 19 Dec
-   base this drops 6 Dec (the first datum is at 00:35 local) and keeps 7-18 Dec (12 days). A day with an
-   incident (16 Dec, DNS outage, D-039) is a real day and is kept: its unscored steps simply add
-   no loss.
+   base this drops 6 Dec (the first datum is at 00:35 local) and keeps 7-18 Dec (12 days). A day
+   with an incident (16 Dec, DNS outage, D-039) is a real day and is kept: its unscored steps
+   simply add no loss.
 2. **Daily loss.** Each revealed loss (MAE normalised by the K in force, D-022, out-of-range
    targets excluded, D-027 b / D-043) is assigned to the local day of its TARGET step ``s + h``,
    the instant it measures; the daily loss is the SUM of the losses of that day
@@ -267,8 +267,8 @@ def compute_delta_ni(
             "excluded": {d.isoformat(): r for d, r in sorted(excluded.items())},
             "rule": (
                 "a local Madrid day counts when it starts at or after the first datum and its "
-                "last 5-minute step starts before the data cut; days with incidents (16 Dec, DNS outage, D-039) are "
-                "real days and are kept"
+                "last 5-minute step starts before the data cut; days with incidents (16 Dec, "
+                "DNS outage, D-039) are real days and are kept"
             ),
         },
         "unscored_rows": sum(p.n_unscored for p in per_key.values()),
