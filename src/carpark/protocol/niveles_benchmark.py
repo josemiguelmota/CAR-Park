@@ -7,7 +7,12 @@ defined beforehand and counted on the main-analysis series of the cut developmen
 8), may adjust them (``source: empirical``, p25/p50/p75/p95 = mild/median/high/extreme, with at
 least :data:`MIN_EPISODES` episodes and strictly increasing levels). For q1 consecutive loss and
 q3 an episode is an EVENT in time (:func:`group_events`): runs of different series that overlap
-in time are one event, so a simultaneous outage of N series counts once (review 2026-12-19 B-1):
+in time are one event, so a simultaneous outage of N series counts once (review 2026-12-19 B-1).
+The event definition is declared in the output (``episode_definition``, review 2026-12-19 m-4):
+the chaining is transitive (a long run of one series absorbs the runs of other series inside it:
+fewer events, the conservative direction, back to the proposal), an intermittent incident counts
+as several events (the DNS outage of 16 Dec gives 3), the magnitude is the largest of the event's
+runs, and q4 counts per step, not per event:
 
 * q1, two perturbations (D-036 1). Random loss 5, 10, 20 and 40 % of the steps: proposal levels,
   never fitted (no fitting rule is defined). Consecutive loss 15, 30, 60 and 120 min (3, 6, 12, 24
@@ -27,7 +32,8 @@ in time are one event, so a simultaneous outage of N series counts once (review 
   episode can be an absence (q1): the overlap is declared, not removed;
 * q4 (D-032 7, D-036 4, D-037 0), per car-park type (underground, street, PMR): every in-range
   step with q4 = 1 (raw score >= the q4 maximum of the same run, D-032 H-4), a contiguous jump and
-  dF != 0; magnitude = ``|dF| / K``; EMPIRICAL where a type has >= 20 episodes. Elsewhere the
+  dF != 0; magnitude = ``|dF| / K``; EMPIRICAL where a type has >= 20 episodes and the levels are
+  strictly increasing (:func:`q4_levels_from_episodes`, review 2026-12-19 m-4 c). Elsewhere the
   levels are a DESIGN concretisation, declared as such (``source: design``): the proposal gives no
   figures for anomalies ("several magnitudes relative to the capacity"), so 1, 2, ceil(K/2) and K
   slots per series, K the modal capacity (D-032 7), are not proposal levels. A series with K <= 4
@@ -38,7 +44,11 @@ in time are one event, so a simultaneous outage of N series counts once (review 
 
 Also declared (registrable, not simulated here): the combined faults :data:`COMBINED_FAULTS`
 (D-037 1; the proposal leaves them to the protocol) with their interaction criterion, and the
-origins of the benchmark (:mod:`carpark.degrade.origins`, D-037 3).
+origins of the benchmark (:mod:`carpark.degrade.origins`, D-037 3). The sample of the clean-reuse
+check (:mod:`carpark.degrade.clean_reuse`, review 2026-12-19 M-1) gets its boundary origins from
+the main-analysis series of this run: the first grid instant, the hole events (the same events as
+q1) and the changes of K. The floor of the interaction rule is aggregated over the same type,
+origins and horizons as I and v (``combined_faults.interaction.floor_aggregation``, m-5).
 
 Every quantity comes from the real detectors of :mod:`carpark.quality.detectors` (single
 implementation, D-031 5, D-032 H-5).
@@ -101,6 +111,7 @@ __all__ = [
     "q4_design_levels",
     "q4_injection_rules",
     "q4_justification",
+    "q4_levels_from_episodes",
 ]
 
 PROPOSAL_REF = (
@@ -150,8 +161,32 @@ _FITTING_RULE = (
 )
 _Q4_FITTING_RULE = (
     f">= {MIN_EPISODES} episodes in the car-park type: p25/p50/p75/p95 of |dF|/K (D-032 7, D-036 "
-    "4); fewer: design levels (source design, D-037 0), not proposal levels"
+    "4), used only if strictly increasing (review 2026-12-19 m-4 c); fewer episodes or levels not "
+    "strictly increasing: design levels (source design, D-037 0), not proposal levels"
 )
+EPISODE_DEFINITION: dict[str, str] = {
+    "event": (
+        "q1 consecutive loss and q3: runs (maximal runs of empty grid steps; maximal runs of "
+        "steps with the publication in force older than 10 min) of any main-analysis series whose "
+        "half-open intervals [start, end) overlap strictly are one event; touching is not "
+        "overlapping"
+    ),
+    "chaining": (
+        "transitive: runs are sorted by start and each run that starts before the end of the "
+        "current event joins it, so a long run of one series absorbs the runs of other series "
+        "inside its interval (fewer events: conservative, it moves towards the proposal levels)"
+    ),
+    "intermittent_incident": (
+        "an intermittent incident whose runs do not overlap counts as several events (the DNS "
+        "outage of 16 Dec 2026 gives 3 q1 events); declared, not merged"
+    ),
+    "magnitude": "the largest (capped) magnitude of the runs of the event",
+    "q4_unit": (
+        "q4 episodes are counted per step (one per in-range step with q4 = 1, contiguous jump and "
+        "dF != 0), not per event; n_distinct_instants is reported beside them"
+    ),
+    "ref": "review 2026-12-19 B-1 and m-4; precision of D-032 9",
+}
 # D-037 1 (B-2): combined faults = the 6 pairs of {q1 consecutive, q2, q3, q4} at the median level.
 COMBINED_FAULT_SINGLES = ("q1_consecutive", "q2", "q3", "q4")
 COMBINED_FAULTS: tuple[tuple[str, str], ...] = tuple(combinations(COMBINED_FAULT_SINGLES, 2))
@@ -315,6 +350,33 @@ def _q1_value(
             "fitting_rule": _FITTING_RULE,
         },
     }
+
+
+def q4_levels_from_episodes(
+    magnitudes: list[float],
+) -> tuple[str, dict[str, float | None] | None, dict[str, float | None] | None]:
+    """``(source, levels, rejected)`` of q4 in one car-park type: empirical p25/p50/p75/p95 with
+    >= MIN_EPISODES episodes AND strictly increasing levels; else design (``levels`` None, per
+    series), with the rejected empirical levels when there were enough episodes (review m-4 c)."""
+    if len(magnitudes) < MIN_EPISODES:
+        return DESIGN, None, None
+    empirical = percentile_levels(magnitudes)
+    if _strictly_increasing(empirical):
+        return EMPIRICAL, empirical, None
+    return DESIGN, None, empirical
+
+
+def _k_change_instants(steps: list[GridStep]) -> list[datetime]:
+    """Grid instants of the first filled step with a K different from the previous filled one."""
+    out: list[datetime] = []
+    prev_k: int | None = None
+    for step in steps:
+        if step.is_empty or step.total is None or step.total <= 0:
+            continue
+        if prev_k is not None and step.total != prev_k:
+            out.append(step.grid_utc)
+        prev_k = step.total
+    return out
 
 
 def _q2_value(
@@ -551,6 +613,8 @@ def compute_group(
     days: set[date] = set()
 
     hole_runs: list[tuple[datetime, datetime, int]] = []
+    k_changes: list[datetime] = []
+    data_start: datetime | None = None
     q2_runs_by_guid: dict[str, list[float]] = {}
     q2_series_by_type: dict[str, list[str]] = {}
     q3_runs: list[tuple[datetime, datetime, float]] = []
@@ -564,6 +628,10 @@ def compute_group(
             continue
         steps = steps_by_guid[guid]
         days.update(s.grid_utc.astimezone(_MADRID).date() for s in steps)
+        if steps:
+            first = min(s.grid_utc for s in steps)
+            data_start = first if data_start is None else min(data_start, first)
+        k_changes.extend(_k_change_instants(steps))  # review M-1: boundary cases of clean reuse
 
         # q1: runs of holes (consecutive loss episodes; capped at the window below).
         step_values["q1"].extend(q1_absence_series(steps, window_min=inputs.q1_window_min))
@@ -658,7 +726,16 @@ def compute_group(
         "combined_faults": combined_faults_spec(),
         "benchmark_origins": _origins_declaration(steps_by_guid, pooled),
         "v_estimation": v_estimation_declaration(),
-        "clean_forecast_reuse": clean_reuse_declaration(),
+        "clean_forecast_reuse": clean_reuse_declaration(
+            data_start_utc=data_start,
+            # the same hole events as q1 (B-1), uncapped
+            empty_events=[
+                (e.start, e.end)
+                for e in group_events([(a, b, float(n)) for a, b, n in hole_runs])
+            ],
+            k_change_utc=sorted(set(k_changes)),
+        ),
+        "episode_definition": dict(EPISODE_DEFINITION),
         "quantile_tails": residual_contract_declaration(),
     }
     for kind in sorted(q4_by_type):
@@ -686,10 +763,12 @@ def compute_group(
             "k_rule": _K_RULE,
             "fitting_rule": _Q4_FITTING_RULE,
         }
-        if len(mags) >= MIN_EPISODES:
+        q4_source, q4_levels, q4_rejected = q4_levels_from_episodes(mags)
+        entry["empirical_levels_rejected"] = q4_rejected
+        if q4_source == EMPIRICAL:
             entry |= {
                 "source": EMPIRICAL, "unit": "abs_dF_over_K",
-                "levels": percentile_levels(mags),
+                "levels": q4_levels,
                 "levels_by_series": (
                     {g: q4_design_levels(k_by_series[g] or 0) for g in small_k_series}
                     if small_k_series else None
