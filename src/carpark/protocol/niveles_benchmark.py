@@ -55,7 +55,11 @@ from zoneinfo import ZoneInfo
 
 from carpark.data.grid import GRID_STEP, GridStep
 from carpark.data.reader import Observation
+from carpark.degrade.additivity import additivity_declaration
+from carpark.degrade.clean_reuse import clean_reuse_declaration
 from carpark.degrade.origins import benchmark_origins, origins_rule
+from carpark.degrade.vulnerability import v_estimation_declaration
+from carpark.models.quantiles import residual_contract_declaration
 from carpark.protocol.validez_series import VERIFIED_SOURCE_FAILURE_GUIDS
 from carpark.quality.detectors import (
     q1_absence_series,
@@ -139,12 +143,14 @@ _FITTING_RULE = (
     f">= {MIN_EPISODES} episodes: p25/p50/p75/p95 of the episode magnitudes (D-032 9, D-036 1); "
     "fewer: the proposal's initial levels"
 )
+_Q4_FITTING_RULE = (
+    f">= {MIN_EPISODES} episodes in the car-park type: p25/p50/p75/p95 of |dF|/K (D-032 7, D-036 "
+    "4); fewer: design levels (source design, D-037 0), not proposal levels"
+)
 # D-037 1 (B-2): combined faults = the 6 pairs of {q1 consecutive, q2, q3, q4} at the median level.
 COMBINED_FAULT_SINGLES = ("q1_consecutive", "q2", "q3", "q4")
 COMBINED_FAULTS: tuple[tuple[str, str], ...] = tuple(combinations(COMBINED_FAULT_SINGLES, 2))
 COMBINED_FAULT_LEVEL = "median"
-INTERACTION_LARGE_RELATIVE = 0.25
-INTERACTION_MIN_FRACTION_OF_MODELS = 0.5
 # Single-fault inputs per origin: q1 random, q1 consecutive, q2, q3, q4, four levels each.
 N_SINGLE_FAULT_PERTURBATIONS = 5
 _K_RULE = (
@@ -368,17 +374,13 @@ def combined_faults_spec() -> dict[str, Any]:
                 "I = v_pair - (v_a + v_b), per model and car-park type, from the same paired "
                 "loss differences as the single faults (same origin, same Y)"
             ),
-            "confidence_interval": "95 % block bootstrap, the same blocks as the profiles v",
-            "large_relative_threshold": INTERACTION_LARGE_RELATIVE,
-            "min_fraction_of_models": INTERACTION_MIN_FRACTION_OF_MODELS,
-            "large_rule": (
-                f"for a pair and a car-park type, the interaction is large when, in at least "
-                f"{INTERACTION_MIN_FRACTION_OF_MODELS:.0%} of the models, |I| > "
-                f"{INTERACTION_LARGE_RELATIVE:.0%} of (v_a + v_b) AND the 95 % CI of I excludes 0"
+            "confidence_interval": (
+                "95 % block bootstrap, the same blocks as the profiles v (whole local days)"
             ),
+            **additivity_declaration(),
             "consequence": (
-                "if large, the 'maximum' variant of D (max instead of sum over the faults) enters "
-                "the ablation; registered here, not chosen a posteriori (spec §5)"
+                "if any check is large, the 'maximum' variant of D (max instead of sum over the "
+                "faults) enters the ablation; registered here, not chosen a posteriori (spec §5)"
             ),
         },
         "q1_q3_overlap": (
@@ -386,7 +388,10 @@ def combined_faults_spec() -> dict[str, Any]:
             "in force), so the pair (q1_consecutive, q3) measures an overlap, not two independent "
             "faults; declared, not removed"
         ),
-        "ref": "D-037 1; proposal benchmark table 'simultaneous faults'; spec §5 additivity",
+        "ref": (
+            "D-037 1; D-038 2-3; proposal benchmark table 'simultaneous faults'; spec §5 "
+            "additivity"
+        ),
     }
 
 
@@ -550,6 +555,9 @@ def compute_group(
         "q4_justification": q4_justification(),
         "combined_faults": combined_faults_spec(),
         "benchmark_origins": _origins_declaration(steps_by_guid, pooled),
+        "v_estimation": v_estimation_declaration(),
+        "clean_forecast_reuse": clean_reuse_declaration(),
+        "quantile_tails": residual_contract_declaration(),
     }
     for kind in sorted(q4_by_type):
         bucket = q4_by_type[kind]
@@ -571,7 +579,7 @@ def compute_group(
                 g for g, k in k_by_series.items() if k is not None and k > Q4_OUT_OF_RANGE_MAX_K
             ),
             "k_rule": _K_RULE,
-            "fitting_rule": _FITTING_RULE,
+            "fitting_rule": _Q4_FITTING_RULE,
         }
         if len(mags) >= MIN_EPISODES:
             entry |= {

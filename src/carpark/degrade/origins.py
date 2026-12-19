@@ -2,10 +2,10 @@
 
 One origin per hour, i.e. 1 out of :data:`STEPS_PER_ORIGIN` = 12 grid steps, at a random offset
 of ``k_d`` steps (0..11) after the start of each UTC hour. The offset is drawn once per LOCAL
-Madrid day ``d`` (stratified by day) from ``sha256(f"{seed}:{d.isoformat()}")`` with the
-registered seed :data:`BENCHMARK_ORIGIN_SEED`, so every hour of a day shares its offset and the
-days are independent. Madrid offsets are whole hours, so a UTC hour is a local hour (a DST day has
-23 or 25 origins).
+Madrid day ``d`` (one offset per local day: the day is a cluster, D-037 review m-4) from
+``sha256(f"{seed}:{d.isoformat()}")`` with the registered seed :data:`BENCHMARK_ORIGIN_SEED`,
+so every hour of a day shares its offset and the days are independent. Madrid offsets are whole
+hours, so a UTC hour is a local hour (a DST day has 23 or 25 origins).
 
 The rule is a pure function of the range and the seed: it reads no data (it cannot depend on
 data after any origin), the origins of a range are the prefix of those of any longer range, and it
@@ -74,13 +74,21 @@ def origins_rule() -> dict[str, Any]:
     return {
         "rule": (
             "one origin per hour (1 out of 12 grid steps) at hour start + k_d x 5 min, the offset "
-            "k_d in 0..11 drawn once per local Madrid day (stratified by local day) as "
+            "k_d in 0..11 drawn once per local Madrid day (one offset per local day: each day is a "
+            "cluster of origins, not a stratum) as "
             "int(sha256(f'{seed}:{day}')) mod 12; the same origins for every series, horizon, "
             "model, single fault and pair of faults; none in the embargoed final week"
         ),
         "seed": BENCHMARK_ORIGIN_SEED,
+        "seed_note": (
+            "chosen by the implementer on 14 Dec 2026 and committed then, fixed before seeing any "
+            "result of the benchmark or the replay (D-038 6)"
+        ),
         "steps_per_origin": STEPS_PER_ORIGIN,
-        "periods": "development days (6-18 Dec) for the protocol; ordinary period before the final "
-        "week for the profiles v (spec §5 step 1)",
-        "ref": "D-037 3; spec §5 step 1",
+        "periods": (
+            "development days (6-18 Dec) for the protocol; the profiles v are estimated once with "
+            "the origins of [2026-12-06, 2027-01-08) Europe/Madrid and frozen (D-038 1; spec §5 "
+            "step 1); the 72 days of the ordinary period are only a cost bound (D-038 5)"
+        ),
+        "ref": "D-037 3; D-038 1, 6; spec §5 step 1",
     }

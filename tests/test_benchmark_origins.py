@@ -1,10 +1,10 @@
 """D-037 3: origins of the degradation benchmark (spec §5, step 1).
 
 One origin per hour (1 out of 12 grid steps) with a random offset drawn with a registered seed,
-stratified by local Madrid day: every hour of a day shares the offset of that day. The rule is a
-pure function of (range, seed): it reads no data, so it cannot depend on later data, and the
-origins of a range are a prefix of those of any longer range. No origin may fall in the embargoed
-final week.
+one offset per local Madrid day (a cluster): every hour of a day shares the offset of that day.
+The rule is a pure function of (range, seed): it reads no data, so it cannot depend on later
+data, and the origins of a range are a prefix of those of any longer range. No origin may fall
+in the embargoed final week.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ def test_one_origin_per_hour_on_the_grid() -> None:
     assert out == sorted(out)
 
 
-def test_offset_is_stratified_by_local_day() -> None:
+def test_offset_is_one_per_local_day() -> None:
     out = origins.benchmark_origins(_DEV_START, _DEV_END)
     by_day: dict[date, set[int]] = {}
     for t in out:
@@ -101,5 +101,5 @@ def test_rule_is_declared() -> None:
     rule = origins.origins_rule()
     assert rule["seed"] == origins.BENCHMARK_ORIGIN_SEED
     assert rule["steps_per_origin"] == 12
-    assert "stratified by local day" in rule["rule"]
+    assert "one offset per local day" in rule["rule"]
     assert "D-037" in rule["ref"]
