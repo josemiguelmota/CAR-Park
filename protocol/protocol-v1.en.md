@@ -1,4 +1,4 @@
-> **Non-binding translation.** The binding text of this protocol is the Spanish original `protocol-v1.es.md` in this directory (see `SHA256SUMS`). If the two differ, the Spanish text prevails. Internal references in double brackets (e.g. [[D-050]]) and paths under `reviews/` or `docs/` point to the authors' private decision log and internal reports; they are kept only for traceability, and every rule is written out in full in the text.
+> **Non-binding translation.** The binding text of this protocol is the Spanish original `protocol-v1.es.md` in this directory (see `protocol-v1.sha256`). If the two differ, the Spanish text prevails. Internal references in double brackets (e.g. [[D-050]]) and paths under `reviews/` or `docs/` point to the authors' private decision log and internal reports; they are kept only for traceability, and every rule is written out in full in the text.
 
 # CAR-Park experimental protocol — template (registration on 22 Dec 2026, [[D-042]])
 
@@ -198,5 +198,5 @@ Temporal regimes to compare ([[D-052]] B7):
 
 - **Registration date:** that of the `protocol-v1` tag and its GitHub release (date set by GitHub), planned for 22 Dec 2026 ([[D-042]]).
 - **Binding text:** this document in Spanish, `protocol/protocol-v1.es.md`; `protocol/protocol-v1.en.md` is a non-binding translation.
-- **Seal:** `protocol/SHA256SUMS` contains the sha256 of this text, of its translation, of each JSON in `results/protocol/` (definitive run, results commit `94032e5`, code `f4c186e`), of `experiments/calendar.yaml`, of `experiments/periods.yaml` and of `uv.lock`. Check: `cd CAR-Park && shasum -a 256 -c protocol/SHA256SUMS`.
-- **Planned later sealings (before 8 Jan, without looking at CAR-Park results):** the value of Δ_NI and the q6 thresholds per series, time band and state, each with its commit, manifest and sha256 in new files in `protocol/`; the files of this registration are not modified.
+- **Seal:** `protocol/protocol-v1.sha256` contains the sha256 of this text, of its translation, of each JSON in `results/protocol/` (definitive run, results commit `94032e5`, code `f4c186e`), of `experiments/calendar.yaml`, of `experiments/periods.yaml` and of `uv.lock`. Check: `cd CAR-Park && shasum -a 256 -c protocol/protocol-v1.sha256`.
+- **Planned later sealings (before 8 Jan, without looking at CAR-Park results):** the value of Δ_NI and the q6 thresholds per series, time band and state, each with its commit and manifest, in `protocol/seals/`, with its own fingerprint file and its own GitHub release; the files of this registration (`protocol/protocol-v1*`) are not modified.
