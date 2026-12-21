@@ -17,7 +17,7 @@ from datetime import UTC, datetime, timedelta
 
 from carpark.data.reader import Observation
 
-__all__ = ["GRID_STEP", "GridStep", "build_series_steps", "floor_to_step"]
+__all__ = ["GRID_STEP", "GridStep", "build_series_steps", "emission_view", "floor_to_step"]
 
 GRID_STEP = timedelta(minutes=5)
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
@@ -60,6 +60,25 @@ def floor_to_step(dt: datetime, step: timedelta = GRID_STEP) -> datetime:
         raise ValueError("dt must be timezone-aware (internal time is UTC)")
     delta = dt.astimezone(UTC) - _EPOCH
     return _EPOCH + (delta // step) * step
+
+
+def emission_view(
+    observations: list[Observation], offset: timedelta, *, step: timedelta = GRID_STEP
+) -> list[Observation]:
+    """Keep only the observations available at their step's emission instant (D-050 1, D-030).
+
+    An observation belongs to step ``s = floor_to_step(last_modified)``; it can fill that step only
+    if it was downloaded by the emission instant, ``fetched_utc <= s + offset`` (D-022). A datum
+    that arrives later leaves the step empty (q1 on that step), however late it arrives, so
+    :func:`build_series_steps` on the result is the grid the system had at each emission. Order is
+    preserved. Instant-based detectors (q3 at ``t``) keep using the full causal observations, whose
+    availability rule ``fetched_utc <= t`` is already the view at ``t``.
+    """
+    if offset < timedelta(0):
+        raise ValueError(f"emission offset must be non-negative, got {offset}")
+    return [
+        o for o in observations if o.fetched_utc <= floor_to_step(o.last_modified, step) + offset
+    ]
 
 
 def _step_from_observation(grid_utc: datetime, obs: Observation, n_obs: int) -> GridStep:

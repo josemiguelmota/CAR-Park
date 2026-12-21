@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from carpark.data.cut import DataCut, resolve_data_cut
-from carpark.data.grid import GridStep, build_series_steps
+from carpark.data.grid import GridStep, build_series_steps, emission_view
+from carpark.data.periods import emission_offset
 from carpark.data.reader import CausalReader, Observation, SectionMetadata
 
 __all__ = [
@@ -29,13 +30,22 @@ __all__ = [
 
 @dataclass(frozen=True)
 class SeriesBundle:
-    """The protocol input: per-section grid steps, observations and metadata at the data cut."""
+    """The protocol input: per-section grid steps, observations and metadata at the data cut.
+
+    ``steps_by_guid`` is the grid on the view at the emission instant (D-050 1): a step is filled
+    only if its datum had ``fetched_utc <= s + emission_offset()``. Every protocol value is computed
+    on it. ``final_steps_by_guid`` is the final grid (every datum downloaded by the cut); it is
+    used only to report the steps that were empty at emission and filled later (pasos_tardios).
+    ``observations_by_guid`` is the full causal view at the cut; instant-based detectors (q3 at
+    ``t``) apply ``fetched_utc <= t`` themselves, which is already the view at ``t``.
+    """
 
     cut: DataCut
     steps_by_guid: dict[str, list[GridStep]]
     metadata_by_guid: dict[str, SectionMetadata]
     database_path: Path
     observations_by_guid: dict[str, list[Observation]]
+    final_steps_by_guid: dict[str, list[GridStep]]
 
     @property
     def until(self) -> datetime:
@@ -61,8 +71,11 @@ def load_series_bundle(
     The cut is :func:`carpark.data.cut.resolve_data_cut` (D-032 H-1): the data end at the last
     capture attempt available at ``requested``, never after ``ceiling`` (``development_end``), and
     the grid ends at the last step already due at the cut (``cut.last_step_utc``, D-032 8).
+    Steps are built on the view at the emission instant (D-050 1, :func:`emission_view`).
     """
     steps_by_guid: dict[str, list[GridStep]] = {}
+    final_steps_by_guid: dict[str, list[GridStep]] = {}
+    offset = emission_offset()
     observations_by_guid: dict[str, list[Observation]] = {}
     metadata_by_guid: dict[str, SectionMetadata] = {}
     with CausalReader(db_path) as reader:
@@ -72,13 +85,19 @@ def load_series_bundle(
         for guid in reader.section_guids():
             observations = reader.observations(guid, until)
             observations_by_guid[guid] = observations
-            steps_by_guid[guid] = build_series_steps(observations, last_step=cut.last_step_utc)
+            steps_by_guid[guid] = build_series_steps(
+                emission_view(observations, offset), last_step=cut.last_step_utc
+            )
+            final_steps_by_guid[guid] = build_series_steps(
+                observations, last_step=cut.last_step_utc
+            )
     return SeriesBundle(
         cut=cut,
         steps_by_guid=steps_by_guid,
         metadata_by_guid=metadata_by_guid,
         database_path=db_path,
         observations_by_guid=observations_by_guid,
+        final_steps_by_guid=final_steps_by_guid,
     )
 
 
