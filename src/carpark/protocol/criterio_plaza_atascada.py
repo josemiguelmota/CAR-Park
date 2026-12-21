@@ -5,6 +5,11 @@ per-sensor ``item_events``: between two consecutive events of the same sensor th
 changed state. The p99 across all such streaks in activity hours, plus a safety margin, becomes the
 ``stuck_min`` threshold.
 
+D-053 (review B-4): the aggregate proxy computed here is descriptive only and superseded. In the
+main analysis q6 is the fraction of sensors in state 2 (abstention only); the stuck-slot rule is a
+sensitivity analysis with a per-series and per-band threshold computed before 8 Jan. The output
+carries ``role: "descriptive_superseded_D-053"``.
+
 With only 1-2 days available today the output is tagged ``provisional``. When the per-sensor event
 stream is unavailable in the loaded series bundle, the function returns ``None`` and a note so the
 orchestrator can skip rather than fabricate a number.
@@ -126,11 +131,16 @@ def compute_group(
     return {
         "value": value,
         "unit": "minutes",
+        "role": "descriptive_superseded_D-053",
         "justification": (
             "q6 stuck_min = p99 of unchanged-aggregate streaks across all series within the 08-22 "
             f"local-Madrid activity window (B-2), plus {margin_min:g} min safety margin. Series "
             "excluded from the main analysis (D-026, D-032 10) are out of the pool. PROXY from "
-            "aggregate (per-sensor item_events will replace it in the 19-dic run)."
+            "the aggregate, superseded by D-053 (review B-4): this value is NOT used in the main "
+            "analysis (there q6 is only the fraction of sensors in state 2, for abstention) nor "
+            "in the sensitivity analysis (a per-series and per-band stuck-slot threshold, "
+            "computed and sealed before 8 Jan with development data); reported as descriptive "
+            "only."
         ),
         "components": {
             "overall_p99_streak_min": overall_p99,
