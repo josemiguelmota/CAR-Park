@@ -36,6 +36,7 @@ process crashes.
 ```
 export CARPARK_DATA=/path/to/folder/with/jerez_parking.sqlite
 make test
+make protocol   # regenerates results/protocol/ (development data only)
 make figuras
 ```
 
@@ -43,4 +44,4 @@ Data availability: TBD (pending the data provider's redistribution terms).
 
 ## Licence
 
-TBD.
+MIT (see `LICENSE`).

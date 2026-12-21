@@ -5,7 +5,7 @@ UV ?= uv
 PY ?= $(UV) run python
 CARPARK_DATA ?= ../data
 export CARPARK_DATA
-.PHONY: test test-obligatorios lint series dataset-cadence figuras evaluacion-final
+.PHONY: test test-obligatorios lint series dataset-cadence protocol figuras evaluacion-final
 
 test:
 	$(PY) -m pytest -q
@@ -25,6 +25,10 @@ series:
 
 dataset-cadence:
 	$(PY) -m carpark.eval.dataset_cadence --db $(CARPARK_DATA)/jerez_parking.sqlite --out results/dataset/cadence.json $(if $(UNTIL),--until $(UNTIL))
+
+# Protocol values (D-033: development data only, cut at periods.yaml development_end).
+protocol:
+	$(PY) scripts/run_protocol.py --db $(CARPARK_DATA)/jerez_parking.sqlite
 
 figuras:
 	$(PY) -m carpark.eval.make_figures --results results --out figures
