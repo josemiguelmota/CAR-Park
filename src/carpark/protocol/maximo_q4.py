@@ -17,7 +17,7 @@ import math
 from typing import Any
 
 from carpark.data.grid import GridStep
-from carpark.quality.detectors import Q4_MIN_HISTORY_DAYS_PROVISIONAL, q4_robust_scores
+from carpark.quality.detectors import Q4_MIN_HISTORY_DAYS, q4_robust_scores
 
 __all__ = ["compute_group", "pooled_scores"]
 
@@ -25,7 +25,7 @@ __all__ = ["compute_group", "pooled_scores"]
 def pooled_scores(
     steps_by_guid: dict[str, list[GridStep]],
     *,
-    min_history: int = Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+    min_history: int = Q4_MIN_HISTORY_DAYS,
     include_guids: set[str] | None = None,
 ) -> tuple[list[float], int, int]:
     """Pool the detector's raw q4 robust scores; return (finite scores, n_infinite, n_undefined).
@@ -67,7 +67,7 @@ def compute_group(
     *,
     provisional: bool = True,
     include_guids: set[str] | None = None,
-    min_history: int = Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+    min_history: int = Q4_MIN_HISTORY_DAYS,
 ) -> dict[str, Any]:
     scores, n_inf, n_undefined = pooled_scores(
         steps_by_guid, min_history=min_history, include_guids=include_guids
@@ -81,7 +81,7 @@ def compute_group(
             "(carpark.quality.detectors.q4_robust_scores, the same code q4_anomaly normalises; "
             "D-031, D-032 2). Jumps are contiguous and in range; the history is the jumps at the "
             "same local Madrid hour on previous days (min_history = "
-            f"{min_history} previous days, PROVISIONAL, D-020). Pooled over the main-analysis "
+            f"{min_history} previous days, registered, D-020/D-052). Pooled over the main-analysis "
             "series (validez_series: no verified_source_failure, D-026, and no "
             "no_change_in_development, D-032 10). The 1/K floor makes every score finite "
             "(n_infinite_scores must be 0)."

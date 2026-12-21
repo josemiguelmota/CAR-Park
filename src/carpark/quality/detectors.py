@@ -24,11 +24,16 @@ force at t" is ``CausalReader.latest(sec, t)``. Each of q1-q4 has a single imple
 ``*_series`` functions return, in one pass, what the detector gives at every step (used by the
 protocol; no other module re-implements a detector).
 
-Four parameters are left to the protocol (frozen 2026-12-20) and are PROVISIONAL until then:
+Five parameters are left to the protocol. Two are registered in the protocol (D-052) with the
+values below:
 
-* q1 absence window (minutes of "last hour");
+* q1 absence window: 60 minutes ("last hour", 12 grid steps of the view at emission);
+* q4 minimum history: 3 distinct previous local days with a jump at that hour (D-020, D-032 11).
+
+Three are still PROVISIONAL here (their protocol values are set by ``run_protocol``):
+
 * q2 per-series activity hours;
-* q4 anomaly-score cap (and its minimum history in days, D-020);
+* q4 anomaly-score cap;
 * q6 stuck-slot criterion.
 
 They are collected in :class:`QualityConfig`; :func:`compute_quality` refuses to run with the
@@ -52,10 +57,10 @@ from carpark.data.grid import GRID_STEP, GridStep
 from carpark.data.reader import ItemEventRecord, Observation
 
 __all__ = [
-    "Q1_WINDOW_MIN_PROVISIONAL",
+    "Q1_WINDOW_MIN",
     "Q2_ACTIVITY_HOURS_PROVISIONAL",
     "Q4_MAX_SCORE_PROVISIONAL",
-    "Q4_MIN_HISTORY_DAYS_PROVISIONAL",
+    "Q4_MIN_HISTORY_DAYS",
     "Q6_STUCK_MIN_PROVISIONAL",
     "QualityConfig",
     "QualityVector",
@@ -84,13 +89,16 @@ __all__ = [
 
 _MADRID = ZoneInfo("Europe/Madrid")
 
-# -- PROVISIONAL parameters (subject to protocol freezing on 2026-12-20) ----------------
-Q1_WINDOW_MIN_PROVISIONAL = 60  # "last hour" window for q1, in minutes.
+# -- Parameters registered in the protocol (D-052) -------------------------------------
+Q1_WINDOW_MIN = 60  # "last hour" window for q1, in minutes; registered in the protocol (D-052).
+# Minimum number of DISTINCT previous local days with at least one admissible jump at that local
+# hour before q4 scores (D-020 "3 days"; D-032 11). Days, not jumps. Registered in the protocol
+# (D-052).
+Q4_MIN_HISTORY_DAYS = 3
+
+# -- PROVISIONAL parameters (values fixed by the protocol run) ---------------------------
 Q2_ACTIVITY_HOURS_PROVISIONAL = (8, 22)  # [start, end) local Madrid hours, same for every series.
 Q4_MAX_SCORE_PROVISIONAL = 10.0  # robust-score divisor for q4.
-# Minimum number of DISTINCT previous local days with at least one admissible jump at that local
-# hour before q4 scores (D-020 "3 days"; D-032 11). Days, not jumps.
-Q4_MIN_HISTORY_DAYS_PROVISIONAL = 3
 Q6_STUCK_MIN_PROVISIONAL = 180.0  # minutes a slot must be unchanged to count as "stuck".
 
 # Fixed by the specification (not protocol parameters).
@@ -103,7 +111,7 @@ _PROVISIONAL_WARNED = False
 
 @dataclass(frozen=True)
 class QualityConfig:
-    """Protocol-tunable quality parameters (PROVISIONAL until 2026-12-20)."""
+    """Protocol-tunable quality parameters (q1 window and q4 history registered, D-052)."""
 
     q1_window_min: int
     q2_activity_hours: tuple[int, int]
@@ -114,19 +122,20 @@ class QualityConfig:
 
     @classmethod
     def provisional(cls) -> QualityConfig:
-        """Return the PROVISIONAL defaults, flagged as such (must be accepted by the caller)."""
+        """Return the defaults; q2 hours, q4 cap and q6 criterion are flagged PROVISIONAL.
+
+        The q1 window and the q4 minimum history are registered (D-052) and not flagged.
+        """
         return cls(
-            q1_window_min=Q1_WINDOW_MIN_PROVISIONAL,
+            q1_window_min=Q1_WINDOW_MIN,
             q2_activity_hours=Q2_ACTIVITY_HOURS_PROVISIONAL,
             q4_max_score=Q4_MAX_SCORE_PROVISIONAL,
-            q4_min_history_days=Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+            q4_min_history_days=Q4_MIN_HISTORY_DAYS,
             q6_stuck_min=Q6_STUCK_MIN_PROVISIONAL,
             provisional_params=frozenset(
                 {
-                    "q1_window_min",
                     "q2_activity_hours",
                     "q4_max_score",
-                    "q4_min_history_days",
                     "q6_stuck_min",
                 }
             ),
@@ -246,7 +255,7 @@ def _observation_as_step(obs: Observation) -> GridStep:
 def q1_absence(steps: list[GridStep], *, window_min: int) -> float:
     """Fraction of empty steps in the last ``window_min`` minutes (spec q1; enters D).
 
-    ``window_min`` is PROVISIONAL (protocol 2026-12-20). Direct fraction in [0, 1].
+    ``window_min`` is registered in the protocol as 60 min (D-052). Direct fraction in [0, 1].
     """
     if not steps:
         return 0.0
@@ -643,7 +652,8 @@ def q4_anomaly(steps: list[GridStep], *, max_score: float, min_history: int) -> 
     the robust score is divided by ``max_score`` and capped at 1. ``min_history`` counts DISTINCT
     previous local days with at least one admissible jump at that local hour (not jumps; D-020,
     D-032 11): with fewer such days q4 = 0 (the unknown is not treated as an anomaly).
-    ``max_score`` and ``min_history`` (days) are PROVISIONAL (protocol 2026-12-20, D-020).
+    ``max_score`` is PROVISIONAL (set by the protocol run); ``min_history`` is registered in the
+    protocol as 3 days (D-020, D-052).
     """
     if not steps:
         return 0.0

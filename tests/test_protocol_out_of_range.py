@@ -30,7 +30,7 @@ from carpark.data.grid import GridStep
 from carpark.protocol import horario_actividad, n_min, niveles_benchmark
 from carpark.quality.detectors import (
     Q4_MAX_SCORE_PROVISIONAL,
-    Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+    Q4_MIN_HISTORY_DAYS,
     q4_anomaly_series,
 )
 from conftest import level_inputs
@@ -89,7 +89,7 @@ def test_niveles_q4_out_of_range_step_is_counted_apart_not_as_a_magnitude() -> N
     counted apart, and neither it nor its recovery contributes a magnitude to the q4 levels."""
     steps = _with_artefact()
     series = q4_anomaly_series(
-        steps, max_score=Q4_MAX_SCORE_PROVISIONAL, min_history=Q4_MIN_HISTORY_DAYS_PROVISIONAL
+        steps, max_score=Q4_MAX_SCORE_PROVISIONAL, min_history=Q4_MIN_HISTORY_DAYS
     )
     assert series[_BAD_IDX] == 1.0
     observations, inputs = level_inputs({"g": steps})

@@ -43,8 +43,8 @@ from carpark.protocol import (
 )
 from carpark.protocol._loader import classify_series, load_series_bundle, write_group_output
 from carpark.quality.detectors import (
-    Q1_WINDOW_MIN_PROVISIONAL,
-    Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+    Q1_WINDOW_MIN,
+    Q4_MIN_HISTORY_DAYS,
     holiday_days,
 )
 
@@ -176,7 +176,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     maximo = maximo_q4.compute_group(
         bundle.steps_by_guid, provisional=args.provisional, include_guids=include_guids,
-        min_history=Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+        min_history=Q4_MIN_HISTORY_DAYS,
     )
     groups_outputs["maximo_q4"] = write_group_output(
         out_dir, "maximo_q4", maximo,
@@ -186,9 +186,9 @@ def main(argv: list[str] | None = None) -> None:
     if maximo["value"] is None:
         raise SystemExit("maximo_q4 produced no value: cannot compute the q4 benchmark levels")
     level_inputs = niveles_benchmark.LevelInputs(
-        q1_window_min=Q1_WINDOW_MIN_PROVISIONAL,
+        q1_window_min=Q1_WINDOW_MIN,
         q4_max_score=float(maximo["value"]),
-        q4_min_history=Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+        q4_min_history=Q4_MIN_HISTORY_DAYS,
         emission_offset=emission_offset(),
         activity_by_guid=activity_windows(horario),
         holidays=holidays,

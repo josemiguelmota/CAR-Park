@@ -1,10 +1,10 @@
 """Data-quality detectors q1-q6 (spec § "Vector de calidad q")."""
 
 from carpark.quality.detectors import (
-    Q1_WINDOW_MIN_PROVISIONAL,
+    Q1_WINDOW_MIN,
     Q2_ACTIVITY_HOURS_PROVISIONAL,
     Q4_MAX_SCORE_PROVISIONAL,
-    Q4_MIN_HISTORY_DAYS_PROVISIONAL,
+    Q4_MIN_HISTORY_DAYS,
     Q6_STUCK_MIN_PROVISIONAL,
     QualityConfig,
     QualityVector,
@@ -20,10 +20,10 @@ from carpark.quality.detectors import (
 )
 
 __all__ = [
-    "Q1_WINDOW_MIN_PROVISIONAL",
+    "Q1_WINDOW_MIN",
     "Q2_ACTIVITY_HOURS_PROVISIONAL",
     "Q4_MAX_SCORE_PROVISIONAL",
-    "Q4_MIN_HISTORY_DAYS_PROVISIONAL",
+    "Q4_MIN_HISTORY_DAYS",
     "Q6_STUCK_MIN_PROVISIONAL",
     "QualityConfig",
     "QualityVector",

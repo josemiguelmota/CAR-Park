@@ -293,10 +293,8 @@ def test_compute_quality_records_provisional_when_accepted() -> None:
     )
     assert qv.provisional_params == frozenset(
         {
-            "q1_window_min",
             "q2_activity_hours",
             "q4_max_score",
-            "q4_min_history_days",
             "q6_stuck_min",
         }
     )
