@@ -412,3 +412,19 @@ def test_run_protocol_writes_the_frozen_q2_zero_list(tmp_path: Path) -> None:
             r["section_guid"]: r["max_p_change"] for r in block["series"]
         },
     }
+
+
+def test_run_protocol_manifest_lists_every_group(tmp_path: Path) -> None:
+    """The directory manifest (D-023) lists every group written in the pass, once, sorted, and
+    agrees with ``_index.json`` (guardian-publico 2026-12-21: the last group used to overwrite)."""
+    db = tmp_path / "db.sqlite"
+    _build_db(db)
+    out_dir = tmp_path / "out"
+    out = _run(db, out_dir, _last_pub())
+    group_files = sorted(p.stem for p in out_dir.glob("*.json") if p.stem not in {
+        "_index", "manifest"
+    })
+    manifest_groups = out["manifest"]["groups"]  # type: ignore[index]
+    assert manifest_groups == group_files
+    assert manifest_groups == out["_index"]["groups"]  # type: ignore[index]
+    assert "demanda_horaria" in manifest_groups and "maximo_q4" in manifest_groups

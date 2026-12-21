@@ -7,7 +7,7 @@ avoids subtle drift (every script sees the same ``until`` cutoff and the same se
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -25,6 +25,7 @@ __all__ = [
     "load_series_bundle",
     "resolve_data_cut",
     "write_group_output",
+    "write_protocol_manifest",
 ]
 
 
@@ -125,30 +126,34 @@ def classify_series(meta: SectionMetadata | None) -> str:
     return "unknown"
 
 
-def write_group_output(
-    out_dir: Path,
-    name: str,
-    payload: Mapping[str, Any],
-    *,
-    database_path: Path | None,
-    until_utc: str,
-    until_source: str,
-    provisional: bool,
-    extra_manifest: Mapping[str, Any] | None = None,
-) -> Path:
-    """Write ``<out_dir>/<name>.json`` and the directory's D-023 manifest.
+def write_group_output(out_dir: Path, name: str, payload: Mapping[str, Any]) -> Path:
+    """Write ``<out_dir>/<name>.json`` (one protocol group).
 
-    Each per-group JSON stands on its own; the orchestrator's ``_index.json`` references them.
+    Each per-group JSON stands on its own; the orchestrator's ``_index.json`` references them and
+    :func:`write_protocol_manifest` writes the directory's D-023 manifest once per pass.
     """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{name}.json"
     out.write_text(json.dumps(dict(payload), indent=2, sort_keys=True, default=str) + "\n",
                    encoding="utf-8")
-    # One manifest for the whole protocol directory (D-023 "per file or per directory").
+    return out
+
+
+def write_protocol_manifest(
+    out_dir: Path,
+    groups: Sequence[str],
+    *,
+    database_path: Path | None,
+    until_utc: str,
+    until_source: str,
+    provisional: bool,
+    extra_manifest: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Write the protocol directory's single D-023 manifest, listing every group of the pass."""
     from carpark.eval.manifest import write_manifest
 
-    write_manifest(
+    return write_manifest(
         out_dir,
         database_path=database_path,
         until_utc=until_utc,
@@ -157,8 +162,7 @@ def write_group_output(
         accept_provisional=provisional,
         extra={
             "generator": "carpark.protocol",
-            "groups": name,
+            "groups": sorted(groups),
             **(dict(extra_manifest) if extra_manifest else {}),
         },
     )
-    return out

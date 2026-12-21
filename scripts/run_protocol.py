@@ -42,7 +42,12 @@ from carpark.protocol import (
 from carpark.protocol import (
     n_min as n_min_mod,
 )
-from carpark.protocol._loader import classify_series, load_series_bundle, write_group_output
+from carpark.protocol._loader import (
+    classify_series,
+    load_series_bundle,
+    write_group_output,
+    write_protocol_manifest,
+)
 from carpark.quality.detectors import (
     Q1_WINDOW_MIN,
     Q4_MIN_HISTORY_DAYS,
@@ -163,8 +168,6 @@ def main(argv: list[str] | None = None) -> None:
         )
     groups_outputs["horario_actividad"] = write_group_output(
         out_dir, "horario_actividad", horario,
-        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     groups_outputs["criterio_plaza_atascada"] = write_group_output(
         out_dir, "criterio_plaza_atascada",
@@ -172,8 +175,6 @@ def main(argv: list[str] | None = None) -> None:
             bundle.steps_by_guid, provisional=args.provisional,
             include_guids=include_guids,
         ),
-        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     maximo = maximo_q4.compute_group(
         bundle.steps_by_guid, provisional=args.provisional, include_guids=include_guids,
@@ -181,8 +182,6 @@ def main(argv: list[str] | None = None) -> None:
     )
     groups_outputs["maximo_q4"] = write_group_output(
         out_dir, "maximo_q4", maximo,
-        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     if maximo["value"] is None:
         raise SystemExit("maximo_q4 produced no value: cannot compute the q4 benchmark levels")
@@ -203,8 +202,6 @@ def main(argv: list[str] | None = None) -> None:
             bundle.steps_by_guid, bundle.observations_by_guid, level_inputs,
             provisional=args.provisional, include_guids=include_guids,
         ),
-        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     groups_outputs["n_min"] = write_group_output(
         out_dir, "n_min",
@@ -212,32 +209,24 @@ def main(argv: list[str] | None = None) -> None:
             bundle.steps_by_guid, provisional=args.provisional,
             include_guids=include_guids, horizon_steps=n_min_horizon_steps,
         ),
-        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     groups_outputs["reserva_r"] = write_group_output(
         out_dir, "reserva_r",
         reserva_r.compute_group(
             bundle.steps_by_guid, bundle.metadata_by_guid, provisional=args.provisional,
         ),
-        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     groups_outputs["validez_series"] = write_group_output(
         out_dir, "validez_series",
         validez_series.compute_group(
             bundle.steps_by_guid, bundle.metadata_by_guid, provisional=args.provisional,
         ),
-        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     groups_outputs["free_negative"] = write_group_output(
         out_dir, "free_negative",
         free_negative.compute_group(
             bundle.steps_by_guid, bundle.metadata_by_guid, provisional=args.provisional,
         ),
-        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
 
     groups_outputs["pasos_tardios"] = write_group_output(
@@ -248,8 +237,6 @@ def main(argv: list[str] | None = None) -> None:
             offset=emission_offset(), provisional=args.provisional,
             include_guids=include_guids,
         ),
-        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
-        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
     # D-052 B7: high/low demand hours per main-analysis series (H5 regime); an hour without valid
     # steps is an error in a non-provisional run (nothing is written).
@@ -261,6 +248,11 @@ def main(argv: list[str] | None = None) -> None:
         parser.error(str(exc))
     groups_outputs["demanda_horaria"] = write_group_output(
         out_dir, "demanda_horaria", demanda,
+    )
+
+    # D-023: one directory manifest per pass, listing every group written (not one per group).
+    write_protocol_manifest(
+        out_dir, sorted(groups_outputs),
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
         provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
