@@ -1,8 +1,8 @@
 {
   "accept_provisional": false,
-  "built_utc": "2026-12-21T21:03:45.532579+00:00",
+  "built_utc": "2026-12-21T21:07:54.215149+00:00",
   "calendar_yaml_sha256": "b2f05ec9f223106d3aa0c543a461ce0530fbaaa66bb972c42bc78f06133833f2",
-  "carpark_commit": "8c3692cf87c7e859f912ce1c6035c9df7d37ad32",
+  "carpark_commit": "103a3214e159880959ea0ed2f5f9e34d311fa8f8",
   "config_sha256": null,
   "data_cut": {
     "ceiling_utc": "2026-12-18T23:00:00+00:00",
@@ -18,7 +18,19 @@
   },
   "database_sha256": "b3fc1fa473e46e537580a19a0c3bd6fd57a905d388f92b626d648ba50caa1737",
   "generator": "carpark.protocol",
-  "groups": "demanda_horaria",
+  "git_dirty": false,
+  "groups": [
+    "criterio_plaza_atascada",
+    "demanda_horaria",
+    "free_negative",
+    "horario_actividad",
+    "maximo_q4",
+    "n_min",
+    "niveles_benchmark",
+    "pasos_tardios",
+    "reserva_r",
+    "validez_series"
+  ],
   "library_versions": {
     "numpy": "1.26.4",
     "pandas": "2.3.3",
