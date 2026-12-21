@@ -123,3 +123,43 @@ def test_note_states_rule() -> None:
     assert "D-052 B7" in note
     assert "median of its 24 hourly means" in note
     assert out["provisional"] is False
+
+
+def test_exact_arithmetic_tie_with_k3_and_k7() -> None:
+    """D-053: hourly means and the median are exact rationals (K = 3 and K = 7).
+
+    Hours 0..11 have one step with K = 3, F = 1 (occupancy 2/3). Hours 12..23 average two steps,
+    K = 7 F = 3 (4/7) and K = 21 F = 5 (16/21): (4/7 + 16/21) / 2 = 2/3 exactly. Every hour ties
+    with the median 2/3, so none is high. In float, 1 - 1/3 and (1 - 3/7 + 1 - 5/21) / 2 differ in
+    the last bit, so a float comparison would mark hours 0..11 as high.
+    """
+    from fractions import Fraction
+
+    t0 = _DAY0_LOCAL_MIDNIGHT_UTC
+    steps: list[GridStep] = []
+    for h in range(24):
+        t = t0 + timedelta(hours=h)
+        if h < 12:
+            steps.append(_step(t, 1, 3))
+        else:
+            steps.append(_step(t, 3, 7))
+            steps.append(_step(t + GRID_STEP, 5, 21))
+    float_a = 1 - 1 / 3
+    float_b = ((1 - 3 / 7) + (1 - 5 / 21)) / 2
+    assert float_a != float_b  # the case is only meaningful if float gets it wrong
+    out = demanda_horaria.compute_group({"a": steps}, include_guids={"a"})
+    row = out["value"]["a"]
+    assert row["threshold_fraction"] == "2/3"
+    assert Fraction(row["threshold_fraction"]) == Fraction(2, 3)
+    assert row["high_demand_hours"] == []
+    assert "exact rational arithmetic (D-053)" in out["justification"]
+
+
+def test_exact_threshold_strictly_above() -> None:
+    k = 7
+    free = {h: (6 if h < 12 else 3) for h in range(24)}  # 1/7 and 4/7: median 5/14
+    out = demanda_horaria.compute_group({"a": _day(free, k)}, include_guids={"a"})
+    row = out["value"]["a"]
+    assert row["threshold_fraction"] == "5/14"
+    assert row["threshold"] == pytest.approx(5 / 14)
+    assert row["high_demand_hours"] == list(range(12, 24))
