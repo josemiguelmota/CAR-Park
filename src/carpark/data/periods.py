@@ -38,7 +38,7 @@ __all__ = [
     "validate_horizon_config",
 ]
 
-# periods.yaml key of the prediction emission offset in seconds (D-030, PROVISIONAL until 20-dic).
+# periods.yaml key of the prediction emission offset in seconds (D-030; registered, D-052).
 EMISSION_OFFSET_KEY = "prediction_emission_offset_s"
 
 # Admitted forecast horizons in minutes: spec §"Notación" fixes h in {3, 6, 12, 24} steps of 5 min.
@@ -55,6 +55,10 @@ _ORDER = (
     "embargo_start",
     "embargo_end",
 )
+# Boundaries that may coincide with protocol_b_start, so they are outside the strict chain; each
+# lies strictly between development_end and live_start, and evidence_start >= v_origins_end
+# (the H2/H3 evidence never overlaps the origins that estimate v, D-038 1, D-053).
+_EXTRA = ("v_origins_end", "evidence_start")
 
 
 @dataclass(frozen=True)
@@ -66,6 +70,8 @@ class Periods:
     live_start: datetime
     embargo_start: datetime
     embargo_end: datetime
+    v_origins_end: datetime
+    evidence_start: datetime
 
     def get(self, name: str) -> datetime:
         """Return a boundary by name (e.g. ``development_end``)."""
@@ -104,7 +110,7 @@ def load_periods(path: str | Path | None = None) -> Periods:
         raise ValueError(f"{path}: 'periods' must be a mapping")
 
     resolved: dict[str, datetime] = {}
-    for name in _ORDER:
+    for name in (*_ORDER, *_EXTRA):
         if name not in raw:
             raise ValueError(f"{path}: missing period {name!r}")
         entry = raw[name]
@@ -129,6 +135,16 @@ def load_periods(path: str | Path | None = None) -> Periods:
             raise ValueError(
                 f"{path}: boundaries must strictly increase, but {earlier} >= {later}"
             )
+    for name in _EXTRA:
+        if not resolved["development_end"] < resolved[name] < resolved["live_start"]:
+            raise ValueError(
+                f"{path}: {name} must lie strictly between development_end and live_start"
+            )
+    if resolved["evidence_start"] < resolved["v_origins_end"]:
+        raise ValueError(
+            f"{path}: evidence_start must not precede v_origins_end (D-038 1: the H2/H3 evidence "
+            "never overlaps the origins of v)"
+        )
     return Periods(**resolved)
 
 

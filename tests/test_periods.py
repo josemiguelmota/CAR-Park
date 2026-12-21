@@ -17,8 +17,14 @@ periods:
     madrid: "2026-12-19T00:00:00"
     utc: "2026-12-18T23:00:00Z"
   protocol_b_start:
-    madrid: "2027-01-07T00:00:00"
-    utc: "2027-01-06T23:00:00Z"
+    madrid: "2027-01-08T00:00:00"
+    utc: "2027-01-07T23:00:00Z"
+  v_origins_end:
+    madrid: "2027-01-08T00:00:00"
+    utc: "2027-01-07T23:00:00Z"
+  evidence_start:
+    madrid: "2027-01-08T00:00:00"
+    utc: "2027-01-07T23:00:00Z"
   live_start:
     madrid: "2027-01-31T00:00:00"
     utc: "2027-01-30T23:00:00Z"
@@ -44,7 +50,11 @@ def test_load_default_periods_file() -> None:
     """
     periods = load_periods()
     assert periods.development_end == datetime(2026, 12, 18, 23, 0, tzinfo=UTC)
-    assert periods.protocol_b_start == datetime(2027, 1, 6, 23, 0, tzinfo=UTC)
+    # D-052 B1 / D-053: protocol B, the end of the v origins (exclusive) and the H2/H3 evidence
+    # all start at 2027-01-08T00:00 Madrid.
+    assert periods.protocol_b_start == datetime(2027, 1, 7, 23, 0, tzinfo=UTC)
+    assert periods.v_origins_end == datetime(2027, 1, 7, 23, 0, tzinfo=UTC)
+    assert periods.evidence_start == datetime(2027, 1, 7, 23, 0, tzinfo=UTC)
     assert periods.live_start == datetime(2027, 1, 30, 23, 0, tzinfo=UTC)
     assert periods.embargo_start == datetime(2027, 2, 15, 23, 0, tzinfo=UTC)
     assert periods.embargo_end == datetime(2027, 2, 22, 23, 0, tzinfo=UTC)
@@ -80,7 +90,7 @@ def test_madrid_utc_mismatch_fails(tmp_path: Path) -> None:
 def test_non_increasing_boundaries_fail(tmp_path: Path) -> None:
     # Make protocol_b_start precede development_end.
     text = _VALID.replace(
-        '  protocol_b_start:\n    madrid: "2027-01-07T00:00:00"\n    utc: "2027-01-06T23:00:00Z"',
+        '  protocol_b_start:\n    madrid: "2027-01-08T00:00:00"\n    utc: "2027-01-07T23:00:00Z"',
         '  protocol_b_start:\n    madrid: "2026-12-01T00:00:00"\n    utc: "2026-11-30T23:00:00Z"',
     )
     with pytest.raises(ValueError, match="strictly increase"):
@@ -97,3 +107,30 @@ def test_resolve_until_defaults_to_period() -> None:
     dt, source = resolve_until(None, field="development_end")
     assert dt == datetime(2026, 12, 18, 23, 0, tzinfo=UTC)
     assert source == "periods.yaml:development_end"
+
+
+@pytest.mark.parametrize("key", ["v_origins_end", "evidence_start"])
+def test_missing_v_or_evidence_boundary_fails(tmp_path: Path, key: str) -> None:
+    block = f'  {key}:\n    madrid: "2027-01-08T00:00:00"\n    utc: "2027-01-07T23:00:00Z"\n'
+    assert block in _VALID
+    with pytest.raises(ValueError, match=key):
+        load_periods(_write(tmp_path, _VALID.replace(block, "")))
+
+
+def test_evidence_before_end_of_v_origins_fails(tmp_path: Path) -> None:
+    """The H2/H3 evidence must not overlap the origins that estimate v (D-038 1)."""
+    text = _VALID.replace(
+        '  evidence_start:\n    madrid: "2027-01-08T00:00:00"\n    utc: "2027-01-07T23:00:00Z"',
+        '  evidence_start:\n    madrid: "2027-01-07T00:00:00"\n    utc: "2027-01-06T23:00:00Z"',
+    )
+    with pytest.raises(ValueError, match="evidence_start"):
+        load_periods(_write(tmp_path, text))
+
+
+def test_emission_offset_comment_is_registered() -> None:
+    """D-053 (M-3): the 90 s emission instant is registered, no longer PROVISIONAL."""
+    from carpark.data.periods import default_periods_path
+
+    text = default_periods_path().read_text(encoding="utf-8")
+    assert "PROVISIONAL" not in text
+    assert "D-052" in text and "D-042" in text

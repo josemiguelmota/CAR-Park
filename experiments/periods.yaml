@@ -5,8 +5,9 @@
 #   * Dates are natural Madrid calendar days (Europe/Madrid).
 #   * Upper bounds are EXCLUSIVE (half-open), matching the embargo's half-open semantics:
 #     the development period ends at 2026-12-19T00:00 Madrid, i.e. it does NOT include 19 Dec
-#     (D-033: 13 full natural days, 6-18 Dec; the protocol is run on 19 Dec and registered on
-#     20 Dec).
+#     (D-033: 13 full natural days, 6-18 Dec; the protocol is registered on 22 Dec, D-042).
+#   * v_origins_end and evidence_start may equal protocol_b_start; evidence_start must not
+#     precede v_origins_end (the H2/H3 evidence never overlaps the origins of v, D-038 1).
 #   * Each boundary is given in Madrid local time AND its UTC equivalent, to remove ambiguity.
 #     UTC is authoritative for the code; `madrid` is informational and cross-checked on load.
 timezone: Europe/Madrid
@@ -14,9 +15,15 @@ periods:
   development_end:            # exclusive end of the development period (6-18 Dec 2026, D-033)
     madrid: "2026-12-19T00:00:00"
     utc: "2026-12-18T23:00:00Z"
-  protocol_b_start:           # start of protocol B episodes
-    madrid: "2027-01-07T00:00:00"
-    utc: "2027-01-06T23:00:00Z"
+  protocol_b_start:           # start of protocol B episodes (D-052 B1)
+    madrid: "2027-01-08T00:00:00"
+    utc: "2027-01-07T23:00:00Z"
+  v_origins_end:              # exclusive end of the origins that estimate v (D-038 1, D-053)
+    madrid: "2027-01-08T00:00:00"
+    utc: "2027-01-07T23:00:00Z"
+  evidence_start:             # first instant that counts as H2/H3 evidence (D-038 1, D-053)
+    madrid: "2027-01-08T00:00:00"
+    utc: "2027-01-07T23:00:00Z"
   live_start:                 # start of the live prediction service
     madrid: "2027-01-31T00:00:00"
     utc: "2027-01-30T23:00:00Z"
@@ -33,6 +40,5 @@ periods:
 # anyway with the causal view at that instant (D-022); q1/q3 measure the delay. Read ONLY through
 # carpark.data.periods.emission_offset / emission_instant / emission_schedule (replay and live).
 # Integer, 0 < value < 300.
-# PROVISIONAL (author's proposal, D-030) until the protocol of 2026-12-20 confirms it against the
-# observed download delay distribution.
+# Registered in the protocol of 2026-12-22 (D-030, D-052; registration date D-042).
 prediction_emission_offset_s: 90
