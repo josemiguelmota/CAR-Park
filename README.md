@@ -22,6 +22,17 @@ published every 5 minutes.
 
 ## Reproducing
 
+Python 3.11 (pinned in `.python-version`) and the locked environment:
+
+```
+uv sync --frozen --extra perf --extra perf-timesfm --extra models
+```
+
+On macOS, LightGBM needs the OpenMP runtime from Homebrew (`brew install libomp`; the
+registered version is 23.1.8). torch ships its own OpenMP runtime: if torch is imported before
+LightGBM trains in the same process, LightGBM must run single-threaded (`n_jobs=1`), or the
+process crashes.
+
 ```
 export CARPARK_DATA=/path/to/folder/with/jerez_parking.sqlite
 make test
