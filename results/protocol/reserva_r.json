@@ -2,7 +2,7 @@
   "data_range": null,
   "justification": "Reserve rule per series: streets -> 3; underground -> max(10, 5% K); PMR -> 0.",
   "manifest_ref": "manifest.json",
-  "provisional": true,
+  "provisional": false,
   "value": [
     {
       "category": "pmr",

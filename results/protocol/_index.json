@@ -1,16 +1,56 @@
 {
-  "built_utc": "2026-12-12T08:07:40.499207+00:00",
+  "built_utc": "2026-12-21T21:03:45.571087+00:00",
+  "ceiling_utc": "2026-12-18T23:00:00+00:00",
+  "emission_offset_s": 90,
+  "grid_view": "emission",
   "groups": [
     "criterio_plaza_atascada",
+    "demanda_horaria",
     "free_negative",
     "horario_actividad",
     "maximo_q4",
     "n_min",
     "niveles_benchmark",
+    "pasos_tardios",
     "reserva_r",
     "validez_series"
   ],
-  "provisional": true,
-  "until_source": "periods.yaml:development_end",
-  "until_utc": "2026-12-19T23:00:00+00:00"
+  "last_fetch_utc": "2026-12-18T22:59:02+00:00",
+  "last_observation_last_modified_utc": "2026-12-18T22:55:06+00:00",
+  "last_ok_fetch_utc": "2026-12-18T22:59:02+00:00",
+  "last_step_utc": "2026-12-18T22:55:00+00:00",
+  "provisional": false,
+  "q2_zero_series_frozen": {
+    "borderline_series": [
+      "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+    ],
+    "max_p_change_by_series": {
+      "000520d4-dbf9-4580-a82c-989ad12a47fd": 0.2692307692307692,
+      "0d7acde5-2876-41e0-8e93-096cc4a119af": 0.09615384615384616,
+      "253fde24-2e03-43d2-bf00-397cf7b695ef": 0.08333333333333333,
+      "2c376507-3d26-4ef7-b142-b08be3e144c8": 0.14743589743589744,
+      "6508c310-1de7-403f-8d35-0bd044c73f2a": 0.08974358974358974,
+      "846cc573-163a-4e7c-afc7-55621bcc8593": 0.15384615384615385,
+      "fe1b9b2b-7325-40c7-8eb8-9271863b5a16": 0.30128205128205127
+    },
+    "section_guids": [
+      "000520d4-dbf9-4580-a82c-989ad12a47fd",
+      "0d7acde5-2876-41e0-8e93-096cc4a119af",
+      "253fde24-2e03-43d2-bf00-397cf7b695ef",
+      "2c376507-3d26-4ef7-b142-b08be3e144c8",
+      "6508c310-1de7-403f-8d35-0bd044c73f2a",
+      "846cc573-163a-4e7c-afc7-55621bcc8593",
+      "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+    ],
+    "threshold": 0.32
+  },
+  "requested_until_source": "periods.yaml:development_end",
+  "requested_until_utc": "2026-12-18T23:00:00+00:00",
+  "until_source": "fetch_log:last_fetched_utc<=periods.yaml:development_end",
+  "until_utc": "2026-12-18T22:59:02+00:00",
+  "warnings": {
+    "demand_hours_without_steps": {},
+    "hours_with_few_pairs": [],
+    "window_24h": []
+  }
 }

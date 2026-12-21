@@ -1,219 +1,1655 @@
 {
+  "alternatives_explored": [
+    "abs_0.002_linear",
+    "rel_0.10_of_peak_linear",
+    "rel_0.20_of_peak_linear",
+    "rel_0.30_of_peak_linear",
+    "abs_0.005_linear",
+    "abs_0.010_linear",
+    "range_0.20_linear",
+    "type_pooled_rel_0.20_linear",
+    "rel_0.20_of_peak_circular",
+    "rel_0.30_of_peak_circular",
+    "abs_0.005_circular",
+    "quiet_6h",
+    "quiet_8h"
+  ],
   "data_range": {
     "from": null,
-    "threshold": 0.002,
     "to": null
   },
-  "justification": "Per-series activity window = smallest hour-aligned interval covering the local-Madrid hours whose mean |dF|/K across days exceeds 0.002. Flat or empty series yield null + a note; they must be examined before fixing q2.",
+  "detectability_threshold_note": "0.32 is the rounding of 1 - 0.01^(1/12) = 0.3187 (an hour without any change in 12 pairs would have probability < 1 % under independence); with discrete P = k/n the rounding can change hours whose P lies between both values: listed per series in sensitivities.detectability.rounding_effect (m-3)",
+  "few_pairs_rule": "an hour has few pairs when it has contiguous admissible pairs on fewer than half of the local days of the series' period (hours without pairs count as 0 in the profile); an error outside --provisional for a series with a window (m-2)",
+  "justification": "D-036 2. Per-series activity window of q2 = complement of the 8 consecutive circular local-Madrid hours with the lowest mean |dF|/K, from the steps of the cut development period only (strictly contiguous in-range pairs; out_of_range steps skipped, D-027 b). The window may cross midnight (open > close: [open, 24) U [0, close)); holidays are judged by the local date of each step. Hours without pairs count as 0; ties go to the smallest start hour 0..23; a flat or empty series has no window (null + note). Chosen for the purpose of the window (q2 must not fire when no change is normal): a too-wide window gives nightly false positives that feed D, a too-narrow one only delays the detection of a freeze until the window opens; the fixed width does not depend on the |dF|/K scale (which depends on K) and never yields 0-24. Not chosen by the number of episodes it produces. 13 alternatives were explored on the development data (alternatives_explored). Registered sensitivities: quiet_6h and detectability (hour active if P(change in 5 min) > 0.32, about 1 - 0.01^(1/12); window = complement of the longest circular inactive block).",
   "manifest_ref": "manifest.json",
-  "provisional": true,
+  "max_p_change_by_series": {
+    "000520d4-dbf9-4580-a82c-989ad12a47fd": 0.2692307692307692,
+    "024e3346-40d9-4d45-9736-d7c17de1924f": 0.6474358974358975,
+    "0d7acde5-2876-41e0-8e93-096cc4a119af": 0.09615384615384616,
+    "253fde24-2e03-43d2-bf00-397cf7b695ef": 0.08333333333333333,
+    "2b80869f-66db-4e10-b232-323a7bc193f1": 0.8653846153846154,
+    "2c376507-3d26-4ef7-b142-b08be3e144c8": 0.14743589743589744,
+    "40e30520-0b04-461b-8697-180c30c5f3b5": 0.8397435897435898,
+    "458866d0-637a-434f-a345-f557b90af0b7": 0.8141025641025641,
+    "46a40f28-dee2-44a0-8b3a-cb96eace25db": 0.8076923076923077,
+    "49e0ae97-9163-4d09-8d5e-566456bda6a4": 0.0,
+    "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf": 0.9722222222222222,
+    "6365d470-b260-4d6c-bb05-d88043dad905": 0.3974358974358974,
+    "636cb197-85cf-490c-91ff-6d791ca4ae26": 0.7692307692307693,
+    "6508c310-1de7-403f-8d35-0bd044c73f2a": 0.08974358974358974,
+    "79bb782b-5da8-421d-b9d0-fdace3cb9058": 0.0,
+    "846cc573-163a-4e7c-afc7-55621bcc8593": 0.15384615384615385,
+    "84e15360-1e93-4897-abee-05410001b67e": 0.0,
+    "974a8847-298d-4aa4-a1e6-44dbb02c9ef6": 0.0,
+    "c8cd13de-996f-4976-b631-851f4f3eba16": 0.4551282051282051,
+    "d3a7a618-0914-45f3-bb5f-34a8ec215e60": 0.6346153846153846,
+    "e52e8edf-9846-11ee-a4aa-005056aef3b0": 0.7692307692307693,
+    "f419f5d2-b2c6-4000-8dd8-9192751ced06": 0.6666666666666666,
+    "fe1b9b2b-7325-40c7-8eb8-9271863b5a16": 0.30128205128205127
+  },
+  "method": "quiet_8h",
+  "provisional": false,
+  "q2_identifiability_rule": "D-037 2: a series whose detectability window is null (no hour with P(change in 5 min) > 0.32) has q2 not identifiable; in the main analysis q2 = 0 in D there; elsewhere the quiet_8h window. Sensitivity q2_active_quiet_8h: q2 active with the quiet_8h window in every series.",
+  "q2_load_by_type": {
+    "note": "Main-analysis series per car-park type. Active steps = filled steps inside the quiet_8h window and not a holiday (the q2 rule); the same denominator in both blocks. 'quiet_8h': q2 with the quiet_8h window in every series; 'rule_applied': q2 = 0 in the series where q2 is not identifiable (D-037 2). Thresholds: q2 >= 1/6 (1 h), >= 1/2 (3 h), = 1 (6 h).",
+    "quiet_8h": {
+      "pmr": {
+        "frac_q2_eq_1": 0.10791252905134165,
+        "frac_q2_ge_1_2": 0.1895203887597718,
+        "frac_q2_ge_1_6": 0.4019649271075428,
+        "n_active_steps": 18932,
+        "n_series": 9
+      },
+      "street": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.0030120481927710845,
+        "n_active_steps": 6308,
+        "n_series": 3
+      },
+      "underground": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.0034590341833966357,
+        "n_active_steps": 14744,
+        "n_series": 7
+      }
+    },
+    "rule_applied": {
+      "pmr": {
+        "frac_q2_eq_1": 5.2820621170504965e-05,
+        "frac_q2_ge_1_2": 0.0020071836044791885,
+        "frac_q2_ge_1_6": 0.023029790830340166,
+        "n_active_steps": 18932,
+        "n_series": 9
+      },
+      "street": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.0030120481927710845,
+        "n_active_steps": 6308,
+        "n_series": 3
+      },
+      "underground": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.0034590341833966357,
+        "n_active_steps": 14744,
+        "n_series": 7
+      }
+    }
+  },
+  "q2_zero_series_frozen": {
+    "borderline_identifiable": [],
+    "borderline_rule": "a main-analysis series is borderline when |max_p_change - threshold| is less than one standard error sqrt(p (1 - p) / n) of p = changes / pairs at its max hour (binomial); the maximum of 24 hourly proportions is biased upwards, so the border is declared, not used to move the threshold",
+    "borderline_sensitivity": "the registered sensitivity q2_active_quiet_8h (q2 active with the quiet_8h window in every series) covers the other classification of every borderline series",
+    "borderline_series": [
+      "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+    ],
+    "freeze_rule": "the list of section_guid with q2 = 0 is the one of the registered protocol run and is not recomputed with later data: not in the live prediction, not in protocol B, not in LOLO or LOTO",
+    "ref": "D-037 2; review 2026-12-19 M-2",
+    "section_guids": [
+      "000520d4-dbf9-4580-a82c-989ad12a47fd",
+      "0d7acde5-2876-41e0-8e93-096cc4a119af",
+      "253fde24-2e03-43d2-bf00-397cf7b695ef",
+      "2c376507-3d26-4ef7-b142-b08be3e144c8",
+      "6508c310-1de7-403f-8d35-0bd044c73f2a",
+      "846cc573-163a-4e7c-afc7-55621bcc8593",
+      "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+    ],
+    "series": [
+      {
+        "borderline": false,
+        "distance_to_threshold": 0.05076923076923079,
+        "max_changes_not_detectable": 49,
+        "max_p_change": 0.2692307692307692,
+        "max_p_change_hour_local": 13,
+        "n_changes_at_hour": 42,
+        "n_changes_to_cross": 50,
+        "n_pairs_at_hour": 156,
+        "name": "Calle Arcos",
+        "q2_identifiable": false,
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd",
+        "standard_error": 0.03551322994088923
+      },
+      {
+        "borderline": false,
+        "distance_to_threshold": 0.22384615384615386,
+        "max_changes_not_detectable": 49,
+        "max_p_change": 0.09615384615384616,
+        "max_p_change_hour_local": 11,
+        "n_changes_at_hour": 15,
+        "n_changes_to_cross": 50,
+        "n_pairs_at_hour": 156,
+        "name": "Villamarta",
+        "q2_identifiable": false,
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af",
+        "standard_error": 0.023603058801077173
+      },
+      {
+        "borderline": false,
+        "distance_to_threshold": 0.2366666666666667,
+        "max_changes_not_detectable": 49,
+        "max_p_change": 0.08333333333333333,
+        "max_p_change_hour_local": 11,
+        "n_changes_at_hour": 13,
+        "n_changes_to_cross": 50,
+        "n_pairs_at_hour": 156,
+        "name": "Calle Santo Domingo",
+        "q2_identifiable": false,
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef",
+        "standard_error": 0.02212854185599143
+      },
+      {
+        "borderline": false,
+        "distance_to_threshold": 0.17256410256410257,
+        "max_changes_not_detectable": 49,
+        "max_p_change": 0.14743589743589744,
+        "max_p_change_hour_local": 13,
+        "n_changes_at_hour": 23,
+        "n_changes_to_cross": 50,
+        "n_pairs_at_hour": 156,
+        "name": "Calle Porvera",
+        "q2_identifiable": false,
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8",
+        "standard_error": 0.028385911274194948
+      },
+      {
+        "borderline": false,
+        "distance_to_threshold": 0.23025641025641025,
+        "max_changes_not_detectable": 49,
+        "max_p_change": 0.08974358974358974,
+        "max_p_change_hour_local": 9,
+        "n_changes_at_hour": 14,
+        "n_changes_to_cross": 50,
+        "n_pairs_at_hour": 156,
+        "name": "Vallesequillo",
+        "q2_identifiable": false,
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a",
+        "standard_error": 0.022883439012705908
+      },
+      {
+        "borderline": false,
+        "distance_to_threshold": 0.16615384615384615,
+        "max_changes_not_detectable": 49,
+        "max_p_change": 0.15384615384615385,
+        "max_p_change_hour_local": 11,
+        "n_changes_at_hour": 24,
+        "n_changes_to_cross": 50,
+        "n_pairs_at_hour": 156,
+        "name": "Onda Jerez",
+        "q2_identifiable": false,
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593",
+        "standard_error": 0.028887216007646568
+      },
+      {
+        "borderline": true,
+        "distance_to_threshold": 0.01871794871794874,
+        "max_changes_not_detectable": 49,
+        "max_p_change": 0.30128205128205127,
+        "max_p_change_hour_local": 18,
+        "n_changes_at_hour": 47,
+        "n_changes_to_cross": 50,
+        "n_pairs_at_hour": 156,
+        "name": "Estaci\u00f3n de Tren",
+        "q2_identifiable": false,
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16",
+        "standard_error": 0.03673459705618567
+      }
+    ],
+    "threshold": 0.32,
+    "threshold_exact": 0.31870793094203875
+  },
+  "quiet_hours": 8,
+  "sensitivity_methods": [
+    "quiet_6h",
+    "detectability",
+    "q2_active_quiet_8h"
+  ],
+  "series_affected_by_detectability_rounding": [
+    "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+  ],
+  "series_q2_not_identifiable": [
+    "000520d4-dbf9-4580-a82c-989ad12a47fd",
+    "0d7acde5-2876-41e0-8e93-096cc4a119af",
+    "253fde24-2e03-43d2-bf00-397cf7b695ef",
+    "2c376507-3d26-4ef7-b142-b08be3e144c8",
+    "49e0ae97-9163-4d09-8d5e-566456bda6a4",
+    "6508c310-1de7-403f-8d35-0bd044c73f2a",
+    "79bb782b-5da8-421d-b9d0-fdace3cb9058",
+    "846cc573-163a-4e7c-afc7-55621bcc8593",
+    "84e15360-1e93-4897-abee-05410001b67e",
+    "974a8847-298d-4aa4-a1e6-44dbb02c9ef6",
+    "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+  ],
+  "series_with_hours_with_few_pairs": [],
+  "series_with_tied_quiet_starts": [
+    "253fde24-2e03-43d2-bf00-397cf7b695ef",
+    "6508c310-1de7-403f-8d35-0bd044c73f2a"
+  ],
+  "series_with_window_24h": [],
+  "tie_rule": "exactly equal block sums (math.fsum) go to the smallest start hour 0..23; the rule is arbitrary (it is not invariant to rotating the origin of the hours) and is kept as declared (m-1); the tied starts are listed per series",
+  "validity_rule_note": "validez_series (long frozen runs of a series) uses a fixed 08-22 local window: a rule of series VALIDITY, not the q2 activity window of this group (m-8)",
   "value": [
     {
       "close_local": 24,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Calle Arcos",
       "note": null,
-      "open_local": 0,
+      "open_local": 8,
+      "q2_identifiable": false,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.017077798861480076,
+        "frac_q2_ge_1_6": 0.26043643263757116,
+        "n_active_steps": 2108
+      },
+      "q2_main_analysis": "zero",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.0035158294086865514,
+        "start_local": 0,
+        "tied_starts": [
+          0
+        ]
+      },
       "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "max_p_change": 0.2692307692307692,
+          "max_p_change_hour_local": 13,
+          "note": "no hour with P(change) > 0.32: q2 not identifiable",
+          "open_local": null,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": null,
+            "hours_between_thresholds": [],
+            "open_local_exact": null,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 8
+        },
+        "quiet_6h": {
+          "close_local": 2,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 8,
+          "tied_starts": [
+            2
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": 24,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Alameda Vieja",
       "note": null,
-      "open_local": 0,
+      "open_local": 8,
+      "q2_identifiable": true,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.006641366223908918,
+        "n_active_steps": 2108
+      },
+      "q2_main_analysis": "quiet_8h",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.0014159134206567243,
+        "start_local": 0,
+        "tied_starts": [
+          0
+        ]
+      },
       "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "max_p_change": 0.6474358974358975,
+          "max_p_change_hour_local": 12,
+          "note": null,
+          "open_local": 7,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": 24,
+            "hours_between_thresholds": [],
+            "open_local_exact": 7,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 8
+        },
+        "quiet_6h": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 7,
+          "tied_starts": [
+            1
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": 23,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Villamarta",
       "note": null,
-      "open_local": 3,
+      "open_local": 7,
+      "q2_identifiable": false,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.21761904761904763,
+        "frac_q2_ge_1_2": 0.36904761904761907,
+        "frac_q2_ge_1_6": 0.6404761904761904,
+        "n_active_steps": 2100
+      },
+      "q2_main_analysis": "zero",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.0025019623233908947,
+        "start_local": 23,
+        "tied_starts": [
+          23
+        ]
+      },
       "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "max_p_change": 0.09615384615384616,
+          "max_p_change_hour_local": 11,
+          "note": "no hour with P(change) > 0.32: q2 not identifiable",
+          "open_local": null,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": null,
+            "hours_between_thresholds": [],
+            "open_local_exact": null,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 23,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 7
+        },
+        "quiet_6h": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 7,
+          "tied_starts": [
+            1
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
-      "close_local": 19,
-      "n_valid_observations": 1759,
+      "close_local": 24,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Calle Santo Domingo",
       "note": null,
       "open_local": 8,
+      "q2_identifiable": false,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.3681214421252372,
+        "frac_q2_ge_1_2": 0.5640417457305503,
+        "frac_q2_ge_1_6": 0.7874762808349146,
+        "n_active_steps": 2108
+      },
+      "q2_main_analysis": "zero",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.0,
+        "start_local": 0,
+        "tied_starts": [
+          0,
+          20,
+          21,
+          22,
+          23
+        ]
+      },
       "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "max_p_change": 0.08333333333333333,
+          "max_p_change_hour_local": 11,
+          "note": "no hour with P(change) > 0.32: q2 not identifiable",
+          "open_local": null,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": null,
+            "hours_between_thresholds": [],
+            "open_local_exact": null,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 8
+        },
+        "quiet_6h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 6,
+          "tied_starts": [
+            0,
+            1,
+            2,
+            20,
+            21,
+            22,
+            23
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": 24,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Mercado Centro",
       "note": null,
-      "open_local": 0,
+      "open_local": 8,
+      "q2_identifiable": true,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.0014231499051233396,
+        "n_active_steps": 2108
+      },
+      "q2_main_analysis": "quiet_8h",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.0013692461874859824,
+        "start_local": 0,
+        "tied_starts": [
+          0
+        ]
+      },
       "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "max_p_change": 0.8653846153846154,
+          "max_p_change_hour_local": 11,
+          "note": null,
+          "open_local": 6,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": 1,
+            "hours_between_thresholds": [],
+            "open_local_exact": 6,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 8
+        },
+        "quiet_6h": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 7,
+          "tied_starts": [
+            1
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
-      "close_local": 21,
-      "n_valid_observations": 1759,
+      "close_local": 23,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Calle Porvera",
       "note": null,
-      "open_local": 1,
+      "open_local": 7,
+      "q2_identifiable": false,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.09571428571428571,
+        "frac_q2_ge_1_2": 0.21761904761904763,
+        "frac_q2_ge_1_6": 0.5,
+        "n_active_steps": 2100
+      },
+      "q2_main_analysis": "zero",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.003472222222222222,
+        "start_local": 23,
+        "tied_starts": [
+          23
+        ]
+      },
       "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "max_p_change": 0.14743589743589744,
+          "max_p_change_hour_local": 13,
+          "note": "no hour with P(change) > 0.32: q2 not identifiable",
+          "open_local": null,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": null,
+            "hours_between_thresholds": [],
+            "open_local_exact": null,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 23,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 7
+        },
+        "quiet_6h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 6,
+          "tied_starts": [
+            0
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
-      "close_local": 22,
-      "n_valid_observations": 1759,
+      "close_local": 23,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Plaza del Caballo",
       "note": null,
-      "open_local": 8,
+      "open_local": 7,
+      "q2_identifiable": true,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.007619047619047619,
+        "n_active_steps": 2100
+      },
+      "q2_main_analysis": "quiet_8h",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.0005185700998508881,
+        "start_local": 23,
+        "tied_starts": [
+          23
+        ]
+      },
       "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": 23,
+          "crosses_midnight": false,
+          "max_p_change": 0.8397435897435898,
+          "max_p_change_hour_local": 13,
+          "note": null,
+          "open_local": 7,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": 23,
+            "hours_between_thresholds": [],
+            "open_local_exact": 7,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 23,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 7
+        },
+        "quiet_6h": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 7,
+          "tied_starts": [
+            1
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": 24,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Madre de Dios",
       "note": null,
       "open_local": 8,
+      "q2_identifiable": true,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.0,
+        "n_active_steps": 2108
+      },
+      "q2_main_analysis": "quiet_8h",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.0007337563733967557,
+        "start_local": 0,
+        "tied_starts": [
+          0
+        ]
+      },
       "section_guid": "458866d0-637a-434f-a345-f557b90af0b7",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "max_p_change": 0.8141025641025641,
+          "max_p_change_hour_local": 12,
+          "note": null,
+          "open_local": 7,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": 24,
+            "hours_between_thresholds": [],
+            "open_local_exact": 7,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 8
+        },
+        "quiet_6h": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 7,
+          "tied_starts": [
+            1
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": 24,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Calle Larga",
       "note": null,
-      "open_local": 0,
+      "open_local": 8,
+      "q2_identifiable": true,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.0,
+        "n_active_steps": 2108
+      },
+      "q2_main_analysis": "quiet_8h",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.0012236326891499315,
+        "start_local": 0,
+        "tied_starts": [
+          0
+        ]
+      },
       "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "max_p_change": 0.8076923076923077,
+          "max_p_change_hour_local": 9,
+          "note": null,
+          "open_local": 7,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": 1,
+            "hours_between_thresholds": [],
+            "open_local_exact": 7,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 8
+        },
+        "quiet_6h": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 7,
+          "tied_starts": [
+            1
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": null,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Los Cisnes",
-      "note": "no hour above threshold (flat series)",
+      "note": "flat series: no change in any hour",
       "open_local": null,
+      "q2_identifiable": false,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": null,
+        "frac_q2_ge_1_2": null,
+        "frac_q2_ge_1_6": null,
+        "n_active_steps": 0
+      },
+      "q2_main_analysis": "zero",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": null,
+        "start_local": null,
+        "tied_starts": []
+      },
       "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "max_p_change": 0.0,
+          "max_p_change_hour_local": 0,
+          "note": "no hour with P(change) > 0.32: q2 not identifiable",
+          "open_local": null,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": null,
+            "hours_between_thresholds": [],
+            "open_local_exact": null,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "note": "flat series: no change in any hour",
+          "open_local": null
+        },
+        "quiet_6h": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "note": "flat series: no change in any hour",
+          "open_local": null,
+          "tied_starts": []
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": 24,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Plaza del Arenal",
       "note": null,
-      "open_local": 0,
+      "open_local": 8,
+      "q2_identifiable": true,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.0,
+        "n_active_steps": 2108
+      },
+      "q2_main_analysis": "quiet_8h",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.0019019726084324822,
+        "start_local": 0,
+        "tied_starts": [
+          0
+        ]
+      },
       "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "max_p_change": 0.9722222222222222,
+          "max_p_change_hour_local": 13,
+          "note": "every hour detectable",
+          "open_local": 0,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": 24,
+            "hours_between_thresholds": [],
+            "open_local_exact": 0,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 8
+        },
+        "quiet_6h": {
+          "close_local": 2,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 8,
+          "tied_starts": [
+            2
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
-      "close_local": 24,
-      "n_valid_observations": 1759,
+      "close_local": 23,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Delegaci\u00f3n de Juventud",
       "note": null,
-      "open_local": 0,
+      "open_local": 7,
+      "q2_identifiable": true,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.07142857142857142,
+        "n_active_steps": 2100
+      },
+      "q2_main_analysis": "quiet_8h",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.00831698063840921,
+        "start_local": 23,
+        "tied_starts": [
+          23
+        ]
+      },
       "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": 15,
+          "crosses_midnight": false,
+          "max_p_change": 0.3974358974358974,
+          "max_p_change_hour_local": 13,
+          "note": null,
+          "open_local": 11,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": 15,
+            "hours_between_thresholds": [],
+            "open_local_exact": 11,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 23,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 7
+        },
+        "quiet_6h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 6,
+          "tied_starts": [
+            0
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
-      "close_local": 24,
-      "n_valid_observations": 1759,
+      "close_local": 23,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Calle Santo Domingo",
       "note": null,
-      "open_local": 0,
+      "open_local": 7,
+      "q2_identifiable": true,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.002380952380952381,
+        "n_active_steps": 2100
+      },
+      "q2_main_analysis": "quiet_8h",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.006084338115588108,
+        "start_local": 23,
+        "tied_starts": [
+          23
+        ]
+      },
       "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": 4,
+          "crosses_midnight": true,
+          "max_p_change": 0.7692307692307693,
+          "max_p_change_hour_local": 11,
+          "note": null,
+          "open_local": 5,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": 4,
+            "hours_between_thresholds": [],
+            "open_local_exact": 5,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 23,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 7
+        },
+        "quiet_6h": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 7,
+          "tied_starts": [
+            1
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
-      "close_local": 20,
-      "n_valid_observations": 1759,
+      "close_local": 22,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Vallesequillo",
       "note": null,
-      "open_local": 0,
+      "open_local": 6,
+      "q2_identifiable": false,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.2895238095238095,
+        "frac_q2_ge_1_2": 0.46285714285714286,
+        "frac_q2_ge_1_6": 0.7447619047619047,
+        "n_active_steps": 2100
+      },
+      "q2_main_analysis": "zero",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.0008503401360544217,
+        "start_local": 22,
+        "tied_starts": [
+          22,
+          23
+        ]
+      },
       "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "max_p_change": 0.08974358974358974,
+          "max_p_change_hour_local": 9,
+          "note": "no hour with P(change) > 0.32: q2 not identifiable",
+          "open_local": null,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": null,
+            "hours_between_thresholds": [],
+            "open_local_exact": null,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 22,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 6
+        },
+        "quiet_6h": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 7,
+          "tied_starts": [
+            1
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": null,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "La Plata",
-      "note": "no hour above threshold (flat series)",
+      "note": "flat series: no change in any hour",
       "open_local": null,
+      "q2_identifiable": false,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": null,
+        "frac_q2_ge_1_2": null,
+        "frac_q2_ge_1_6": null,
+        "n_active_steps": 0
+      },
+      "q2_main_analysis": "zero",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": null,
+        "start_local": null,
+        "tied_starts": []
+      },
       "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "max_p_change": 0.0,
+          "max_p_change_hour_local": 0,
+          "note": "no hour with P(change) > 0.32: q2 not identifiable",
+          "open_local": null,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": null,
+            "hours_between_thresholds": [],
+            "open_local_exact": null,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "note": "flat series: no change in any hour",
+          "open_local": null
+        },
+        "quiet_6h": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "note": "flat series: no change in any hour",
+          "open_local": null,
+          "tied_starts": []
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": 24,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Onda Jerez",
       "note": null,
-      "open_local": 0,
+      "open_local": 8,
+      "q2_identifiable": false,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.03937381404174573,
+        "frac_q2_ge_1_6": 0.32969639468690703,
+        "n_active_steps": 2108
+      },
+      "q2_main_analysis": "zero",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.005543563579277865,
+        "start_local": 0,
+        "tied_starts": [
+          0
+        ]
+      },
       "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "max_p_change": 0.15384615384615385,
+          "max_p_change_hour_local": 11,
+          "note": "no hour with P(change) > 0.32: q2 not identifiable",
+          "open_local": null,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": null,
+            "hours_between_thresholds": [],
+            "open_local_exact": null,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 8
+        },
+        "quiet_6h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 6,
+          "tied_starts": [
+            0
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": null,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Antiguo Ayuntamiento",
-      "note": "no hour above threshold (flat series)",
+      "note": "flat series: no change in any hour",
       "open_local": null,
+      "q2_identifiable": false,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": null,
+        "frac_q2_ge_1_2": null,
+        "frac_q2_ge_1_6": null,
+        "n_active_steps": 0
+      },
+      "q2_main_analysis": "zero",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": null,
+        "start_local": null,
+        "tied_starts": []
+      },
       "section_guid": "84e15360-1e93-4897-abee-05410001b67e",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "max_p_change": 0.0,
+          "max_p_change_hour_local": 0,
+          "note": "no hour with P(change) > 0.32: q2 not identifiable",
+          "open_local": null,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": null,
+            "hours_between_thresholds": [],
+            "open_local_exact": null,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "note": "flat series: no change in any hour",
+          "open_local": null
+        },
+        "quiet_6h": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "note": "flat series: no change in any hour",
+          "open_local": null,
+          "tied_starts": []
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": null,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Plaza Estaci\u00f3n",
-      "note": "no hour above threshold (flat series)",
+      "note": "flat series: no change in any hour",
       "open_local": null,
+      "q2_identifiable": false,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": null,
+        "frac_q2_ge_1_2": null,
+        "frac_q2_ge_1_6": null,
+        "n_active_steps": 0
+      },
+      "q2_main_analysis": "zero",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": null,
+        "start_local": null,
+        "tied_starts": []
+      },
       "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "max_p_change": 0.0,
+          "max_p_change_hour_local": 0,
+          "note": "no hour with P(change) > 0.32: q2 not identifiable",
+          "open_local": null,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": null,
+            "hours_between_thresholds": [],
+            "open_local_exact": null,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "note": "flat series: no change in any hour",
+          "open_local": null
+        },
+        "quiet_6h": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "note": "flat series: no change in any hour",
+          "open_local": null,
+          "tied_starts": []
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": 24,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Alc\u00e1zar",
       "note": null,
-      "open_local": 0,
+      "open_local": 8,
+      "q2_identifiable": true,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0004743833017077799,
+        "frac_q2_ge_1_2": 0.018026565464895637,
+        "frac_q2_ge_1_6": 0.13567362428842505,
+        "n_active_steps": 2108
+      },
+      "q2_main_analysis": "quiet_8h",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.003449055904413047,
+        "start_local": 0,
+        "tied_starts": [
+          0
+        ]
+      },
       "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": 14,
+          "crosses_midnight": false,
+          "max_p_change": 0.4551282051282051,
+          "max_p_change_hour_local": 11,
+          "note": null,
+          "open_local": 9,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": 14,
+            "hours_between_thresholds": [],
+            "open_local_exact": 9,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 8
+        },
+        "quiet_6h": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 7,
+          "tied_starts": [
+            1
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
-      "close_local": 24,
-      "n_valid_observations": 1759,
+      "close_local": 1,
+      "crosses_midnight": true,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Mamel\u00f3n-Cristina",
       "note": null,
-      "open_local": 0,
+      "open_local": 9,
+      "q2_identifiable": true,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.008555133079847909,
+        "n_active_steps": 2104
+      },
+      "q2_main_analysis": "quiet_8h",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.0008572965571205006,
+        "start_local": 1,
+        "tied_starts": [
+          1
+        ]
+      },
       "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "max_p_change": 0.6346153846153846,
+          "max_p_change_hour_local": 18,
+          "note": null,
+          "open_local": 8,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": 24,
+            "hours_between_thresholds": [],
+            "open_local_exact": 8,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 9
+        },
+        "quiet_6h": {
+          "close_local": 2,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 8,
+          "tied_starts": [
+            2
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
-      "close_local": 24,
-      "n_valid_observations": 1759,
+      "close_local": 23,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Calle Porvera",
       "note": null,
-      "open_local": 0,
+      "open_local": 7,
+      "q2_identifiable": true,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.0033333333333333335,
+        "n_active_steps": 2100
+      },
+      "q2_main_analysis": "quiet_8h",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.004699640323510124,
+        "start_local": 23,
+        "tied_starts": [
+          23
+        ]
+      },
       "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": 2,
+          "crosses_midnight": true,
+          "max_p_change": 0.7692307692307693,
+          "max_p_change_hour_local": 14,
+          "note": null,
+          "open_local": 6,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": 2,
+            "hours_between_thresholds": [],
+            "open_local_exact": 6,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 23,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 7
+        },
+        "quiet_6h": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 7,
+          "tied_starts": [
+            1
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
       "close_local": 24,
-      "n_valid_observations": 1759,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Calle Arcos",
       "note": null,
-      "open_local": 0,
+      "open_local": 8,
+      "q2_identifiable": true,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.0,
+        "frac_q2_ge_1_6": 0.003320683111954459,
+        "n_active_steps": 2108
+      },
+      "q2_main_analysis": "quiet_8h",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.0029699877298399444,
+        "start_local": 0,
+        "tied_starts": [
+          0
+        ]
+      },
       "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "max_p_change": 0.6666666666666666,
+          "max_p_change_hour_local": 15,
+          "note": null,
+          "open_local": 7,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": 1,
+            "hours_between_thresholds": [
+              0
+            ],
+            "open_local_exact": 7,
+            "window_changes": true
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 8
+        },
+        "quiet_6h": {
+          "close_local": 1,
+          "crosses_midnight": true,
+          "note": null,
+          "open_local": 7,
+          "tied_starts": [
+            1
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     },
     {
-      "close_local": 24,
-      "n_valid_observations": 1759,
+      "close_local": 23,
+      "crosses_midnight": false,
+      "hours_with_few_pairs": [],
+      "n_days_in_period": 13,
+      "n_valid_observations": 3724,
       "name": "Estaci\u00f3n de Tren",
       "note": null,
-      "open_local": 0,
+      "open_local": 7,
+      "q2_identifiable": false,
+      "q2_load_quiet_8h": {
+        "frac_q2_eq_1": 0.0,
+        "frac_q2_ge_1_2": 0.018095238095238095,
+        "frac_q2_ge_1_6": 0.14809523809523809,
+        "n_active_steps": 2100
+      },
+      "q2_main_analysis": "zero",
+      "quiet_block": {
+        "hours": 8,
+        "mean_abs_dF_over_K": 0.003134811616954474,
+        "start_local": 23,
+        "tied_starts": [
+          23
+        ]
+      },
       "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16",
-      "span_hours": 152.167
+      "sensitivities": {
+        "detectability": {
+          "close_local": null,
+          "crosses_midnight": false,
+          "max_p_change": 0.30128205128205127,
+          "max_p_change_hour_local": 18,
+          "note": "no hour with P(change) > 0.32: q2 not identifiable",
+          "open_local": null,
+          "p_change_threshold": 0.32,
+          "rounding_effect": {
+            "close_local_exact": null,
+            "hours_between_thresholds": [],
+            "open_local_exact": null,
+            "window_changes": false
+          }
+        },
+        "q2_active_quiet_8h": {
+          "close_local": 23,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 7
+        },
+        "quiet_6h": {
+          "close_local": 24,
+          "crosses_midnight": false,
+          "note": null,
+          "open_local": 6,
+          "tied_starts": [
+            0
+          ]
+        }
+      },
+      "span_hours": 311.333,
+      "window_24h": false
     }
   ]
 }

@@ -1,0 +1,38 @@
+{
+  "data_range": null,
+  "justification": "D-050 1 (precises D-041 and D-035 4): every protocol value is computed on the view at the emission instant s + 90 s (D-030): a step is filled only if its datum had fetched_utc <= s + 90 s (D-022). The equivalence check of D-035 4 is no longer needed. Steps of the main-analysis series that were empty at emission and filled later (filled in the final grid by a datum downloaded after s + offset) are reported and count as q1 on that step; the first filled step of each series (collector start-up) is reported apart. Last-Modified regressions (an observation, in fetched_utc order, older than the greatest Last-Modified already downloaded for the series) are counted as a watch on the D-034 assumption.",
+  "manifest_ref": "manifest.json",
+  "provisional": false,
+  "value": {
+    "emission_offset_s": 90,
+    "empty_at_emission_filled_later": {
+      "n": 171,
+      "n_excluding_first": 152,
+      "n_final_filled_steps": 70927,
+      "n_final_filled_steps_excluding_first": 70908,
+      "n_first_steps": 19,
+      "pct_of_final_filled_steps": 0.24109295472810072,
+      "pct_of_final_filled_steps_excluding_first": 0.21436227224008575,
+      "step_instants_excluding_first": [
+        "2026-12-16T06:10:00+00:00",
+        "2026-12-16T06:15:00+00:00",
+        "2026-12-16T06:20:00+00:00",
+        "2026-12-16T06:25:00+00:00",
+        "2026-12-16T06:45:00+00:00",
+        "2026-12-16T06:50:00+00:00",
+        "2026-12-16T07:05:00+00:00",
+        "2026-12-16T07:20:00+00:00"
+      ]
+    },
+    "equivalence_check": "not_required_emission_view_D-050",
+    "last_modified_regressions": {
+      "n_publications": 0,
+      "n_series_observations": 0
+    },
+    "late_steps_in_emission_view": 0,
+    "n_filled_steps_at_emission": 70756,
+    "n_series": 19,
+    "n_steps": 70984,
+    "view": "emission"
+  }
+}

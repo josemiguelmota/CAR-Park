@@ -1,11 +1,13 @@
 {
   "components": {
-    "n_jumps": 39491,
-    "n_scores": 0
+    "min_history": 3,
+    "n_infinite_scores": 0,
+    "n_scores": 54319,
+    "n_undefined_steps": 16665
   },
   "data_range": null,
-  "justification": "q4 maximum robust score = p99 of |jump - median| / (1.4826 * MAD) over all pooled per-step jumps on y = F/K. Pooled across sections; the same-time-of-day robust comparison still happens inside the detector.",
+  "justification": "q4 maximum = p99 of the detector's raw robust score |jump - median| / max(1.4826 * MAD, 1/K) (carpark.quality.detectors.q4_robust_scores, the same code q4_anomaly normalises; D-031, D-032 2). Jumps are contiguous and in range; the history is the jumps at the same local Madrid hour on previous days (min_history = 3 previous days, registered, D-020/D-052). Pooled over the main-analysis series (validez_series: no verified_source_failure, D-026, and no no_change_in_development, D-032 10). The 1/K floor makes every score finite (n_infinite_scores must be 0).",
   "manifest_ref": "manifest.json",
-  "provisional": true,
-  "value": null
+  "provisional": false,
+  "value": 4.046944556859592
 }

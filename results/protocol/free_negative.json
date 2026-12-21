@@ -1,1295 +1,3296 @@
 {
   "data_range": null,
-  "justification": "Per-series / per-local-date table of F<0 occurrences. Two parallel reports (as is and with F<0 excluded) so the author can pick the evaluation rule in the protocol.",
+  "justification": "Per-series / per-local-date table of out-of-range observations, F<0 and F>K counted apart. D-027 (b) extended by D-043: both are excluded from the principal loss and reported here; option (a), loss on F as published, is the supplementary sensitivity. For P_free = P(F >= 1) the observed event is F >= 1: F<0 counts as no free slot, F>K as a free slot (carpark.eval.losses.observed_free_event).",
   "manifest_ref": "manifest.json",
-  "provisional": true,
+  "provisional": false,
   "value": {
     "as_is": [
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos",
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos",
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos",
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos",
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos",
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos",
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": -1,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 2,
+        "n_out_of_range": 2,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": -1,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 8,
+        "n_out_of_range": 8,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alameda Vieja",
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alameda Vieja",
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alameda Vieja",
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alameda Vieja",
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alameda Vieja",
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alameda Vieja",
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Villamarta",
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Villamarta",
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Villamarta",
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Villamarta",
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Villamarta",
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Villamarta",
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo",
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo",
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo",
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo",
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo",
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo",
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": -1,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 10,
+        "n_out_of_range": 10,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": -1,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 7,
+        "n_out_of_range": 7,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
+        "min_free": -3,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 14,
+        "n_out_of_range": 14,
+        "name": "Mercado Centro",
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Mercado Centro",
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Mercado Centro",
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Mercado Centro",
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Mercado Centro",
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Mercado Centro",
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera",
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera",
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera",
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera",
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera",
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera",
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Caballo",
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Caballo",
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Caballo",
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Caballo",
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Caballo",
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Caballo",
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": -5,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 10,
+        "n_out_of_range": 10,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Madre de Dios",
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Madre de Dios",
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Madre de Dios",
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Madre de Dios",
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Madre de Dios",
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Madre de Dios",
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Larga",
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Larga",
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Larga",
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Larga",
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Larga",
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Larga",
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Los Cisnes",
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Los Cisnes",
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Los Cisnes",
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Los Cisnes",
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Los Cisnes",
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Los Cisnes",
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": -2,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 10,
+        "n_out_of_range": 10,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Arenal",
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Arenal",
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Arenal",
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Arenal",
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Arenal",
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Arenal",
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Delegaci\u00f3n de Juventud",
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Delegaci\u00f3n de Juventud",
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Delegaci\u00f3n de Juventud",
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Delegaci\u00f3n de Juventud",
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Delegaci\u00f3n de Juventud",
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Delegaci\u00f3n de Juventud",
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo",
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo",
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo",
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo",
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo",
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo",
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Vallesequillo",
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Vallesequillo",
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Vallesequillo",
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Vallesequillo",
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Vallesequillo",
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Vallesequillo",
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "La Plata",
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "La Plata",
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "La Plata",
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "La Plata",
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "La Plata",
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "La Plata",
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Onda Jerez",
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Onda Jerez",
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Onda Jerez",
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Onda Jerez",
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Onda Jerez",
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Onda Jerez",
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Antiguo Ayuntamiento",
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Antiguo Ayuntamiento",
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Antiguo Ayuntamiento",
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Antiguo Ayuntamiento",
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Antiguo Ayuntamiento",
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Antiguo Ayuntamiento",
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza Estaci\u00f3n",
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza Estaci\u00f3n",
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza Estaci\u00f3n",
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza Estaci\u00f3n",
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza Estaci\u00f3n",
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza Estaci\u00f3n",
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alc\u00e1zar",
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alc\u00e1zar",
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alc\u00e1zar",
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alc\u00e1zar",
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alc\u00e1zar",
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alc\u00e1zar",
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Mamel\u00f3n-Cristina",
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Mamel\u00f3n-Cristina",
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Mamel\u00f3n-Cristina",
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Mamel\u00f3n-Cristina",
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": 1,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 2,
+        "n_free_negative": 0,
+        "n_out_of_range": 2,
+        "name": "Mamel\u00f3n-Cristina",
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": 1,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 86,
+        "n_free_negative": 0,
+        "n_out_of_range": 86,
+        "name": "Mamel\u00f3n-Cristina",
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera",
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera",
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera",
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera",
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera",
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera",
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos",
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos",
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos",
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos",
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos",
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos",
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-06",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 280,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       },
       {
         "local_date": "2026-12-07",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 283,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       },
       {
         "local_date": "2026-12-08",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 285,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       },
       {
         "local_date": "2026-12-09",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 277,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       },
       {
         "local_date": "2026-12-10",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 258,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       },
       {
         "local_date": "2026-12-11",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 276,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       },
       {
         "local_date": "2026-12-12",
+        "max_free_minus_capacity": null,
         "min_free": null,
-        "n_filled": 103,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
         "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Estaci\u00f3n de Tren",
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      },
+      {
+        "local_date": "2026-12-13",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Estaci\u00f3n de Tren",
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      },
+      {
+        "local_date": "2026-12-14",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Estaci\u00f3n de Tren",
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      },
+      {
+        "local_date": "2026-12-15",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Estaci\u00f3n de Tren",
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      },
+      {
+        "local_date": "2026-12-16",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 276,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Estaci\u00f3n de Tren",
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      },
+      {
+        "local_date": "2026-12-17",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Estaci\u00f3n de Tren",
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      },
+      {
+        "local_date": "2026-12-18",
+        "max_free_minus_capacity": null,
+        "min_free": null,
+        "n_filled": 288,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       }
@@ -1297,970 +3298,1961 @@
     "excluded": [
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Calle Arcos",
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Arcos",
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Arcos",
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Arcos",
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Calle Arcos",
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Arcos",
+        "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Calle Arcos",
         "section_guid": "000520d4-dbf9-4580-a82c-989ad12a47fd"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 275,
+        "n_filled_after_exclude": 278,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 275,
+        "n_filled_after_exclude": 280,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Alameda Vieja",
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Alameda Vieja",
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Alameda Vieja",
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Alameda Vieja",
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Alameda Vieja",
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Alameda Vieja",
+        "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Alameda Vieja",
         "section_guid": "024e3346-40d9-4d45-9736-d7c17de1924f"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Villamarta",
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Villamarta",
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Villamarta",
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Villamarta",
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Villamarta",
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Villamarta",
+        "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Villamarta",
         "section_guid": "0d7acde5-2876-41e0-8e93-096cc4a119af"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Calle Santo Domingo",
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Santo Domingo",
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Santo Domingo",
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Santo Domingo",
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Calle Santo Domingo",
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Santo Domingo",
+        "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Calle Santo Domingo",
         "section_guid": "253fde24-2e03-43d2-bf00-397cf7b695ef"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 267,
+        "n_filled_after_exclude": 270,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 281,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 274,
+        "name": "Mercado Centro",
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Mercado Centro",
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Mercado Centro",
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Mercado Centro",
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Mercado Centro",
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Mercado Centro",
+        "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Mercado Centro",
         "section_guid": "2b80869f-66db-4e10-b232-323a7bc193f1"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Calle Porvera",
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Porvera",
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Porvera",
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Porvera",
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Calle Porvera",
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Porvera",
+        "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Calle Porvera",
         "section_guid": "2c376507-3d26-4ef7-b142-b08be3e144c8"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Plaza del Caballo",
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Plaza del Caballo",
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Plaza del Caballo",
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Plaza del Caballo",
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Plaza del Caballo",
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Plaza del Caballo",
+        "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Plaza del Caballo",
         "section_guid": "40e30520-0b04-461b-8697-180c30c5f3b5"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 267,
+        "n_filled_after_exclude": 270,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Madre de Dios",
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Madre de Dios",
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Madre de Dios",
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Madre de Dios",
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Madre de Dios",
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Madre de Dios",
+        "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Madre de Dios",
         "section_guid": "458866d0-637a-434f-a345-f557b90af0b7"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Calle Larga",
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Larga",
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Larga",
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Larga",
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Calle Larga",
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Larga",
+        "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Calle Larga",
         "section_guid": "46a40f28-dee2-44a0-8b3a-cb96eace25db"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Los Cisnes",
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Los Cisnes",
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Los Cisnes",
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Los Cisnes",
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Los Cisnes",
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Los Cisnes",
+        "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Los Cisnes",
         "section_guid": "49e0ae97-9163-4d09-8d5e-566456bda6a4"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 267,
+        "n_filled_after_exclude": 270,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Plaza del Arenal",
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Plaza del Arenal",
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Plaza del Arenal",
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Plaza del Arenal",
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Plaza del Arenal",
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Plaza del Arenal",
+        "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Plaza del Arenal",
         "section_guid": "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Delegaci\u00f3n de Juventud",
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Delegaci\u00f3n de Juventud",
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Delegaci\u00f3n de Juventud",
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Delegaci\u00f3n de Juventud",
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Delegaci\u00f3n de Juventud",
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Delegaci\u00f3n de Juventud",
+        "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Delegaci\u00f3n de Juventud",
         "section_guid": "6365d470-b260-4d6c-bb05-d88043dad905"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Calle Santo Domingo",
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Santo Domingo",
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Santo Domingo",
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Santo Domingo",
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Calle Santo Domingo",
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Santo Domingo",
+        "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Calle Santo Domingo",
         "section_guid": "636cb197-85cf-490c-91ff-6d791ca4ae26"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Vallesequillo",
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Vallesequillo",
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Vallesequillo",
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Vallesequillo",
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Vallesequillo",
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Vallesequillo",
+        "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Vallesequillo",
         "section_guid": "6508c310-1de7-403f-8d35-0bd044c73f2a"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "La Plata",
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "La Plata",
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "La Plata",
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "La Plata",
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "La Plata",
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "La Plata",
+        "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "La Plata",
         "section_guid": "79bb782b-5da8-421d-b9d0-fdace3cb9058"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Onda Jerez",
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Onda Jerez",
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Onda Jerez",
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Onda Jerez",
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Onda Jerez",
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Onda Jerez",
+        "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Onda Jerez",
         "section_guid": "846cc573-163a-4e7c-afc7-55621bcc8593"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Antiguo Ayuntamiento",
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Antiguo Ayuntamiento",
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Antiguo Ayuntamiento",
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Antiguo Ayuntamiento",
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Antiguo Ayuntamiento",
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Antiguo Ayuntamiento",
+        "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Antiguo Ayuntamiento",
         "section_guid": "84e15360-1e93-4897-abee-05410001b67e"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Plaza Estaci\u00f3n",
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Plaza Estaci\u00f3n",
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Plaza Estaci\u00f3n",
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Plaza Estaci\u00f3n",
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Plaza Estaci\u00f3n",
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Plaza Estaci\u00f3n",
+        "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Plaza Estaci\u00f3n",
         "section_guid": "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Alc\u00e1zar",
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Alc\u00e1zar",
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Alc\u00e1zar",
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Alc\u00e1zar",
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Alc\u00e1zar",
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Alc\u00e1zar",
+        "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Alc\u00e1zar",
         "section_guid": "c8cd13de-996f-4976-b631-851f4f3eba16"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Mamel\u00f3n-Cristina",
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Mamel\u00f3n-Cristina",
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Mamel\u00f3n-Cristina",
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Mamel\u00f3n-Cristina",
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 274,
+        "name": "Mamel\u00f3n-Cristina",
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 202,
+        "name": "Mamel\u00f3n-Cristina",
+        "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Mamel\u00f3n-Cristina",
         "section_guid": "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Calle Porvera",
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Porvera",
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Porvera",
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Porvera",
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Calle Porvera",
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Porvera",
+        "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Calle Porvera",
         "section_guid": "e52e8edf-9846-11ee-a4aa-005056aef3b0"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Calle Arcos",
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Arcos",
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Arcos",
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Arcos",
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Calle Arcos",
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Calle Arcos",
+        "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Calle Arcos",
         "section_guid": "f419f5d2-b2c6-4000-8dd8-9192751ced06"
       },
       {
         "local_date": "2026-12-06",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 280,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       },
       {
         "local_date": "2026-12-07",
-        "n_filled_after_exclude": 283,
+        "n_filled_after_exclude": 288,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       },
       {
         "local_date": "2026-12-08",
-        "n_filled_after_exclude": 285,
+        "n_filled_after_exclude": 288,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       },
       {
         "local_date": "2026-12-09",
-        "n_filled_after_exclude": 277,
+        "n_filled_after_exclude": 288,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       },
       {
         "local_date": "2026-12-10",
-        "n_filled_after_exclude": 258,
+        "n_filled_after_exclude": 288,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       },
       {
         "local_date": "2026-12-11",
-        "n_filled_after_exclude": 276,
+        "n_filled_after_exclude": 288,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       },
       {
         "local_date": "2026-12-12",
-        "n_filled_after_exclude": 103,
+        "n_filled_after_exclude": 288,
+        "name": "Estaci\u00f3n de Tren",
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      },
+      {
+        "local_date": "2026-12-13",
+        "n_filled_after_exclude": 288,
+        "name": "Estaci\u00f3n de Tren",
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      },
+      {
+        "local_date": "2026-12-14",
+        "n_filled_after_exclude": 288,
+        "name": "Estaci\u00f3n de Tren",
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      },
+      {
+        "local_date": "2026-12-15",
+        "n_filled_after_exclude": 288,
+        "name": "Estaci\u00f3n de Tren",
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      },
+      {
+        "local_date": "2026-12-16",
+        "n_filled_after_exclude": 276,
+        "name": "Estaci\u00f3n de Tren",
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      },
+      {
+        "local_date": "2026-12-17",
+        "n_filled_after_exclude": 288,
+        "name": "Estaci\u00f3n de Tren",
+        "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+      },
+      {
+        "local_date": "2026-12-18",
+        "n_filled_after_exclude": 288,
         "name": "Estaci\u00f3n de Tren",
         "section_guid": "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
       }
-    ]
+    ],
+    "totals_by_series": {
+      "000520d4-dbf9-4580-a82c-989ad12a47fd": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos"
+      },
+      "024e3346-40d9-4d45-9736-d7c17de1924f": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 10,
+        "n_out_of_range": 10,
+        "name": "Alameda Vieja"
+      },
+      "0d7acde5-2876-41e0-8e93-096cc4a119af": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Villamarta"
+      },
+      "253fde24-2e03-43d2-bf00-397cf7b695ef": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo"
+      },
+      "2b80869f-66db-4e10-b232-323a7bc193f1": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 31,
+        "n_out_of_range": 31,
+        "name": "Mercado Centro"
+      },
+      "2c376507-3d26-4ef7-b142-b08be3e144c8": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera"
+      },
+      "40e30520-0b04-461b-8697-180c30c5f3b5": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza del Caballo"
+      },
+      "458866d0-637a-434f-a345-f557b90af0b7": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 10,
+        "n_out_of_range": 10,
+        "name": "Madre de Dios"
+      },
+      "46a40f28-dee2-44a0-8b3a-cb96eace25db": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Larga"
+      },
+      "49e0ae97-9163-4d09-8d5e-566456bda6a4": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Los Cisnes"
+      },
+      "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 10,
+        "n_out_of_range": 10,
+        "name": "Plaza del Arenal"
+      },
+      "6365d470-b260-4d6c-bb05-d88043dad905": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Delegaci\u00f3n de Juventud"
+      },
+      "636cb197-85cf-490c-91ff-6d791ca4ae26": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Santo Domingo"
+      },
+      "6508c310-1de7-403f-8d35-0bd044c73f2a": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Vallesequillo"
+      },
+      "79bb782b-5da8-421d-b9d0-fdace3cb9058": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "La Plata"
+      },
+      "846cc573-163a-4e7c-afc7-55621bcc8593": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Onda Jerez"
+      },
+      "84e15360-1e93-4897-abee-05410001b67e": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Antiguo Ayuntamiento"
+      },
+      "974a8847-298d-4aa4-a1e6-44dbb02c9ef6": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Plaza Estaci\u00f3n"
+      },
+      "c8cd13de-996f-4976-b631-851f4f3eba16": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Alc\u00e1zar"
+      },
+      "d3a7a618-0914-45f3-bb5f-34a8ec215e60": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 88,
+        "n_free_negative": 0,
+        "n_out_of_range": 88,
+        "name": "Mamel\u00f3n-Cristina"
+      },
+      "e52e8edf-9846-11ee-a4aa-005056aef3b0": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Porvera"
+      },
+      "f419f5d2-b2c6-4000-8dd8-9192751ced06": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Calle Arcos"
+      },
+      "fe1b9b2b-7325-40c7-8eb8-9271863b5a16": {
+        "n_filled": 3724,
+        "n_free_above_capacity": 0,
+        "n_free_negative": 0,
+        "n_out_of_range": 0,
+        "name": "Estaci\u00f3n de Tren"
+      }
+    }
   }
 }

@@ -1,46 +1,1849 @@
 {
   "components": {
+    "descriptive_only": {
+      "note": "Description only, not benchmark levels (D-032 9, D-036 3).",
+      "q2_unchanged_runs_by_type": {
+        "note": "Active unchanged runs per car-park type and their p99: the tail of normal quietness, not fault episodes (D-036 3).",
+        "pmr": {
+          "n_active_runs": 2646,
+          "n_runs_above_6h": null,
+          "n_runs_above_p99": null,
+          "n_series": 9,
+          "p99_active_run_hours": null
+        },
+        "street": {
+          "n_active_runs": 4123,
+          "n_runs_above_6h": 0,
+          "n_runs_above_p99": 34,
+          "n_series": 3,
+          "p99_active_run_hours": 0.5
+        },
+        "underground": {
+          "n_active_runs": 10252,
+          "n_runs_above_6h": 0,
+          "n_runs_above_p99": 60,
+          "n_series": 7,
+          "p99_active_run_hours": 0.5
+        }
+      },
+      "q4_magnitudes_q4_positive": {
+        "extreme": 0.25,
+        "high": 0.02142857142857143,
+        "median": 0.010714285714285714,
+        "mild": 0.0035714285714285713
+      },
+      "q4_output_levels_among_scored": {
+        "extreme": 0.4999999999999974,
+        "high": 0.16666666666666582,
+        "median": 0.0,
+        "mild": 0.0
+      },
+      "step_output_levels": {
+        "q1": {
+          "extreme": 0.0,
+          "high": 0.0,
+          "median": 0.0,
+          "mild": 0.0
+        },
+        "q2": {
+          "extreme": 0.5,
+          "high": 0.027777777777777776,
+          "median": 0.013888888888888888,
+          "mild": 0.0
+        },
+        "q3": {
+          "extreme": 0.02333333333333333,
+          "high": 0.02333333333333333,
+          "median": 0.02333333333333333,
+          "mild": 0.023055555555555555
+        }
+      },
+      "step_output_levels_q_positive": {
+        "q1": {
+          "extreme": 0.75,
+          "high": 0.6666666666666666,
+          "median": 0.45833333333333337,
+          "mild": 0.3333333333333333
+        },
+        "q2": {
+          "extreme": 1.0,
+          "high": 0.09722222222222222,
+          "median": 0.027777777777777776,
+          "mild": 0.013888888888888888
+        },
+        "q3": {
+          "extreme": 0.02333333333333333,
+          "high": 0.02333333333333333,
+          "median": 0.02333333333333333,
+          "mild": 0.023055555555555555
+        }
+      }
+    },
+    "n_excluded_from_pool": 4,
     "q1": {
-      "n_values": 92598
+      "n_values": 70984
     },
+    "q1_consecutive_cap_steps": 24,
+    "q1_window_min": 60,
+    "q1_window_steps": 12,
     "q2": {
-      "n_values": 92598
+      "n_values": 70984
     },
+    "q2_series_without_activity_window": [],
     "q3": {
-      "n_values": 92598
+      "n_values": 70984
     },
+    "q3_emission_offset_s": 90,
+    "q3_steps_without_publication": 0,
     "q4": {
-      "n_values": 10302
-    }
+      "n_values": 18852
+    },
+    "q4_fraction_one_among_scored": 0.010106960731972238,
+    "q4_max_score": 4.046944556859592,
+    "q4_min_history_days": 3,
+    "q4_n_steps_out_of_range": 149,
+    "q4_n_steps_positive": 19001,
+    "q4_n_steps_scored": 54319,
+    "unverified_holidays_in_range": []
   },
   "data_range": null,
-  "justification": "Benchmark levels s per q = p25/p50/p75/p95 of the detector output on development data (q1 window 60 min, q2 activity 08-22 local, q3 60-min cap, q4 robust score / 10). Levels will be re-estimated with two weeks on 2026-12-19.",
+  "justification": "D-036 1-4, D-037. Levels s (mild/median/high/extreme) = the initial levels of the research proposal (proposal_ref), adjusted only with real fault episodes of the main-analysis series of the cut development period, defined before counting (D-032 7-9): with at least 20 episodes the levels are p25/p50/p75/p95 of their magnitudes (source empirical) if strictly increasing, else the initial levels (source proposal_initial); for q1 consecutive loss and q3 the episodes are events in time, overlapping runs of any series merged, magnitude = the largest of the event (review 2026-12-19 B-1). q1 random loss 5/10/20/40 % of the steps: never fitted. q1 consecutive loss 15/30/60/120 min (3/6/12/24 steps): episodes = maximal runs of empty grid steps, magnitude capped at 24 steps (120 min, D-037 6); 60 and 120 min give q1 = 1 at emission (the spec admits it). q2 0.5/1/3/6 h in every car-park type: a q2 episode is only a verified source failure; the verified failures (D-024) are excluded series, so December has none in the main analysis; the long unchanged runs above the p99 are kept as a description only. q3 5/15/30/60 min: episodes = maximal runs of steps whose publication in force at the emission instant s + 90 s is older than 10 min, maximum age capped at 60 min (D-035 3); a hole of two steps or more also gives such an age, so a q3 episode may be an absence (q1); minimum level 5 min, the 10 min only defines an episode (D-037 7). q4 per car-park type: in-range steps with q4 = 1, contiguous jump and dF != 0, magnitude |dF|/K, empirical where >= 20 episodes; elsewhere a design concretisation (source design, D-037 0): 1, 2, ceil(K/2), K slots per series; K <= 4 out of range only (D-035 1, 6); injection rules in q4_injection_rules, units in q4_units_by_type. Combined faults: the 6 pairs of combined_faults at the median level (D-037 1). Origins: benchmark_origins (D-037 3). The map s -> q is obtained in the degradation benchmark by running the detectors on the perturbed input (spec \u00a75).",
   "manifest_ref": "manifest.json",
-  "provisional": true,
+  "proposal_ref": "Research proposal (frozen), degradation benchmark table 'initial levels, to be adjusted with the real faults observed in December'; spec parameter table 'levels of the simulated faults s: those of the benchmark of the proposal; fixed in the protocol with the December faults' and spec \u00a75 step 4",
+  "provisional": false,
   "value": {
+    "benchmark_origins": {
+      "inputs_note": "per origin, series and model: one forecast with the real input (the replay's own, same context) and one per perturbed input; one forecast covers every horizon",
+      "n_combined_fault_inputs_per_origin": 6,
+      "n_origins_per_series_in_data_range": 312,
+      "n_perturbed_inputs_per_origin": 26,
+      "n_single_fault_inputs_per_origin": 20,
+      "periods": "development days (6-18 Dec) for the protocol; the profiles v are estimated once with the origins of [2026-12-06, 2027-01-08) Europe/Madrid and frozen (D-038 1; spec \u00a75 step 1); the 72 days of the ordinary period are only a cost bound (D-038 5)",
+      "ref": "D-037 3; D-038 1, 6; spec \u00a75 step 1",
+      "rule": "one origin per hour (1 out of 12 grid steps) at hour start + k_d x 5 min, the offset k_d in 0..11 drawn once per local Madrid day (one offset per local day: each day is a cluster of origins, not a stratum) as int(sha256(f'{seed}:{day}')) mod 12; the same origins for every series, horizon, model, single fault and pair of faults; none in the embargoed final week",
+      "seed": 20261219,
+      "seed_note": "chosen by the implementer on 14 Dec 2026 and committed then, fixed before seeing any result of the benchmark or the replay (D-038 6)",
+      "steps_per_origin": 12
+    },
+    "clean_forecast_reuse": {
+      "atol_per_K": 1e-06,
+      "boundary_data_start_utc": "2026-12-05T23:40:00+00:00",
+      "boundary_origins": [
+        {
+          "origin_utc": "2026-12-05T23:45:00+00:00",
+          "reasons": [
+            "first_origin_after_data_start"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-13T02:55:00+00:00",
+          "reasons": [
+            "first_origin_with_full_context"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T06:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T07:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T08:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T09:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T10:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T11:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T12:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T13:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T14:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T15:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T16:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T17:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T18:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T19:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T20:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T21:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T22:25:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-16T23:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T00:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T01:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T02:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T03:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T04:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T05:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T06:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T07:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T08:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T09:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T10:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T11:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T12:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T13:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T14:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T15:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T16:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T17:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T18:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T19:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T20:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T21:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T22:10:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-17T23:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T00:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T01:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T02:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T03:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T04:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T05:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T06:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T07:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T08:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T09:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T10:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T11:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T12:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T13:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T14:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T15:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T16:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T17:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T18:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T19:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T20:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T21:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T22:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-18T23:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T00:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T01:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T02:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T03:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T04:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T05:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T06:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T07:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T08:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T09:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T10:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T11:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T12:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T13:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T14:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T15:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T16:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T17:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T18:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T19:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T20:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T21:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T22:55:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-19T23:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T00:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T01:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T02:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T03:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T04:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T05:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T06:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T07:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T08:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T09:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T10:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T11:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T12:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T13:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T14:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T15:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T16:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T17:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T18:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T19:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T20:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T21:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T22:15:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-20T23:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T00:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T01:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T02:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T03:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T04:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T05:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T06:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T07:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T08:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T09:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T10:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T11:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T12:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T13:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T14:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T15:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T16:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T17:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T18:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T19:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T20:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T21:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T22:30:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-21T23:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T00:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T01:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T02:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T03:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T04:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T05:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T06:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T07:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T08:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T09:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T10:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T11:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T12:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T13:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T14:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T15:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T16:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T17:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T18:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T19:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T20:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T21:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T22:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-22T23:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-23T00:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-23T01:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-23T02:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-23T03:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-23T04:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-23T05:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-23T06:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-23T07:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-23T08:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        },
+        {
+          "origin_utc": "2026-12-23T09:50:00+00:00",
+          "reasons": [
+            "context_contains_empty_step"
+          ]
+        }
+      ],
+      "boundary_rule": "plus, on the main-analysis series: the first origin after the data start (shortest context); the first origin whose context of 2048 steps lies after the data start (first full context); and every origin o whose context [o - 2048 x 5 min, o) contains an empty grid step of an event (hole runs of any series merged in time, as the q1 events) or a change of the capacity K (literal rule of review 2026-12-19 M-1). Only origins of the v window; fixed before any result; re-applied on the data of the whole window when the benchmark runs",
+      "context_steps": 2048,
+      "cost_note": "the 72 days of the ordinary period are only a cost bound (D-038 5)",
+      "identical_setup_fields": [
+        "batch_mode",
+        "context_steps",
+        "dtype",
+        "model_revision"
+      ],
+      "n_boundary_origins": 174,
+      "n_daily_origins": 33,
+      "on_failure": "the clean forecast is recomputed in the benchmark for every origin",
+      "ref": "D-038 5; D-037 review m-5; review 2026-12-19 M-1 (literal boundary rule), m-6",
+      "rtol": 1e-05,
+      "rule": "the forecast with the real input at each benchmark origin is reused from the replay when the setup is identical and a sample of origins fixed by rule, recomputed in the benchmark, matches it within the tolerance at every quantile, series, horizon and model",
+      "sample_origins_utc": [
+        "2026-12-05T23:45:00+00:00",
+        "2026-12-06T17:45:00+00:00",
+        "2026-12-07T06:05:00+00:00",
+        "2026-12-08T09:50:00+00:00",
+        "2026-12-08T23:10:00+00:00",
+        "2026-12-10T07:15:00+00:00",
+        "2026-12-11T20:05:00+00:00",
+        "2026-12-12T09:15:00+00:00",
+        "2026-12-13T02:55:00+00:00",
+        "2026-12-13T18:55:00+00:00",
+        "2026-12-14T19:20:00+00:00",
+        "2026-12-15T19:45:00+00:00",
+        "2026-12-16T02:25:00+00:00",
+        "2026-12-16T06:25:00+00:00",
+        "2026-12-16T07:25:00+00:00",
+        "2026-12-16T08:25:00+00:00",
+        "2026-12-16T09:25:00+00:00",
+        "2026-12-16T10:25:00+00:00",
+        "2026-12-16T11:25:00+00:00",
+        "2026-12-16T12:25:00+00:00",
+        "2026-12-16T13:25:00+00:00",
+        "2026-12-16T14:25:00+00:00",
+        "2026-12-16T15:25:00+00:00",
+        "2026-12-16T16:25:00+00:00",
+        "2026-12-16T17:25:00+00:00",
+        "2026-12-16T18:25:00+00:00",
+        "2026-12-16T19:25:00+00:00",
+        "2026-12-16T20:25:00+00:00",
+        "2026-12-16T21:25:00+00:00",
+        "2026-12-16T22:25:00+00:00",
+        "2026-12-16T23:10:00+00:00",
+        "2026-12-17T00:10:00+00:00",
+        "2026-12-17T01:10:00+00:00",
+        "2026-12-17T02:10:00+00:00",
+        "2026-12-17T03:10:00+00:00",
+        "2026-12-17T04:10:00+00:00",
+        "2026-12-17T05:10:00+00:00",
+        "2026-12-17T06:10:00+00:00",
+        "2026-12-17T07:10:00+00:00",
+        "2026-12-17T08:10:00+00:00",
+        "2026-12-17T09:10:00+00:00",
+        "2026-12-17T10:10:00+00:00",
+        "2026-12-17T11:10:00+00:00",
+        "2026-12-17T12:10:00+00:00",
+        "2026-12-17T13:10:00+00:00",
+        "2026-12-17T14:10:00+00:00",
+        "2026-12-17T15:10:00+00:00",
+        "2026-12-17T16:10:00+00:00",
+        "2026-12-17T17:10:00+00:00",
+        "2026-12-17T18:10:00+00:00",
+        "2026-12-17T19:10:00+00:00",
+        "2026-12-17T20:10:00+00:00",
+        "2026-12-17T21:10:00+00:00",
+        "2026-12-17T22:10:00+00:00",
+        "2026-12-17T23:30:00+00:00",
+        "2026-12-18T00:30:00+00:00",
+        "2026-12-18T01:30:00+00:00",
+        "2026-12-18T02:30:00+00:00",
+        "2026-12-18T03:30:00+00:00",
+        "2026-12-18T04:30:00+00:00",
+        "2026-12-18T05:30:00+00:00",
+        "2026-12-18T06:30:00+00:00",
+        "2026-12-18T07:30:00+00:00",
+        "2026-12-18T08:30:00+00:00",
+        "2026-12-18T09:30:00+00:00",
+        "2026-12-18T10:30:00+00:00",
+        "2026-12-18T11:30:00+00:00",
+        "2026-12-18T12:30:00+00:00",
+        "2026-12-18T13:30:00+00:00",
+        "2026-12-18T14:30:00+00:00",
+        "2026-12-18T15:30:00+00:00",
+        "2026-12-18T16:30:00+00:00",
+        "2026-12-18T17:30:00+00:00",
+        "2026-12-18T18:30:00+00:00",
+        "2026-12-18T19:30:00+00:00",
+        "2026-12-18T20:30:00+00:00",
+        "2026-12-18T21:30:00+00:00",
+        "2026-12-18T22:30:00+00:00",
+        "2026-12-18T23:55:00+00:00",
+        "2026-12-19T00:55:00+00:00",
+        "2026-12-19T01:55:00+00:00",
+        "2026-12-19T02:55:00+00:00",
+        "2026-12-19T03:55:00+00:00",
+        "2026-12-19T04:55:00+00:00",
+        "2026-12-19T05:55:00+00:00",
+        "2026-12-19T06:55:00+00:00",
+        "2026-12-19T07:55:00+00:00",
+        "2026-12-19T08:55:00+00:00",
+        "2026-12-19T09:55:00+00:00",
+        "2026-12-19T10:55:00+00:00",
+        "2026-12-19T11:55:00+00:00",
+        "2026-12-19T12:55:00+00:00",
+        "2026-12-19T13:55:00+00:00",
+        "2026-12-19T14:55:00+00:00",
+        "2026-12-19T15:55:00+00:00",
+        "2026-12-19T16:55:00+00:00",
+        "2026-12-19T17:55:00+00:00",
+        "2026-12-19T18:55:00+00:00",
+        "2026-12-19T19:55:00+00:00",
+        "2026-12-19T20:55:00+00:00",
+        "2026-12-19T21:55:00+00:00",
+        "2026-12-19T22:55:00+00:00",
+        "2026-12-19T23:15:00+00:00",
+        "2026-12-20T00:15:00+00:00",
+        "2026-12-20T01:15:00+00:00",
+        "2026-12-20T02:15:00+00:00",
+        "2026-12-20T03:15:00+00:00",
+        "2026-12-20T04:15:00+00:00",
+        "2026-12-20T05:15:00+00:00",
+        "2026-12-20T06:15:00+00:00",
+        "2026-12-20T07:15:00+00:00",
+        "2026-12-20T08:15:00+00:00",
+        "2026-12-20T09:15:00+00:00",
+        "2026-12-20T10:15:00+00:00",
+        "2026-12-20T11:15:00+00:00",
+        "2026-12-20T12:15:00+00:00",
+        "2026-12-20T13:15:00+00:00",
+        "2026-12-20T14:15:00+00:00",
+        "2026-12-20T15:15:00+00:00",
+        "2026-12-20T16:15:00+00:00",
+        "2026-12-20T17:15:00+00:00",
+        "2026-12-20T18:15:00+00:00",
+        "2026-12-20T19:15:00+00:00",
+        "2026-12-20T20:15:00+00:00",
+        "2026-12-20T21:15:00+00:00",
+        "2026-12-20T22:15:00+00:00",
+        "2026-12-20T23:30:00+00:00",
+        "2026-12-21T00:30:00+00:00",
+        "2026-12-21T01:30:00+00:00",
+        "2026-12-21T02:30:00+00:00",
+        "2026-12-21T03:30:00+00:00",
+        "2026-12-21T04:30:00+00:00",
+        "2026-12-21T05:30:00+00:00",
+        "2026-12-21T06:30:00+00:00",
+        "2026-12-21T07:30:00+00:00",
+        "2026-12-21T08:30:00+00:00",
+        "2026-12-21T09:30:00+00:00",
+        "2026-12-21T10:30:00+00:00",
+        "2026-12-21T11:30:00+00:00",
+        "2026-12-21T12:30:00+00:00",
+        "2026-12-21T13:30:00+00:00",
+        "2026-12-21T14:30:00+00:00",
+        "2026-12-21T15:30:00+00:00",
+        "2026-12-21T16:30:00+00:00",
+        "2026-12-21T17:30:00+00:00",
+        "2026-12-21T18:30:00+00:00",
+        "2026-12-21T19:30:00+00:00",
+        "2026-12-21T20:30:00+00:00",
+        "2026-12-21T21:30:00+00:00",
+        "2026-12-21T22:30:00+00:00",
+        "2026-12-21T23:50:00+00:00",
+        "2026-12-22T00:50:00+00:00",
+        "2026-12-22T01:50:00+00:00",
+        "2026-12-22T02:50:00+00:00",
+        "2026-12-22T03:50:00+00:00",
+        "2026-12-22T04:50:00+00:00",
+        "2026-12-22T05:50:00+00:00",
+        "2026-12-22T06:50:00+00:00",
+        "2026-12-22T07:50:00+00:00",
+        "2026-12-22T08:50:00+00:00",
+        "2026-12-22T09:50:00+00:00",
+        "2026-12-22T10:50:00+00:00",
+        "2026-12-22T11:50:00+00:00",
+        "2026-12-22T12:50:00+00:00",
+        "2026-12-22T13:50:00+00:00",
+        "2026-12-22T14:50:00+00:00",
+        "2026-12-22T15:50:00+00:00",
+        "2026-12-22T16:50:00+00:00",
+        "2026-12-22T17:50:00+00:00",
+        "2026-12-22T18:50:00+00:00",
+        "2026-12-22T19:50:00+00:00",
+        "2026-12-22T20:50:00+00:00",
+        "2026-12-22T21:50:00+00:00",
+        "2026-12-22T22:50:00+00:00",
+        "2026-12-22T23:50:00+00:00",
+        "2026-12-23T00:50:00+00:00",
+        "2026-12-23T01:50:00+00:00",
+        "2026-12-23T02:50:00+00:00",
+        "2026-12-23T03:50:00+00:00",
+        "2026-12-23T04:50:00+00:00",
+        "2026-12-23T05:50:00+00:00",
+        "2026-12-23T06:50:00+00:00",
+        "2026-12-23T07:50:00+00:00",
+        "2026-12-23T08:50:00+00:00",
+        "2026-12-23T09:50:00+00:00",
+        "2026-12-23T15:50:00+00:00",
+        "2026-12-24T08:15:00+00:00",
+        "2026-12-25T07:50:00+00:00",
+        "2026-12-25T23:20:00+00:00",
+        "2026-12-27T18:40:00+00:00",
+        "2026-12-28T18:40:00+00:00",
+        "2026-12-29T09:40:00+00:00",
+        "2026-12-30T01:40:00+00:00",
+        "2026-12-31T12:25:00+00:00",
+        "2027-01-01T13:05:00+00:00",
+        "2027-01-02T04:30:00+00:00",
+        "2027-01-03T13:45:00+00:00",
+        "2027-01-04T20:05:00+00:00",
+        "2027-01-05T18:30:00+00:00",
+        "2027-01-06T06:35:00+00:00",
+        "2027-01-07T14:00:00+00:00"
+      ],
+      "sample_rule": "one origin per local Madrid day of the v window (6 Dec - 7 Jan), origin number int(sha256(f'{seed}:reuse:{day}')) mod n_day of the n_day origins of that day, with the registered seed; reads no data (review 2026-12-19 M-1)",
+      "sample_seed": 20261219,
+      "tolerance_definition": "|replay - recomputed| <= atol + rtol * max(|replay|, |recomputed|), atol = 1e-6 x K slots (K in force at the target; review 2026-12-19 m-6: quantiles clipped at 0)"
+    },
+    "combined_faults": {
+      "interaction": {
+        "absolute_floor": "(Delta_NI / 2) x the model's mean clean loss l_m(X, Y) (MAE / K) on the same car-park type, origins and horizons as I (D-038 3; units corrected by review 2026-12-19 M-3: Delta_NI is a relative difference of cumulative loss, I is absolute)",
+        "additivity_in_d": {
+          "cost": "none: the same forecasts as the benchmark, plus the detectors",
+          "definition": "I_D = v_measured - sum_j v_j(q_j of the perturbed input), the detectors run on every single and combined perturbed input (one fault fires several detectors: a hole fires q1 and q3)",
+          "large_rule": "the same rule with the terms v_j(q_j): |I_D| > max(0.25 sum_j |v_j(q_j)|, floor) AND the CI excludes 0, in at least 50 % of the models",
+          "trigger": "a large I_D in any single or combined input also triggers the variant"
+        },
+        "confidence_interval": "95 % block bootstrap, the same blocks as the profiles v (whole local days)",
+        "consequence": "if any check is large, the 'maximum' variant of D (max instead of sum over the faults) enters the ablation; registered here, not chosen a posteriori (spec \u00a75)",
+        "definition": "I = v_pair - (v_a + v_b), per model and car-park type, from the same paired loss differences as the single faults (same origin, same Y)",
+        "floor_aggregation": "the mean clean loss of the floor is computed on the same car-park type, origins and horizons, and with the same aggregation, as I and v: per horizon when I and v are estimated per horizon (spec \u00a75: 'also by horizon if there are enough data'), pooled over the same horizons with the same weights when they are pooled (review 2026-12-19 m-5)",
+        "large_relative_threshold": 0.25,
+        "large_rule": "per model: |I| > max(0.25 (|v_a| + |v_b|), floor) AND the 95 % CI of I excludes 0; a pair x car-park type is large when this holds in at least 50 % of the models",
+        "min_fraction_of_models": 0.5,
+        "ref": "D-038 2-3; D-037 1; spec \u00a75 additivity",
+        "trigger": "any pair x car-park type large (6 pairs x 3 types = 18 checks, no multiplicity correction: they only decide whether an ablation variant is run) -> the 'maximum' variant of D (max instead of sum over the faults) enters the ablation; registered here, not chosen a posteriori (spec \u00a75)"
+      },
+      "level": "median",
+      "level_note": "each perturbation of the pair at its own median level (the same per-type, per-series median as the single fault: q4 by type, design levels per series where design)",
+      "origins": "the same origins as the single faults (benchmark_origins)",
+      "pairs": [
+        [
+          "q1_consecutive",
+          "q2"
+        ],
+        [
+          "q1_consecutive",
+          "q3"
+        ],
+        [
+          "q1_consecutive",
+          "q4"
+        ],
+        [
+          "q2",
+          "q3"
+        ],
+        [
+          "q2",
+          "q4"
+        ],
+        [
+          "q3",
+          "q4"
+        ]
+      ],
+      "q1_q3_overlap": "q1 consecutive loss and q3 delay overlap by construction (a hole also ages the data in force), so the pair (q1_consecutive, q3) measures an overlap, not two independent faults; declared, not removed",
+      "ref": "D-037 1; D-038 2-3; proposal benchmark table 'simultaneous faults'; spec \u00a75 additivity"
+    },
+    "episode_definition": {
+      "chaining": "transitive: runs are sorted by start and each run that starts before the end of the current event joins it, so a long run of one series absorbs the runs of other series inside its interval (fewer events: conservative, it moves towards the proposal levels)",
+      "event": "q1 consecutive loss and q3: runs (maximal runs of empty grid steps; maximal runs of steps with the publication in force older than 10 min) of any main-analysis series whose half-open intervals [start, end) overlap strictly are one event; touching is not overlapping",
+      "intermittent_incident": "an intermittent incident whose runs do not overlap counts as several events (the DNS outage of 16 Dec 2026 gives 3 q1 events); declared, not merged",
+      "magnitude": "the largest (capped) magnitude of the runs of the event",
+      "q4_unit": "q4 episodes are counted per step (one per in-range step with q4 = 1, contiguous jump and dF != 0), not per event; n_distinct_instants is reported beside them",
+      "ref": "review 2026-12-19 B-1 and m-4; precision of D-032 9"
+    },
     "q1": {
-      "extreme": 1.0,
-      "high": 1.0,
-      "median": 1.0,
-      "mild": 0.0
+      "consecutive_loss": {
+        "cap_minutes": 120.0,
+        "cap_rule": "episode magnitude capped at 120 min (24 steps), the largest proposal level, not at the q1 window (D-037 6, modifies D-032 9)",
+        "empirical_levels_rejected": null,
+        "episode_unit": "event in time (overlapping runs of any series merged; B-1)",
+        "fitting_rule": ">= 20 episodes, counted as events in time (runs of different series that overlap in time are one event; review 2026-12-19 B-1): p25/p50/p75/p95 of the event magnitudes (D-032 9, D-036 1), used only if strictly increasing; fewer events or levels not strictly increasing: the proposal's initial levels",
+        "levels": {
+          "extreme": 120,
+          "high": 60,
+          "median": 30,
+          "mild": 15
+        },
+        "levels_steps": {
+          "extreme": 24.0,
+          "high": 12.0,
+          "median": 6.0,
+          "mild": 3.0
+        },
+        "max_series_per_event": 19,
+        "n_episodes": 3,
+        "n_runs": 57,
+        "n_runs_capped": 0,
+        "source": "proposal_initial",
+        "unit": "minutes"
+      },
+      "random_loss": {
+        "fitting_rule": null,
+        "levels": {
+          "extreme": 40,
+          "high": 20,
+          "median": 10,
+          "mild": 5
+        },
+        "source": "proposal_initial",
+        "unit": "percent_of_steps"
+      }
     },
     "q2": {
-      "extreme": 0.5416666666666666,
-      "high": 0.0,
-      "median": 0.0,
-      "mild": 0.0
+      "applies_to_types": [
+        "pmr",
+        "street",
+        "underground"
+      ],
+      "cap_hours": 6.0,
+      "episode_definition": "a q2 fault episode is only a verified source failure (as D-024); long unchanged runs are not faults (D-036 3)",
+      "fitting_rule": null,
+      "levels": {
+        "extreme": 6,
+        "high": 3,
+        "median": 1,
+        "mild": 0.5
+      },
+      "n_verified_source_failure_series_in_pool": 0,
+      "source": "proposal_initial",
+      "unit": "hours",
+      "verified_source_failure_series_excluded": [
+        "49e0ae97-9163-4d09-8d5e-566456bda6a4",
+        "974a8847-298d-4aa4-a1e6-44dbb02c9ef6"
+      ]
     },
     "q3": {
-      "extreme": 1.0,
-      "high": 1.0,
-      "median": 1.0,
-      "mild": 0.0
+      "cap_minutes": 60.0,
+      "empirical_levels_rejected": null,
+      "episode_threshold_minutes": 10.0,
+      "episode_threshold_note": "the 10-min threshold only defines what a real q3 episode is (two missed publications), not the lowest injectable level; if the levels are ever fitted with >= 20 episodes, every fitted level is > 10 min by construction (D-037 7)",
+      "episode_unit": "event in time (overlapping runs of any series merged; B-1)",
+      "fitting_rule": ">= 20 episodes, counted as events in time (runs of different series that overlap in time are one event; review 2026-12-19 B-1): p25/p50/p75/p95 of the event magnitudes (D-032 9, D-036 1), used only if strictly increasing; fewer events or levels not strictly increasing: the proposal's initial levels",
+      "levels": {
+        "extreme": 60,
+        "high": 30,
+        "median": 15,
+        "mild": 5
+      },
+      "max_series_per_event": 19,
+      "minimum_level_minutes": 5,
+      "n_episodes": 1,
+      "n_runs": 19,
+      "n_runs_capped": 0,
+      "source": "proposal_initial",
+      "unit": "minutes"
     },
     "q4": {
-      "extreme": 0.33724537973829405,
-      "high": 0.13489815189531904,
-      "median": 0.06744907594765952,
-      "mild": 0.0
+      "pmr": {
+        "design_note": "the proposal gives no figures for anomalies; these are a design concretisation, declared as such",
+        "design_ref": "D-032 7; D-035 1, 6",
+        "design_rule": "1, 2, ceil(K/2), K slots per series (D-032 7); K <= 4: out of range only, 1-4 slots above K or below 0 (D-035 1, 6)",
+        "empirical_levels_rejected": null,
+        "fitting_rule": ">= 20 episodes in the car-park type: p25/p50/p75/p95 of |dF|/K (D-032 7, D-036 4), used only if strictly increasing (review 2026-12-19 m-4 c); fewer episodes or levels not strictly increasing: design levels (source design, D-037 0), not proposal levels",
+        "k_rule": "K_modal = the most frequent capacity K over the filled steps of the series in the cut development period (ties: the larger K)",
+        "levels": null,
+        "levels_by_series": {
+          "000520d4-dbf9-4580-a82c-989ad12a47fd": {
+            "K_modal": 4,
+            "levels": null,
+            "out_of_range_rule": "inject F = K + s or F = -s (s slots outside [0, K]); no in-range jump",
+            "out_of_range_slots": {
+              "extreme": 4,
+              "high": 3,
+              "median": 2,
+              "mild": 1
+            },
+            "q4_injection": "out_of_range_only",
+            "reason": "K<=4"
+          },
+          "0d7acde5-2876-41e0-8e93-096cc4a119af": {
+            "K_modal": 1,
+            "levels": null,
+            "out_of_range_rule": "inject F = K + s or F = -s (s slots outside [0, K]); no in-range jump",
+            "out_of_range_slots": {
+              "extreme": 4,
+              "high": 3,
+              "median": 2,
+              "mild": 1
+            },
+            "q4_injection": "out_of_range_only",
+            "reason": "K<=4"
+          },
+          "253fde24-2e03-43d2-bf00-397cf7b695ef": {
+            "K_modal": 8,
+            "levels": {
+              "extreme": 8,
+              "high": 4,
+              "median": 2,
+              "mild": 1
+            },
+            "levels_strictly_increasing": true,
+            "levels_within_K": true,
+            "q4_injection": "in_range"
+          },
+          "2c376507-3d26-4ef7-b142-b08be3e144c8": {
+            "K_modal": 3,
+            "levels": null,
+            "out_of_range_rule": "inject F = K + s or F = -s (s slots outside [0, K]); no in-range jump",
+            "out_of_range_slots": {
+              "extreme": 4,
+              "high": 3,
+              "median": 2,
+              "mild": 1
+            },
+            "q4_injection": "out_of_range_only",
+            "reason": "K<=4"
+          },
+          "6365d470-b260-4d6c-bb05-d88043dad905": {
+            "K_modal": 10,
+            "levels": {
+              "extreme": 10,
+              "high": 5,
+              "median": 2,
+              "mild": 1
+            },
+            "levels_strictly_increasing": true,
+            "levels_within_K": true,
+            "q4_injection": "in_range"
+          },
+          "6508c310-1de7-403f-8d35-0bd044c73f2a": {
+            "K_modal": 2,
+            "levels": null,
+            "out_of_range_rule": "inject F = K + s or F = -s (s slots outside [0, K]); no in-range jump",
+            "out_of_range_slots": {
+              "extreme": 4,
+              "high": 3,
+              "median": 2,
+              "mild": 1
+            },
+            "q4_injection": "out_of_range_only",
+            "reason": "K<=4"
+          },
+          "846cc573-163a-4e7c-afc7-55621bcc8593": {
+            "K_modal": 4,
+            "levels": null,
+            "out_of_range_rule": "inject F = K + s or F = -s (s slots outside [0, K]); no in-range jump",
+            "out_of_range_slots": {
+              "extreme": 4,
+              "high": 3,
+              "median": 2,
+              "mild": 1
+            },
+            "q4_injection": "out_of_range_only",
+            "reason": "K<=4"
+          },
+          "c8cd13de-996f-4976-b631-851f4f3eba16": {
+            "K_modal": 12,
+            "levels": {
+              "extreme": 12,
+              "high": 6,
+              "median": 2,
+              "mild": 1
+            },
+            "levels_strictly_increasing": true,
+            "levels_within_K": true,
+            "q4_injection": "in_range"
+          },
+          "fe1b9b2b-7325-40c7-8eb8-9271863b5a16": {
+            "K_modal": 10,
+            "levels": {
+              "extreme": 10,
+              "high": 5,
+              "median": 2,
+              "mild": 1
+            },
+            "levels_strictly_increasing": true,
+            "levels_within_K": true,
+            "q4_injection": "in_range"
+          }
+        },
+        "n_distinct_instants": 0,
+        "n_episodes": 0,
+        "n_episodes_from_small_k_series": 0,
+        "n_out_of_range": 0,
+        "n_series": 9,
+        "series_for_q4_below_one": [
+          "253fde24-2e03-43d2-bf00-397cf7b695ef",
+          "6365d470-b260-4d6c-bb05-d88043dad905",
+          "c8cd13de-996f-4976-b631-851f4f3eba16",
+          "fe1b9b2b-7325-40c7-8eb8-9271863b5a16"
+        ],
+        "series_out_of_range_only": [
+          "000520d4-dbf9-4580-a82c-989ad12a47fd",
+          "0d7acde5-2876-41e0-8e93-096cc4a119af",
+          "2c376507-3d26-4ef7-b142-b08be3e144c8",
+          "6508c310-1de7-403f-8d35-0bd044c73f2a",
+          "846cc573-163a-4e7c-afc7-55621bcc8593"
+        ],
+        "source": "design",
+        "unit": "slots"
+      },
+      "street": {
+        "design_note": "the proposal gives no figures for anomalies; these are a design concretisation, declared as such",
+        "design_ref": "D-032 7; D-035 1, 6",
+        "design_rule": "1, 2, ceil(K/2), K slots per series (D-032 7); K <= 4: out of range only, 1-4 slots above K or below 0 (D-035 1, 6)",
+        "empirical_levels_rejected": null,
+        "fitting_rule": ">= 20 episodes in the car-park type: p25/p50/p75/p95 of |dF|/K (D-032 7, D-036 4), used only if strictly increasing (review 2026-12-19 m-4 c); fewer episodes or levels not strictly increasing: design levels (source design, D-037 0), not proposal levels",
+        "k_rule": "K_modal = the most frequent capacity K over the filled steps of the series in the cut development period (ties: the larger K)",
+        "levels": null,
+        "levels_by_series": {
+          "636cb197-85cf-490c-91ff-6d791ca4ae26": {
+            "K_modal": 72,
+            "levels": {
+              "extreme": 72,
+              "high": 36,
+              "median": 2,
+              "mild": 1
+            },
+            "levels_strictly_increasing": true,
+            "levels_within_K": true,
+            "q4_injection": "in_range"
+          },
+          "e52e8edf-9846-11ee-a4aa-005056aef3b0": {
+            "K_modal": 79,
+            "levels": {
+              "extreme": 79,
+              "high": 40,
+              "median": 2,
+              "mild": 1
+            },
+            "levels_strictly_increasing": true,
+            "levels_within_K": true,
+            "q4_injection": "in_range"
+          },
+          "f419f5d2-b2c6-4000-8dd8-9192751ced06": {
+            "K_modal": 87,
+            "levels": {
+              "extreme": 87,
+              "high": 44,
+              "median": 2,
+              "mild": 1
+            },
+            "levels_strictly_increasing": true,
+            "levels_within_K": true,
+            "q4_injection": "in_range"
+          }
+        },
+        "n_distinct_instants": 6,
+        "n_episodes": 6,
+        "n_episodes_from_small_k_series": 0,
+        "n_out_of_range": 0,
+        "n_series": 3,
+        "series_for_q4_below_one": [
+          "636cb197-85cf-490c-91ff-6d791ca4ae26",
+          "e52e8edf-9846-11ee-a4aa-005056aef3b0",
+          "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+        ],
+        "series_out_of_range_only": [],
+        "source": "design",
+        "unit": "slots"
+      },
+      "underground": {
+        "empirical_levels_rejected": null,
+        "fitting_rule": ">= 20 episodes in the car-park type: p25/p50/p75/p95 of |dF|/K (D-032 7, D-036 4), used only if strictly increasing (review 2026-12-19 m-4 c); fewer episodes or levels not strictly increasing: design levels (source design, D-037 0), not proposal levels",
+        "k_rule": "K_modal = the most frequent capacity K over the filled steps of the series in the cut development period (ties: the larger K)",
+        "levels": {
+          "extreme": 0.05859375,
+          "high": 0.034482758620689655,
+          "median": 0.025,
+          "mild": 0.01953125
+        },
+        "levels_by_series": null,
+        "n_distinct_instants": 440,
+        "n_episodes": 543,
+        "n_episodes_from_small_k_series": 0,
+        "n_out_of_range": 149,
+        "n_series": 7,
+        "series_for_q4_below_one": [
+          "024e3346-40d9-4d45-9736-d7c17de1924f",
+          "2b80869f-66db-4e10-b232-323a7bc193f1",
+          "40e30520-0b04-461b-8697-180c30c5f3b5",
+          "458866d0-637a-434f-a345-f557b90af0b7",
+          "46a40f28-dee2-44a0-8b3a-cb96eace25db",
+          "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf",
+          "d3a7a618-0914-45f3-bb5f-34a8ec215e60"
+        ],
+        "series_out_of_range_only": [],
+        "source": "empirical",
+        "unit": "abs_dF_over_K"
+      }
+    },
+    "q4_injection_rules": {
+      "in_range_unreachable": {
+        "record_realised_magnitude": true,
+        "rule": "if F_current +/- s is not reachable inside [0, K], clip the injected value to [0, K] and record the realised magnitude |F_injected - F_current|"
+      },
+      "k_le_4_all_q4_one": "in series with K <= 4 the four out-of-range injections (1, 2, 3, 4 slots) all give q4 = 1: v_{m,4}(1) is the mean of the four intensities; in the PMR the segment q4 in (0, 1) of the curve comes only from the PMR with K >= 5 (series_for_q4_below_one)",
+      "out_of_range_sign": {
+        "probability_above_K": 0.5,
+        "rule": "F = K + s or F = -s (s slots outside [0, K]), each with probability 1/2",
+        "sign_seed": 20261220
+      }
+    },
+    "q4_justification": {
+      "circularity": "The q4 maximum is the p99 of the raw scores of the same population, so about 1 % of the scored steps are q4 = 1 episodes by construction: reaching 20 episodes is not independent evidence of faults.",
+      "why_empirical_q4_not_q2": "A step with q4 = 1 is an anomaly by definition of the detector, whereas an unchanged run above the p99 is not a freeze. The proposal gives no figures for anomalies ('several magnitudes relative to the capacity'), so q4 is empirical where >= 20 episodes exist in a car-park type (underground in December) and a design concretisation elsewhere (street, PMR): 1, 2, ceil(K/2) and K slots per series, K <= 4 out of range only (D-032 7; D-035 1, 6), declared as design (source: design), never as a proposal level. q2 uses the proposal's levels because no verified freeze exists in the main analysis."
+    },
+    "q4_units_by_type": {
+      "pmr": "slots",
+      "street": "slots",
+      "underground": "abs_dF_over_K"
+    },
+    "q4_units_note": "q4 levels are per car-park type: |dF|/K where empirical (underground in December), slots where design (street, PMR; a level of K slots is |dF|/K = 1); v_{m,4} is estimated per type, so the units are never mixed (m-9)",
+    "quantile_tails": {
+      "capacity_normalisation": "each residual is divided by the K in force at its target and multiplied by the K of the forecast (identity when equal), in the series and in the cold start by type: no slots of series with different K are mixed (review 2026-12-19 m-2)",
+      "cold_start": "the same model, car-park type and horizon pooled over the series, same filter and window; if still fewer than the minimum: q0.05 = q0.10 and q0.95 = q0.90",
+      "crossing_native_quantiles": "rearranged (monotone rearrangement); the median used for the tails is the rearranged native 0.5",
+      "malformed_residuals": "a residual of the same model and horizon with a naive instant, a non-finite value or a non-finite or non-positive K is discarded and counted (n_residuals_discarded); it never voids the forecast (review 2026-12-19 m-3)",
+      "minimum": 36,
+      "never_raises": "forecast_quantiles returns values = None with the reason instead",
+      "ref": "D-038 4; D-037 5",
+      "residuals": "observed - median (slots) of the same model, series and horizon, revealed at or before the forecast instant t (revealed = fetched_utc of the target's publication)",
+      "tail_source_values": [
+        "native",
+        "series",
+        "type_horizon",
+        "degenerate"
+      ],
+      "values_none": "values = None (unusable inputs) counts as unavailability of the forecast, not as abstention",
+      "window": 288
+    },
+    "v_estimation": {
+      "bootstrap": {
+        "block_unit": "whole local day (Europe/Madrid)",
+        "min_block_days": 1,
+        "reason": "the origins share one offset per local day (a day is a cluster, not a stratum), so a block shorter than a day would split a cluster"
+      },
+      "freeze_rule": "v is estimated once with these origins and frozen; the same v is used in the protocol A replay, protocol B, the live prediction and the final week",
+      "generalisation_rule": "LOLO: v re-estimated without the evaluated series; LOTO: v re-estimated without the evaluated car-park type (spec: generalisation without the evaluated location or type)",
+      "h2_h3_scope": {
+        "applies_to": "the prediction instant t of each evaluated step",
+        "evidence_from_local": "2027-01-08T00:00:00+01:00",
+        "evidence_sources": "protocol B, live prediction and final week, from 8 Jan on",
+        "protocol_a_replay_before": "reported as development, not as evidence: before 8 Jan the frozen v contains losses observed after the prediction instant",
+        "protocol_b_episodes_starting_7_jan": "an episode that starts on 7 Jan counts for H2/H3 only from 8 Jan 00:00 Madrid"
+      },
+      "last_origin_utc": "2027-01-07T22:00:00+00:00",
+      "last_target_utc_at_max_horizon": "2027-01-07T22:00:00+00:00",
+      "max_horizon_min": 120,
+      "n_origins_per_series": 792,
+      "n_origins_per_series_by_horizon": {
+        "120": 790,
+        "15": 792,
+        "30": 792,
+        "60": 791
+      },
+      "origin_rule": "the degradation-benchmark origins (benchmark_origins) inside the window",
+      "origins_from_local": "2026-12-06T00:00:00+01:00",
+      "origins_to_local_exclusive": "2027-01-08T00:00:00+01:00",
+      "ref": "D-038 1; spec \u00a75 v step 1",
+      "seed": 20261219,
+      "target_rule": "an origin t enters v at horizon h only if its target t + h is before 8 Jan 00:00 Madrid (cut by target, not by origin), and its loss only if it was revealed (fetched_utc of the target's publication) before that instant too: v contains no loss known only at or after the first evidence instant (review 2026-12-19 M-1)",
+      "timezone": "Europe/Madrid"
     }
   }
 }

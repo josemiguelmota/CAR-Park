@@ -1,25 +1,35 @@
 {
-  "accept_provisional": true,
-  "built_utc": "2026-12-12T08:07:40.475714+00:00",
-  "calendar_yaml_sha256": "bdcc5a106ecc815d1606cce7f3ce7b1e57c510b7cf5fc3e094fa9c9a20fce4f9",
-  "carpark_commit": "957ffabd82fce9a58904a1ed577ddda51e57a086",
+  "accept_provisional": false,
+  "built_utc": "2026-12-21T21:03:45.532579+00:00",
+  "calendar_yaml_sha256": "b2f05ec9f223106d3aa0c543a461ce0530fbaaa66bb972c42bc78f06133833f2",
+  "carpark_commit": "8c3692cf87c7e859f912ce1c6035c9df7d37ad32",
   "config_sha256": null,
-  "database_sha256": "8c9c9a07edd0861dd569b7ea3641269cebb4d98fde3c797ab89a7b343c9a9a6d",
+  "data_cut": {
+    "ceiling_utc": "2026-12-18T23:00:00+00:00",
+    "emission_offset_s": 90,
+    "last_fetch_utc": "2026-12-18T22:59:02+00:00",
+    "last_observation_last_modified_utc": "2026-12-18T22:55:06+00:00",
+    "last_ok_fetch_utc": "2026-12-18T22:59:02+00:00",
+    "last_step_utc": "2026-12-18T22:55:00+00:00",
+    "requested_until_source": "periods.yaml:development_end",
+    "requested_until_utc": "2026-12-18T23:00:00+00:00",
+    "until_source": "fetch_log:last_fetched_utc<=periods.yaml:development_end",
+    "until_utc": "2026-12-18T22:59:02+00:00"
+  },
+  "database_sha256": "b3fc1fa473e46e537580a19a0c3bd6fd57a905d388f92b626d648ba50caa1737",
   "generator": "carpark.protocol",
-  "groups": "free_negative",
+  "groups": "demanda_horaria",
   "library_versions": {
     "numpy": "1.26.4",
     "pandas": "2.3.3",
     "pyarrow": "19.0.1",
     "pyyaml": "6.0.4"
   },
-  "lockfile_sha256": "4515cadef986eb2f66673bb3f862d88a9156563992e1f7aa88fe3c5b77e3aa4c",
-  "periods_yaml_sha256": "eada932003928c25b368b4341b951f58cc592c7c04bd8eebf1291f4f1d57d1e7",
-  "provisional_params": [
-    "protocol_values"
-  ],
-  "python_version": "3.13.3",
+  "lockfile_sha256": "77bf1e4e07b02430e210489be30385a99e20b6ac993091be5c2b213f08bdb629",
+  "periods_yaml_sha256": "00ce272b41a4c1dcead176bfab6fab6c3b84e3efcbe19b2aa2245b1e24851818",
+  "provisional_params": [],
+  "python_version": "3.11.12",
   "seeds": {},
-  "until_source": "periods.yaml:development_end",
-  "until_utc": "2026-12-19T23:00:00+00:00"
+  "until_source": "fetch_log:last_fetched_utc<=periods.yaml:development_end",
+  "until_utc": "2026-12-18T22:59:02+00:00"
 }

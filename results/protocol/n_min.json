@@ -10,19 +10,19 @@
       48
     ],
     "mean_horizon_loss_vs_n": [
-      0.03978261260197139,
-      0.03982111595691258,
-      0.039831990438800806,
-      0.03973288890123886,
-      0.03969622241193042,
-      0.03980274857800024,
-      0.039926172603602046
+      0.05166069814288568,
+      0.051690275371405615,
+      0.051686299340939205,
+      0.05163799985071368,
+      0.05164121473654468,
+      0.05170774616709209,
+      0.05178215780895357
     ],
     "monotone_non_increasing": false
   },
   "data_range": null,
-  "justification": "n_min kept at proposal 36 (~3 h at 5-min cadence). Monotonic sanity check over n in [12, 18, 24, 30, 36, 42, 48]: inconclusive.",
+  "justification": "n_min kept at proposal 36 (~3 h at 5-min cadence). Monotonic sanity check over n in [12, 18, 24, 30, 36, 42, 48]: inconclusive. Persistence pairs are dropped only when the target step is out_of_range (F<0, F>K or K<=0; D-027 b, D-031); out-of-range inputs with a valid target count.",
   "manifest_ref": "manifest.json",
-  "provisional": true,
+  "provisional": false,
   "value": 36
 }
