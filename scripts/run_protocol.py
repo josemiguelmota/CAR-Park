@@ -242,7 +242,8 @@ def main(argv: list[str] | None = None) -> None:
     groups_outputs["pasos_tardios"] = write_group_output(
         out_dir, "pasos_tardios",
         pasos_tardios.compute_group(
-            bundle.steps_by_guid, observations_by_guid=bundle.observations_by_guid,
+            bundle.steps_by_guid, final_steps_by_guid=bundle.final_steps_by_guid,
+            observations_by_guid=bundle.observations_by_guid,
             offset=emission_offset(), provisional=args.provisional,
             include_guids=include_guids,
         ),
@@ -254,6 +255,8 @@ def main(argv: list[str] | None = None) -> None:
         "built_utc": datetime.now(UTC).isoformat(),
         **data_cut,
         "provisional": args.provisional,
+        # D-050 1: every group is computed on the grid as seen at the emission instant s + offset.
+        "grid_view": "emission",
         "groups": sorted(groups_outputs),
         # Review 2026-12-19 M-2: the registered (frozen) list of q2 = 0 series and its border;
         # details per series in horario_actividad.json (q2_zero_series_frozen).

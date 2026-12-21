@@ -1,22 +1,19 @@
-"""D-032 11 (7e), D-035 4: steps whose datum arrives after the emission instant, counted by script.
+"""D-050 1 (precises D-041, D-035 4): late steps on the view at the emission instant.
 
-q1, q2 and q4 are computed on the final grid, not on the view at ``s + offset`` (D-030). A step is
-late when the observation that fills it in the final grid was downloaded after ``s + offset``:
-at the emission instant the model saw a different (older) state for that step. The protocol
-records how many such steps there are (``late_steps``: n and %), never a typed figure.
-
-D-035 4 and m-2 of the D-034 review:
-
-* the first filled step of each series (collector start-up) is counted apart; the 0.1 % threshold
-  of the equivalence is checked on the other filled steps;
-* regressions of ``Last-Modified`` (a publication whose ``Last-Modified`` is older than the
-  greatest one already downloaded) are counted as a watch on the D-034 assumption.
+Every protocol quantity is computed on the emission view: a step is filled only if its datum had
+``fetched_utc <= s + offset`` (D-022, D-030). The equivalence check of D-035 4 (0.1 %) is no longer
+needed; the protocol reports instead the steps that were "empty at emission, filled later" (filled
+in the final grid by a datum downloaded after ``s + offset``), with the first filled step of each
+series (collector start-up) counted apart. Regressions of ``Last-Modified`` (m-2 of the D-034
+review) are still counted as a watch on the D-034 assumption.
 """
 
 from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+
+import pytest
 
 from carpark.data.grid import GRID_STEP, GridStep
 from carpark.data.reader import Observation
@@ -51,61 +48,71 @@ def _obs(guid: str, sid: int, lm_min: float, fetched_min: float) -> Observation:
     )
 
 
-def _run(steps_by_guid: dict[str, list[GridStep]], **kw):  # type: ignore[no-untyped-def]
+def _emission(steps: list[GridStep]) -> list[GridStep]:
+    """The emission view of a final grid: late steps become holes (as the loader builds it)."""
+    return [
+        _hole(i) if pasos_tardios.is_late(s, _OFFSET) else s for i, s in enumerate(steps)
+    ]
+
+
+def _run(final_by_guid: dict[str, list[GridStep]], **kw):  # type: ignore[no-untyped-def]
     obs: dict[str, list[Observation]] = kw.pop("observations_by_guid", {})
+    emission = {g: _emission(v) for g, v in final_by_guid.items()}
     return pasos_tardios.compute_group(
-        steps_by_guid, observations_by_guid=obs, offset=_OFFSET, **kw
+        emission, final_steps_by_guid=final_by_guid, observations_by_guid=obs, offset=_OFFSET,
+        **kw,
     )["value"]
 
 
-def test_counts_steps_downloaded_after_the_emission_instant() -> None:
+def test_counts_steps_empty_at_emission_and_filled_later() -> None:
     steps_a = [_gs(0, _ON_TIME), _gs(1, timedelta(seconds=91)), _gs(2, _OFFSET), _hole(3)]
     steps_b = [_gs(0, timedelta(minutes=3)), _gs(1, _ON_TIME)]
     steps_x = [_gs(0, timedelta(minutes=9))]  # excluded from the main analysis
     value = _run({"a": steps_a, "b": steps_b, "x": steps_x}, include_guids={"a", "b"})
-    late = value["late_steps"]
-    assert late["n"] == 2  # a@1 (91 s > 90 s) and b@0; exactly 90 s is on time
-    assert late["n_filled_steps"] == 5
-    assert late["n_steps"] == 6
-    assert late["pct_of_filled_steps"] == 100.0 * 2 / 5
+    later = value["empty_at_emission_filled_later"]
+    assert later["n"] == 2  # a@1 (91 s > 90 s) and b@0; exactly 90 s is on time
+    assert later["n_final_filled_steps"] == 5
+    assert value["n_steps"] == 6
+    assert value["n_filled_steps_at_emission"] == 3
+    assert later["pct_of_final_filled_steps"] == 100.0 * 2 / 5
+    assert value["late_steps_in_emission_view"] == 0
+    assert value["view"] == "emission"
     assert value["emission_offset_s"] == 90
     assert value["n_series"] == 2
 
 
 def test_first_step_of_each_series_is_counted_apart() -> None:
-    """m-2: the first filled step (collector start-up) is reported apart from the others."""
+    """m-2: the first filled step of the final grid (collector start-up) is reported apart."""
     steps_a = [_hole(0), _gs(1, timedelta(minutes=4)), _gs(2, _ON_TIME), _gs(3, _ON_TIME)]
     steps_b = [_gs(0, timedelta(minutes=4)), _gs(1, timedelta(minutes=2)), _gs(2, _ON_TIME)]
-    value = _run({"a": steps_a, "b": steps_b})
-    assert value["late_steps"]["n"] == 3
-    assert value["late_first_steps"] == {"n": 2, "n_series": 2}
-    rest = value["late_steps_excluding_first"]
-    assert rest["n"] == 1  # b@1
-    assert rest["n_filled_steps"] == 4  # a@2, a@3, b@1, b@2
-    assert rest["pct_of_filled_steps"] == 100.0 / 4
+    later = _run({"a": steps_a, "b": steps_b})["empty_at_emission_filled_later"]
+    assert later["n"] == 3
+    assert later["n_first_steps"] == 2
+    assert later["n_excluding_first"] == 1  # b@1
+    assert later["n_final_filled_steps_excluding_first"] == 4  # a@2, a@3, b@1, b@2
+    assert later["pct_of_final_filled_steps_excluding_first"] == 100.0 / 4
+    assert later["step_instants_excluding_first"] == [(_START + GRID_STEP).isoformat()]
 
 
-def test_equivalence_threshold_is_checked_on_the_steps_other_than_the_first() -> None:
-    """D-035 4: the 0.1 % threshold; met when the late non-first steps are <= 0.1 %."""
+def test_no_equivalence_threshold_is_checked() -> None:
+    """D-050 1: the 0.1 % equivalence of D-035 4 is no longer a check of the protocol."""
     n = 2001
-    first_late = [_gs(0, timedelta(minutes=4))] + [_gs(i, _ON_TIME) for i in range(1, n)]
-    eq = _run({"a": first_late})["equivalence"]
-    assert eq["threshold_pct"] == 0.1
-    assert eq["pct_basis"] == "late_steps_excluding_first"
-    assert eq["pct"] == 0.0
-    assert eq["meets_threshold"] is True
+    steps = [_gs(i, timedelta(minutes=3) if i % 10 == 5 else _ON_TIME) for i in range(n)]
+    value = _run({"a": steps})
+    assert "equivalence" not in value
+    assert value["equivalence_check"] == "not_required_emission_view_D-050"
+    assert not hasattr(pasos_tardios, "EQUIVALENCE_THRESHOLD_PCT")
+    assert value["empty_at_emission_filled_later"]["n"] == 200
 
-    two_late = list(first_late)
-    two_late[10] = _gs(10, timedelta(minutes=3))
-    two_late[20] = _gs(20, timedelta(minutes=3))
-    eq = _run({"a": two_late})["equivalence"]
-    assert eq["pct"] == 100.0 * 2 / 2000  # exactly 0.1 %: not above the threshold
-    assert eq["meets_threshold"] is True
 
-    three_late = list(two_late)
-    three_late[30] = _gs(30, timedelta(minutes=3))
-    eq = _run({"a": three_late})["equivalence"]
-    assert eq["meets_threshold"] is False
+def test_a_late_step_in_the_emission_view_is_an_error() -> None:
+    """The emission view never holds a datum downloaded after s + offset (guard)."""
+    late = [_gs(0, _ON_TIME), _gs(1, timedelta(minutes=2))]
+    with pytest.raises(ValueError, match="emission view"):
+        pasos_tardios.compute_group(
+            {"a": late}, final_steps_by_guid={"a": late}, observations_by_guid={},
+            offset=_OFFSET,
+        )
 
 
 def test_last_modified_regressions_are_counted() -> None:
@@ -133,7 +140,7 @@ def test_last_modified_regressions_are_counted() -> None:
 def test_no_late_step_gives_zero() -> None:
     steps = [_gs(i, _ON_TIME) for i in range(10)]
     value = _run({"a": steps})
-    assert value["late_steps"]["n"] == 0
-    assert value["late_steps"]["pct_of_filled_steps"] == 0.0
-    assert value["late_first_steps"] == {"n": 0, "n_series": 1}
+    later = value["empty_at_emission_filled_later"]
+    assert later["n"] == 0 and later["n_first_steps"] == 0
+    assert later["pct_of_final_filled_steps"] == 0.0
     assert value["last_modified_regressions"] == {"n_publications": 0, "n_series_observations": 0}
