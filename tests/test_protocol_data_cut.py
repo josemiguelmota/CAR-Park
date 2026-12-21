@@ -427,4 +427,5 @@ def test_run_protocol_manifest_lists_every_group(tmp_path: Path) -> None:
     manifest_groups = out["manifest"]["groups"]  # type: ignore[index]
     assert manifest_groups == group_files
     assert manifest_groups == out["_index"]["groups"]  # type: ignore[index]
-    assert "demanda_horaria" in manifest_groups and "maximo_q4" in manifest_groups
+    assert {"demanda_horaria", "maximo_q4", "degradacion"} <= set(manifest_groups)
+    assert out["degradacion"]["value"]["total"]["n_steps"] > 0  # type: ignore[index]

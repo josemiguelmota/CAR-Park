@@ -30,6 +30,7 @@ from carpark.data.periods import (
 from carpark.data.reader import CausalReader
 from carpark.protocol import (
     criterio_plaza_atascada,
+    degradacion,
     demanda_horaria,
     free_negative,
     horario_actividad,
@@ -248,6 +249,19 @@ def main(argv: list[str] | None = None) -> None:
         parser.error(str(exc))
     groups_outputs["demanda_horaria"] = write_group_output(
         out_dir, "demanda_horaria", demanda,
+    )
+    # D-053 (review M-2): descriptive share of degraded steps by car-park type, with the q4
+    # maximum, the activity windows and the q2 = 0 list of THIS pass.
+    groups_outputs["degradacion"] = write_group_output(
+        out_dir, "degradacion",
+        degradacion.compute_group(
+            bundle.steps_by_guid, bundle.observations_by_guid,
+            type_by_guid=type_by_guid, include_guids=include_guids,
+            q2_zero_guids=frozenset(horario["q2_zero_series_frozen"]["section_guids"]),
+            activity_by_guid=activity_windows(horario), holidays=holidays,
+            q4_max_score=float(maximo["value"]), emission_offset=emission_offset(),
+            provisional=args.provisional,
+        ),
     )
 
     # D-023: one directory manifest per pass, listing every group written (not one per group).
