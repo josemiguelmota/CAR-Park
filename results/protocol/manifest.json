@@ -1,8 +1,8 @@
 {
   "accept_provisional": false,
-  "built_utc": "2026-12-21T21:07:54.215149+00:00",
+  "built_utc": "2026-12-21T21:23:43.309050+00:00",
   "calendar_yaml_sha256": "b2f05ec9f223106d3aa0c543a461ce0530fbaaa66bb972c42bc78f06133833f2",
-  "carpark_commit": "103a3214e159880959ea0ed2f5f9e34d311fa8f8",
+  "carpark_commit": "f4c186ea60054be1ee69ed46e4da9f612ddd2d81",
   "config_sha256": null,
   "data_cut": {
     "ceiling_utc": "2026-12-18T23:00:00+00:00",
@@ -21,6 +21,7 @@
   "git_dirty": false,
   "groups": [
     "criterio_plaza_atascada",
+    "degradacion",
     "demanda_horaria",
     "free_negative",
     "horario_actividad",
@@ -38,7 +39,7 @@
     "pyyaml": "6.0.4"
   },
   "lockfile_sha256": "77bf1e4e07b02430e210489be30385a99e20b6ac993091be5c2b213f08bdb629",
-  "periods_yaml_sha256": "00ce272b41a4c1dcead176bfab6fab6c3b84e3efcbe19b2aa2245b1e24851818",
+  "periods_yaml_sha256": "75e9225c62ae0651abf5ba9f0049cae2bfc283802c8468dbe0e987a48044dc97",
   "provisional_params": [],
   "python_version": "3.11.12",
   "seeds": {},

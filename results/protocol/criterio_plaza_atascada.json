@@ -168,9 +168,10 @@
     ]
   },
   "data_range": null,
-  "justification": "q6 stuck_min = p99 of unchanged-aggregate streaks across all series within the 08-22 local-Madrid activity window (B-2), plus 30 min safety margin. Series excluded from the main analysis (D-026, D-032 10) are out of the pool. PROXY from aggregate (per-sensor item_events will replace it in the 19-dic run).",
+  "justification": "q6 stuck_min = p99 of unchanged-aggregate streaks across all series within the 08-22 local-Madrid activity window (B-2), plus 30 min safety margin. Series excluded from the main analysis (D-026, D-032 10) are out of the pool. PROXY from the aggregate, superseded by D-053 (review B-4): this value is NOT used in the main analysis (there q6 is only the fraction of sensors in state 2, for abstention) nor in the sensitivity analysis (a per-series and per-band stuck-slot threshold, computed and sealed before 8 Jan with development data); reported as descriptive only.",
   "manifest_ref": "manifest.json",
   "provisional": false,
+  "role": "descriptive_superseded_D-053",
   "unit": "minutes",
   "value": 132.35000000000582
 }

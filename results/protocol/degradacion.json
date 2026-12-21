@@ -1,0 +1,106 @@
+{
+  "data_range": null,
+  "definition": {
+    "not_counted": [
+      "q5",
+      "q6"
+    ],
+    "q1": "q1 > 0 (an empty step in the last 60 min of the grid)",
+    "q2": "q2 >= 0.5, only in series with an activity window that are not in the registered q2 = 0 list",
+    "q3": "age of the publication in force at s + 90 s > 10 min, or no publication in force",
+    "q4": "q4 = 1 (q4 maximum 4.046944556859592 of this pass, min history 3 days; out of range scores 1)"
+  },
+  "justification": "Regime 'degraded data' (D-053, review M-2): a development step of a main-analysis series (D-026), on the grid as seen at emission (D-050), is degraded when q1 > 0, or the datum in force at the emission instant is older than the q3 episode threshold, or q4 = 1, or q2 >= 0.5 where q2 is active; q5 and q6 do not count. Real detectors (carpark.quality.detectors). Triggers are not exclusive. descriptive only; the definition is not tuned on this percentage (D-053).",
+  "manifest_ref": "manifest.json",
+  "provisional": false,
+  "q2_active_series": [
+    "024e3346-40d9-4d45-9736-d7c17de1924f",
+    "2b80869f-66db-4e10-b232-323a7bc193f1",
+    "40e30520-0b04-461b-8697-180c30c5f3b5",
+    "458866d0-637a-434f-a345-f557b90af0b7",
+    "46a40f28-dee2-44a0-8b3a-cb96eace25db",
+    "5c4ad0e7-81a9-4344-8726-d4a4adc1ceaf",
+    "6365d470-b260-4d6c-bb05-d88043dad905",
+    "636cb197-85cf-490c-91ff-6d791ca4ae26",
+    "c8cd13de-996f-4976-b631-851f4f3eba16",
+    "d3a7a618-0914-45f3-bb5f-34a8ec215e60",
+    "e52e8edf-9846-11ee-a4aa-005056aef3b0",
+    "f419f5d2-b2c6-4000-8dd8-9192751ced06"
+  ],
+  "value": {
+    "by_type": {
+      "pmr": {
+        "n_degraded": 272,
+        "n_series": 9,
+        "n_steps": 33624,
+        "pct_by_trigger": {
+          "q1": 0.69593147751606,
+          "q2": 0.11301451344277896,
+          "q3": 0.05353319057815846,
+          "q4": 0.0
+        },
+        "pct_degraded": 0.8089459909588389,
+        "triggers": {
+          "q1": 234,
+          "q2": 38,
+          "q3": 18,
+          "q4": 0
+        }
+      },
+      "street": {
+        "n_degraded": 84,
+        "n_series": 3,
+        "n_steps": 11208,
+        "pct_by_trigger": {
+          "q1": 0.69593147751606,
+          "q2": 0.0,
+          "q3": 0.05353319057815846,
+          "q4": 0.05353319057815846
+        },
+        "pct_degraded": 0.7494646680942184,
+        "triggers": {
+          "q1": 78,
+          "q2": 0,
+          "q3": 6,
+          "q4": 6
+        }
+      },
+      "underground": {
+        "n_degraded": 869,
+        "n_series": 7,
+        "n_steps": 26152,
+        "pct_by_trigger": {
+          "q1": 0.69593147751606,
+          "q2": 0.0,
+          "q3": 0.05353319057815846,
+          "q4": 2.6460691342918325
+        },
+        "pct_degraded": 3.3228816151728355,
+        "triggers": {
+          "q1": 182,
+          "q2": 0,
+          "q3": 14,
+          "q4": 692
+        }
+      }
+    },
+    "total": {
+      "n_degraded": 1225,
+      "n_series": 19,
+      "n_steps": 70984,
+      "pct_by_trigger": {
+        "q1": 0.69593147751606,
+        "q2": 0.05353319057815846,
+        "q3": 0.05353319057815846,
+        "q4": 0.9833201848303843
+      },
+      "pct_degraded": 1.7257410120590555,
+      "triggers": {
+        "q1": 494,
+        "q2": 38,
+        "q3": 38,
+        "q4": 698
+      }
+    }
+  }
+}
