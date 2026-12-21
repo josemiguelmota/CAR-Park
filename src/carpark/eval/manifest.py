@@ -2,8 +2,9 @@
 
 A single :func:`write_manifest` writes a ``manifest.json`` next to each generated output so that any
 citable figure carries its provenance: the sha256 of the database and of the config files as used,
-the CAR-Park commit, library and Python versions, the seeds, the PROVISIONAL parameters in use, and
-the cutoff (``until_utc``/``until_source``, D-016). Having one function means no generator has to
+the CAR-Park commit, library and Python versions, the seeds, the PROVISIONAL parameters in use,
+the cutoff (``until_utc``/``until_source``, D-016), and ``git_dirty`` (uncommitted changes
+outside ``results/`` when the output was built, M1). Having one function means no generator has to
 remember the format, and :mod:`tests.test_results_have_manifest` fails if any output lacks one.
 """
 
@@ -73,6 +74,27 @@ def _git_commit() -> str | None:
     return commit or None
 
 
+def _git_dirty() -> bool | None:
+    """Whether the CAR-Park tree has uncommitted changes outside ``results/`` (M1, D-023).
+
+    Tracked modifications and untracked files both count; ``results/`` is excluded because the
+    generators write there. ``None`` if git is unavailable.
+    """
+    try:
+        out = subprocess.run(
+            [
+                "git", "-C", str(_carpark_root()), "status", "--porcelain",
+                "--untracked-files=all", "--", ".", ":(exclude)results",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return bool(out.stdout.strip())
+
+
 def _library_versions() -> dict[str, str | None]:
     versions: dict[str, str | None] = {}
     for name in _TRACKED_LIBRARIES:
@@ -105,6 +127,7 @@ def write_manifest(
     manifest: dict[str, Any] = {
         "built_utc": datetime.now(UTC).isoformat(),
         "carpark_commit": _git_commit(),
+        "git_dirty": _git_dirty(),
         "database_sha256": _sha256(database_path),
         "periods_yaml_sha256": _sha256(root / "experiments" / "periods.yaml"),
         "calendar_yaml_sha256": _sha256(root / "experiments" / "calendar.yaml"),
