@@ -30,6 +30,7 @@ from carpark.data.periods import (
 from carpark.data.reader import CausalReader
 from carpark.protocol import (
     criterio_plaza_atascada,
+    demanda_horaria,
     free_negative,
     horario_actividad,
     maximo_q4,
@@ -250,6 +251,19 @@ def main(argv: list[str] | None = None) -> None:
         database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
         provisional=args.provisional, extra_manifest={"data_cut": data_cut},
     )
+    # D-052 B7: high/low demand hours per main-analysis series (H5 regime); an hour without valid
+    # steps is an error in a non-provisional run (nothing is written).
+    try:
+        demanda = demanda_horaria.compute_group(
+            bundle.steps_by_guid, include_guids=include_guids, provisional=args.provisional,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+    groups_outputs["demanda_horaria"] = write_group_output(
+        out_dir, "demanda_horaria", demanda,
+        database_path=args.db, until_utc=until.isoformat(), until_source=until_source,
+        provisional=args.provisional, extra_manifest={"data_cut": data_cut},
+    )
 
     index = {
         "built_utc": datetime.now(UTC).isoformat(),
@@ -273,6 +287,8 @@ def main(argv: list[str] | None = None) -> None:
         "warnings": {
             "window_24h": horario["series_with_window_24h"],
             "hours_with_few_pairs": few_pairs,  # m-2: error without --provisional
+            # D-052 B7: hours without valid steps (error without --provisional).
+            "demand_hours_without_steps": demanda["series_with_empty_hours"],
         },
     }
     (out_dir / "_index.json").write_text(
@@ -291,6 +307,12 @@ def main(argv: list[str] | None = None) -> None:
         print(
             f"WARNING: {len(few_pairs)} series have hours with few pairs (m-2; an error without "
             "--provisional): see horario_actividad.json",
+            file=sys.stderr,
+        )
+    if demanda["series_with_empty_hours"]:
+        print(
+            f"WARNING: {len(demanda['series_with_empty_hours'])} series have local hours without "
+            "valid steps (D-052 B7; an error without --provisional): see demanda_horaria.json",
             file=sys.stderr,
         )
 
