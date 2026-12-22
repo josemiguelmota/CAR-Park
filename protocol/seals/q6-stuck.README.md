@@ -23,8 +23,9 @@ Check: `cd CAR-Park && shasum -a 256 -c protocol/seals/q6-stuck.sha256`.
 
 In the **main analysis** q6 is the fraction of sensors in state 2 and enters only the abstention,
 through the term max_j q_j of the risk score ρ_t. q6 does not enter the degradation index D, has no
-vulnerability profile, and does not enter the selector score, the switch rule or the H2/H3 losses
-(H2 is scored without abstention). These thresholds are used **only** in the registered
+vulnerability profile, and does not enter the selector score or the switch rule, so it does not
+change the point predictions; H2 is scored without abstention and abstention is evaluated in H4
+(protocol-v1 §6, "Estimando y agregación"). These thresholds are used **only** in the registered
 **sensitivity analysis of the abstention** (q6 = state 2 + stuck slots).
 
 ## Precisions (the registered text fixes them; written down here before use)
@@ -42,6 +43,10 @@ vulnerability profile, and does not enter the selector score, the switch rule or
 5. **Pooled p99 of the type** includes the streaks of the cell itself.
 6. **Event instant.** The `Last-Modified` of the first on-time observation (emission view) that
    shows the change; streaks spanning the 16-Dec outage are dated accordingly.
+7. **Abstention weights.** β1, β2, β3 (and η) are those chosen once, 8–10 Jan 2027, in the nested
+   validation of protocol-v1 §5 with the main q6 (state 2); they are not re-chosen for this
+   sensitivity, where only q6 inside max_j q_j changes; θ is swept for the risk–coverage curve. If
+   β2 = 0 is selected, the sensitivity is identical to the main analysis and is reported as such.
 
 ## Known limitation (descriptive; the rule is not adjusted)
 
