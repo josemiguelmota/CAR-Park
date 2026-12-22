@@ -5,7 +5,7 @@ UV ?= uv
 PY ?= $(UV) run python
 CARPARK_DATA ?= ../data
 export CARPARK_DATA
-.PHONY: test test-obligatorios lint series dataset-cadence protocol figuras evaluacion-final
+.PHONY: test test-obligatorios lint series dataset-cadence protocol seal-q6-stuck figuras evaluacion-final
 
 test:
 	$(PY) -m pytest -q
@@ -29,6 +29,11 @@ dataset-cadence:
 # Protocol values (D-033: development data only, cut at periods.yaml development_end).
 protocol:
 	$(PY) scripts/run_protocol.py --db $(CARPARK_DATA)/jerez_parking.sqlite
+
+# Later seal (protocol-v1 §2, q6): per-series, per-band, per-state stuck-slot thresholds on the
+# registered development cut; writes results/seals/q6_stuck/.
+seal-q6-stuck:
+	$(PY) -m carpark.protocol.q6_stuck --db $(CARPARK_DATA)/jerez_parking.sqlite
 
 figuras:
 	$(PY) -m carpark.eval.make_figures --results results --out figures
