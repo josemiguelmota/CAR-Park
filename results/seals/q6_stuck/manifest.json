@@ -1,0 +1,34 @@
+{
+  "accept_provisional": false,
+  "built_utc": "2026-12-22T14:58:47.888076+00:00",
+  "calendar_yaml_sha256": "b2f05ec9f223106d3aa0c543a461ce0530fbaaa66bb972c42bc78f06133833f2",
+  "carpark_commit": "7c8778f363e507281b72b0703bb39e8fde31e013",
+  "config_sha256": null,
+  "data_cut": {
+    "ceiling_utc": "2026-12-18T23:00:00+00:00",
+    "emission_offset_s": 90,
+    "last_fetch_utc": "2026-12-18T22:59:02+00:00",
+    "last_ok_fetch_utc": "2026-12-18T22:59:02+00:00",
+    "last_step_utc": "2026-12-18T22:55:00+00:00",
+    "requested_until_source": "periods.yaml:development_end",
+    "requested_until_utc": "2026-12-18T23:00:00+00:00",
+    "until_source": "fetch_log:last_fetched_utc<=periods.yaml:development_end",
+    "until_utc": "2026-12-18T22:59:02+00:00"
+  },
+  "database_sha256": "b3fc1fa473e46e537580a19a0c3bd6fd57a905d388f92b626d648ba50caa1737",
+  "generator": "carpark.protocol.q6_stuck",
+  "git_dirty": false,
+  "library_versions": {
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "pyarrow": "19.0.1",
+    "pyyaml": "6.0.4"
+  },
+  "lockfile_sha256": "77bf1e4e07b02430e210489be30385a99e20b6ac993091be5c2b213f08bdb629",
+  "periods_yaml_sha256": "75e9225c62ae0651abf5ba9f0049cae2bfc283802c8468dbe0e987a48044dc97",
+  "provisional_params": [],
+  "python_version": "3.11.12",
+  "seeds": {},
+  "until_source": "fetch_log:last_fetched_utc<=periods.yaml:development_end",
+  "until_utc": "2026-12-18T22:59:02+00:00"
+}
